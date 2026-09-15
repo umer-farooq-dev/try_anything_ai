@@ -214,3 +214,4 @@ media/
 .idea/
 .idea
 assets/
+node_modules/

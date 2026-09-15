@@ -1,0 +1,8 @@
+{
+  "name": "tryanything-phase0-ar",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {"start": "node server.mjs", "check": "node --check lab.js && node --check server.mjs"},
+  "dependencies": {"@mediapipe/tasks-vision": "1.0.1", "three": "0.186.0"}
+}
