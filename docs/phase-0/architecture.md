@@ -1,5 +1,8 @@
 # Architecture decision records
 
+SUPERSEDED where conflicting: revision-2.md selects supplied Rizz/Pixio Django
+templates, custom admin and database-managed languages/currencies.
+
 All decisions below are proposed for pilot review unless described as existing.
 
 ## ADR-001: modular monolith and web client

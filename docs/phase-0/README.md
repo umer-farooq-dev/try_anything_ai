@@ -1,5 +1,10 @@
 # Phase 0 discovery pack
 
+UPDATE 2026-09-16: [Revision 2](revision-2.md) supersedes the scope and gates below.
+Use supplied Rizz/Pixio Django templates, custom admin, configurable languages
+(English default) and currencies (USD default). Business decisions are deferred
+from development gates by owner instruction.
+
 Date: 2026-09-16. Status: IN PROGRESS; exit gate NOT PASSED.
 
 Source: `TryAnything_AI_Phased_Implementation_Roadmap.pdf`, page 7; original

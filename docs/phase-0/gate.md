@@ -1,5 +1,8 @@
 # Phase 0 gate record
 
+SUPERSEDED: See revision-2.md. Owner removed business/merchant/country discovery
+as a software-development gate. This original record is retained as history.
+
 Decision: NO-GO for full phase completion; technical preparation in progress.
 
 | Requirement | Status | Evidence/owner |
