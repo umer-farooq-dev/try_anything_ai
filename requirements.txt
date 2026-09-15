@@ -1,0 +1,3 @@
+# Compatibility entrypoint for hosts that still install requirements.txt.
+# Exact versions are resolved in uv.lock; use `uv sync --extra dev` locally.
+-e .

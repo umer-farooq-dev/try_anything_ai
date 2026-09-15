@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tryanything
+      POSTGRES_USER: tryanything
+      POSTGRES_PASSWORD: tryanything-local-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tryanything -d tryanything"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - redis_data:/data
+
+  web:
+    build: .
+    environment: &app_environment
+      ENVIRONMENT: local
+      DEBUG: "True"
+      SECRET_KEY: local-compose-secret-change-before-sharing
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      CSRF_TRUSTED_ORIGINS: http://localhost:8000
+      DATABASE_URL: postgresql://tryanything:tryanything-local-only@db:5432/tryanything
+      CACHE_URL: redis://redis:6379/2
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    command: sh -c "python manage.py migrate && gunicorn root.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 4"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    environment: *app_environment
+    command: celery -A root worker --loglevel=INFO
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
+
