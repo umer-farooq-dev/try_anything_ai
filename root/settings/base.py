@@ -5,7 +5,7 @@ from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-env = environ.Env(DEBUG=(bool, False), EMAIL_PORT=(int, 1025))
+env = environ.Env(EMAIL_PORT=(int, 1025))
 environ.Env.read_env(BASE_DIR / ".env")
 
 ENVIRONMENT = env("ENVIRONMENT", default="local").lower()
@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "dj_rest_auth.registration",
     "drf_spectacular",
     "src.api.apps.ApiConfig",
+    "src.configuration.apps.ConfigurationConfig",
     "src.apps.whisper.apps.WhisperConfig",
     "src.core.apps.CoreConfig",
     "src.services.accounts.apps.AccountsConfig",
@@ -202,8 +203,7 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {
         "standard": {
-            "format": "{asctime} {levelname} {name} {message}",
-            "style": "{",
+            "()": "src.core.logging.JsonFormatter",
         }
     },
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "standard"}},

@@ -9,4 +9,4 @@ assets
 .pytest_cache
 .ruff_cache
 htmlcov
-
+**/node_modules

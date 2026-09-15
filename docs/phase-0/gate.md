@@ -1,5 +1,9 @@
 # Phase 0 gate record
 
+2026-09-16 revised technical review: GO to Phase 1 under revision-2.md.
+Template audit, technical contracts and prototype are present. Business items
+were deferred by owner; physical AR benchmarking is tracked in Phase 6.
+
 SUPERSEDED: See revision-2.md. Owner removed business/merchant/country discovery
 as a software-development gate. This original record is retained as history.
 

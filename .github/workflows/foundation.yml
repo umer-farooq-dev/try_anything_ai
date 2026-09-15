@@ -1,0 +1,25 @@
+name: Foundation checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --extra dev --locked
+      - run: uv run ruff check root src
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - run: uv run pytest -q
+      - run: uv run python manage.py spectacular --file schema.yaml --validate --fail-on-warn
+      - run: uv run bandit -r root src -c pyproject.toml -q
+      - run: uv run pip-audit --local
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts && npm run build
+        working-directory: ui
+      - run: docker build -t tryanything-foundation .

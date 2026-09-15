@@ -1,3 +1,4 @@
+import logging
 import re
 import secrets
 
@@ -15,5 +16,7 @@ class RequestIDMiddleware:
         )
         response = self.get_response(request)
         response["X-Request-ID"] = request.request_id
+        if request.path.startswith("/api/"):
+            response["X-API-Version"] = "1"
+        logging.getLogger("http.requests").info("request_completed", extra={"trace_id": request.request_id, "status": response.status_code})
         return response
-
