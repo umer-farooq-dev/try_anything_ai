@@ -1,0 +1,15 @@
+{% extends 'control/rizz/layout-vertical.html' %}
+{% block title %}{{ module_title }}{% endblock %}
+{% block page_content %}
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><h4 class="card-title">{{ module_title }}</h4></div>
+            <div class="card-body">
+                <p>This screen has not been connected to your system yet.</p>
+                <a href="{% url 'website:control' %}" class="btn btn-primary">Back to dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,10 +1,10 @@
 from django.urls import path
 
-from .views import DashboardView
+from src.website.control import legacy_dashboard
 
 app_name = 'dashboard'
 urlpatterns = [
 
-    path('', DashboardView.as_view(), name='dashboard'),
+    path('', legacy_dashboard, name='dashboard'),
 
 ]

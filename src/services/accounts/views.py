@@ -24,7 +24,7 @@ from .models import User
 
 class CrossAuthView(LoginRequiredMixin, View):
     def get(self, request):
-        return redirect('dashboard:dashboard')
+        return redirect('website:control' if request.user.is_staff else 'website:home')
 
 
 class UserListView(StaffMixin, CustomPermissionMixin, ListView):

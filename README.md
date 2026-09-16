@@ -65,10 +65,12 @@ The credentials in `compose.yaml` are for local development only.
 - `GET /api/v1/meta/` - API version and request ID metadata
 - `GET /api/schema/` - OpenAPI schema
 - `GET /api/docs/` - interactive API documentation
-- `/control/` - custom Rizz admin shell, permission-protected
+- `/control/` - original supplied Rizz dashboard, permission-protected
 - `/` - Pixio website shell; stock `/admin/` is not exposed
 
 See [Phase 1 evidence and outstanding deployment gates](docs/phase-1.md).
+The [Rizz integration notes](docs/rizz-integration.md) describe the original
+theme import, preview data and menu modules scheduled for later phases.
 API errors use `application/problem+json`; clients should retain `X-Request-ID`.
 Regenerate `docs/openapi.yaml` intentionally for API changes; CI rejects schema drift.
 
