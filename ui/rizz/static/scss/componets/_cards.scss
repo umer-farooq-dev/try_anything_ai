@@ -23,7 +23,8 @@
 
 // Offer Card
 .offer-card {
-    background-image: url("../images/extra/pet-bg.png");
+    // The supplied distribution omits pet-bg.png. Keep the existing solid fallback.
+    background-image: none;
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;

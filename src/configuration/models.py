@@ -2,6 +2,8 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
 
+from .audit import AuditEvent  # noqa: F401 - register the audit model with this app
+
 
 class Language(models.Model):
     code = models.CharField(max_length=35, unique=True, validators=[RegexValidator(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")])
@@ -61,3 +63,12 @@ class Translation(models.Model):
 
     def __str__(self):
         return f"{self.language.code}: {self.key}"
+
+
+class FeatureFlag(models.Model):
+    key = models.SlugField(max_length=100, unique=True)
+    enabled = models.BooleanField(default=False)
+    description = models.CharField(max_length=200, blank=True, default="")
+
+    def __str__(self):
+        return self.key

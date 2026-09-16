@@ -1,3 +1,4 @@
+# Development/test stack only. Emulator credentials are local fixtures.
 services:
   db:
     image: postgres:17-alpine
@@ -25,37 +26,78 @@ services:
       - redis_data:/data
 
   web:
-    build: .
+    build:
+      context: .
+      target: runtime
     environment: &app_environment
       ENVIRONMENT: local
-      DEBUG: "True"
+      DJANGO_SETTINGS_MODULE: root.settings.container
+      DEBUG: "False"
       SECRET_KEY: local-compose-secret-change-before-sharing
-      ALLOWED_HOSTS: localhost,127.0.0.1
-      CSRF_TRUSTED_ORIGINS: http://localhost:8000
+      ALLOWED_HOSTS: localhost,127.0.0.1,web
+      CSRF_TRUSTED_ORIGINS: http://localhost:8017,http://127.0.0.1:8017
       DATABASE_URL: postgresql://tryanything:tryanything-local-only@db:5432/tryanything
       CACHE_URL: redis://redis:6379/2
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
-    command: sh -c "python manage.py migrate && gunicorn root.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 4"
+      HEALTH_CHECK_BROKER: "True"
+      USE_S3: "True"
+      S3_ENDPOINT_URL: http://storage:5000
+      S3_BUCKET_NAME: tryanything-private
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    command: sh -c "python manage.py migrate && python manage.py seed_roles && python manage.py prepare_local_storage && gunicorn root.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 4"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8017:8000"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+      storage:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready/', timeout=10)"]
+      interval: 10s
+      timeout: 12s
+      retries: 20
 
   worker:
-    build: .
+    build:
+      context: .
+      target: runtime
     environment: *app_environment
-    command: celery -A root worker --loglevel=INFO
+    command: celery -A root worker --loglevel=INFO --concurrency=2
     depends_on:
-      db:
+      web:
         condition: service_healthy
-      redis:
+
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: tooling
+    environment:
+      <<: *app_environment
+      DJANGO_SETTINGS_MODULE: root.settings.integration
+    command: pytest -q --ds=root.settings.integration
+    depends_on:
+      web:
         condition: service_healthy
+
+  storage:
+    build:
+      context: .
+      target: tooling
+    command: moto_server -H 0.0.0.0 -p 5000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Ephemeral S3 emulator; no host ports and no real user data.
 
 volumes:
   postgres_data:
   redis_data:
-

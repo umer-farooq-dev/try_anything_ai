@@ -1,40 +1,56 @@
 # Phase 1 engineering foundation
 
-Status: IN PROGRESS - initial integration increment complete, full exit gate pending.
+Status: local implementation and automated checks complete; full exit verification pending.
 
-Phase 0 revised technical gate reviewed 2026-09-16: GO. Theme inspection,
-architecture/API draft, localization/currency design and AR lab exist. Owner
-explicitly deferred business gates; real AR benchmarks remain Phase 6 evidence.
+Phase 0 revised technical gate: GO under phase-0/revision-2.md. Business/legal
+launch decisions are deferred by the owner and are not technical blockers.
 
-Implemented in this increment: namespaced supplied Rizz SCSS and Pixio CSS/fonts,
-responsive Django shells at / and staff-only /control/, removed stock admin URL,
-language/currency/translation models, singleton protected defaults, reversible
-schema migration and idempotent English/USD data seed, read-only /api/v1/bootstrap/,
-OpenAPI and JSON request logs, CI definition and authorization/invariant tests.
+## Implemented
 
-Startup: `uv sync --extra dev --locked`, `uv run python manage.py migrate`,
-`uv run python manage.py runserver`. Create staff locally through interactive
-`python manage.py createsuperuser`; no default account/password is seeded.
-Build theme CSS with `cd ui`, `npm ci --ignore-scripts`, `npm run build`.
-Language/currency editors, publishing, roles and MFA remain Phase 2.
+- Supplied Rizz custom admin shell at /control/ and Pixio website shell at /.
+  Stock Django admin URL removed; custom dashboard requires active staff plus
+  configuration view permission. English/USD are seeded idempotently.
+- Language, currency, translation and singleton default models with constraints.
+  Read-only bootstrap API, version metadata and committed OpenAPI baseline.
+  Full editors, MFA and role-management screens remain Phase 2.
+- Generic API problem errors including Django 404/500, trace IDs, safe request
+  metadata logs, permission tests, baseline role seeds and default-off flags.
+- Application-layer append-only audit foundation. It is not DB/WORM immutability.
+- PostgreSQL/Redis/S3 readiness, private signed storage configuration and real
+  Celery/cache/storage round-trip command. Eager workers cannot fake success.
+- Locked Docker build, non-root runtime, local Compose S3 emulator, production
+  static manifest collection, schema-drift CI and PostgreSQL integration job.
+- Disposable migration rollback/reapply script and deployment/rollback runbook.
 
-Rollback: revert application commit and migrate configuration to zero only in a
-disposable development database. Production rollback must restore a verified
-backup if new configuration data exists; do not drop tables holding user data.
-The seed reverse is a no-op to avoid deleting modified defaults on code rollback.
+## Verified locally on 2026-09-16
 
-Remaining phase gate: actual browser review, CI execution, PostgreSQL/Redis/storage
-integration smoke test, staging TLS deployment and rollback rehearsal. Local SQLite
-tests and a committed CI file are not proof that these deployment checks passed.
+32 pytest tests passed, including permissions, defaults, error envelopes,
+dependency failures, signed S3 mock round trips, flags and ORM audit guards.
+Ruff and Bandit passed; migrations are consistent; OpenAPI validation passed.
+Dependency audit reported no known vulnerabilities (local project is not a
+PyPI package and is skipped). Theme CSS compiled with vendor deprecation warnings.
+Strict static collection passed: 585 source files, 1119 post-processing outputs.
+SQLite configuration rollback/reapply and idempotent reseeding passed on a fresh
+temporary database. Local migration 0003 applied and baseline roles seeded.
+DEBUG=False HTTP smoke on port 8017 passed for homepage, bootstrap, readiness,
+metadata, both theme stylesheets and the homepage's hashed CSS references.
 
-Verification: 20 pytest tests passed; Ruff, Bandit, migration consistency and
-OpenAPI validation passed. Local HTTP homepage/bootstrap and both theme CSS
-requests returned 200. Browser integration unavailable in this session; Docker,
-PostgreSQL and Redis executables were not found on this machine. No CI was pushed
-or executed remotely. A complete production error envelope and storage/queue
-readiness still need implementation before phase sign-off.
+Local service check: database/cache/filesystem OK; broker explicitly disabled.
+This does not verify PostgreSQL, Redis, remote storage or a running Celery worker.
 
-Windows note: this machine inherits DEBUG=release, which disables development
-static serving. For local testing use `$env:DEBUG='True'` before runserver.
-Port 8000 belongs to another project; this increment was checked on 8017.
-Production DEBUG must stay false and static assets must use configured hosting.
+## Outstanding full exit evidence
+
+- Real Docker/PostgreSQL/Redis/Celery/S3 stack run: Docker and service executables
+  unavailable here. The committed CI checks have NOT run remotely.
+- Browser visual/responsive review: browser integration unavailable; Django
+  rendering/HTTP checks are not a substitute for visual acceptance.
+- Staging TLS deployment and production-style backup restore/rollback: no
+  deployment target configured. Disposable SQLite rehearsal is not this proof.
+
+Do not label Phase 1 production-ready or its full deployment gate passed until
+these checks have evidence. No push or external deployment was performed.
+
+See [operations and rollback](phase-1-operations.md) and README for setup.
+Port 8000 is used by another project; this project uses 8017 for local checks.
+This machine inherits DEBUG=release: set DEBUG=True only for development;
+production and container static smoke tests keep DEBUG=False.

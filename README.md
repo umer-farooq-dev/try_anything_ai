@@ -22,11 +22,14 @@ costs.
 ## Local setup with uv
 
 ```powershell
-Copy-Item .env.example .env
-uv sync --extra dev
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+uv sync --extra dev --locked
 .venv\Scripts\python.exe manage.py migrate
+.venv\Scripts\python.exe manage.py seed_roles
+.venv\Scripts\python.exe manage.py prepare_local_storage
 .venv\Scripts\python.exe manage.py createsuperuser
-.venv\Scripts\python.exe manage.py runserver
+$env:DEBUG = 'True'
+.venv\Scripts\python.exe manage.py runserver 8017
 ```
 
 The default local configuration uses SQLite, console email, and an in-memory
@@ -35,10 +38,11 @@ cache. Do not put real credentials in `.env` or commit that file.
 ## Docker setup
 
 Docker Compose starts PostgreSQL, Redis, the Django web process, and a Celery
-worker:
+worker plus a private, ephemeral Moto S3 emulator (test data only):
 
 ```powershell
 docker compose up --build
+docker compose exec web python manage.py check_services --roundtrip
 ```
 
 The credentials in `compose.yaml` are for local development only.
@@ -56,10 +60,17 @@ The credentials in `compose.yaml` are for local development only.
 ## Foundation endpoints
 
 - `GET /api/v1/health/live/` - process liveness
-- `GET /api/v1/health/ready/` - database readiness
+- `GET /api/v1/health/ready/` - database/cache/broker/storage readiness
+- `GET /api/v1/bootstrap/` - enabled languages/currencies (English/USD defaults)
+- `GET /api/v1/meta/` - API version and request ID metadata
 - `GET /api/schema/` - OpenAPI schema
 - `GET /api/docs/` - interactive API documentation
-- `/admin/` - Django administration
+- `/control/` - custom Rizz admin shell, permission-protected
+- `/` - Pixio website shell; stock `/admin/` is not exposed
+
+See [Phase 1 evidence and outstanding deployment gates](docs/phase-1.md).
+API errors use `application/problem+json`; clients should retain `X-Request-ID`.
+Regenerate `docs/openapi.yaml` intentionally for API changes; CI rejects schema drift.
 
 ## Environment selection
 
@@ -84,4 +95,3 @@ storage configuration before launch.
 Product modules such as catalog, brands, subscriptions, billing, try-on,
 affiliate, assets, and recommendations will be added phase by phase after the
 foundation gate passes.
-

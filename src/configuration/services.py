@@ -1,6 +1,6 @@
 from django.db import transaction
 
-from .models import Currency, Language, SiteConfiguration, Translation
+from .models import Currency, FeatureFlag, Language, SiteConfiguration, Translation
 
 
 @transaction.atomic
@@ -24,3 +24,9 @@ def public_configuration():
 def translated_text(key, language="en"):
     values = dict(Translation.objects.filter(language__enabled=True, language__code__in=[language, "en"], key=key).values_list("language__code", "value"))
     return values.get(language) or values.get("en") or key
+
+
+def feature_enabled(key):
+    # Unknown and unpublished features are always off. Auth/entitlements must
+    # still be checked independently by each feature's business service.
+    return FeatureFlag.objects.filter(key=key, enabled=True).exists()

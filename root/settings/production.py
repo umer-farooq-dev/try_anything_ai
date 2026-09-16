@@ -4,9 +4,10 @@ from .base import *  # noqa: F403
 
 DEBUG = False
 
-if SECRET_KEY.startswith("django-insecure-"):  # noqa: F405
+if len(SECRET_KEY) < 50 or SECRET_KEY.startswith(("django-insecure-", "replace-with-")):  # noqa: F405
     raise ImproperlyConfigured("A strong SECRET_KEY is required in production.")
-if not ALLOWED_HOSTS:  # noqa: F405
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])  # noqa: F405
+if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
     raise ImproperlyConfigured("ALLOWED_HOSTS is required in production.")
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":  # noqa: F405
     raise ImproperlyConfigured("PostgreSQL is required in production.")
@@ -29,5 +30,6 @@ SECURE_REFERRER_POLICY = "same-origin"
 
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")  # noqa: F405
 STORAGES["staticfiles"] = {  # noqa: F405
-    "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    "BACKEND": "src.core.storage.ThemeStaticStorage"
 }
+HEALTH_CHECK_BROKER = True

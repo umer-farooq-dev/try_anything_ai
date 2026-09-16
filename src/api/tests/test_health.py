@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -11,8 +13,8 @@ class HealthEndpointTests(TestCase):
         self.assertIn("X-Request-ID", response)
 
     def test_readiness_checks_database(self):
-        response = self.client.get(reverse("api:health-ready"))
+        with patch("src.core.health.probe_storage", return_value=None):
+            response = self.client.get(reverse("api:health-ready"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "ok", "database": "ok"})
-
+        self.assertEqual(response.json(), {"status": "ok", "database": "ok", "cache": "ok", "broker": "disabled", "storage": "ok"})

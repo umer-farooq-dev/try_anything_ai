@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from django.test import TestCase, override_settings
@@ -41,6 +42,8 @@ class FoundationTests(TestCase):
         self.assertEqual(self.client.get("/control/").status_code, 403)
         user.is_staff = True
         user.save()
+        self.assertEqual(self.client.get("/control/").status_code, 403)
+        user.user_permissions.add(Permission.objects.get(content_type__app_label="configuration", codename="view_siteconfiguration"))
         self.assertContains(self.client.get("/control/"), "USD")
 
     @override_settings(DEBUG=False)

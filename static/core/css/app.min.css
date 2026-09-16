@@ -4,36 +4,31 @@
 
 @font-face {
     font-family: hkgrotesk;
-    src: url(../fonts/hkgrotesk-light.eot);
-    src: local("hkgrotesk light"), url(../fonts/hkgrotesk-light.woff) format("woff");
+    src: local("hkgrotesk light");
     font-weight: 300
 }
 
 @font-face {
     font-family: hkgrotesk;
-    src: url(../fonts/hkgrotesk-regular.eot);
-    src: local("hkgrotesk regular"), url(../fonts/hkgrotesk-regular.woff) format("woff");
+    src: local("hkgrotesk regular");
     font-weight: 400
 }
 
 @font-face {
     font-family: hkgrotesk;
-    src: url(../fonts/hkgrotesk-medium.eot);
-    src: local("hkgrotesk medium"), url(../fonts/hkgrotesk-medium.woff) format("woff");
+    src: local("hkgrotesk medium");
     font-weight: 500
 }
 
 @font-face {
     font-family: hkgrotesk;
-    src: url(../fonts/hkgrotesk-semibold.eot);
-    src: local("hkgrotesk semibold"), url(../fonts/hkgrotesk-semibold.woff) format("woff");
+    src: local("hkgrotesk semibold");
     font-weight: 600
 }
 
 @font-face {
     font-family: hkgrotesk;
-    src: url(../fonts/hkgrotesk-bold.eot);
-    src: local("hkgrotesk bold"), url(../fonts/hkgrotesk-bold.woff) format("woff");
+    src: local("hkgrotesk bold");
     font-weight: 700
 }
 
@@ -1385,19 +1380,19 @@
 }
 
 [data-sidebar-image=img-1] .sidebar-background {
-    background-image: url(../images/sidebar/img-1.jpg)
+    background-image: none
 }
 
 [data-sidebar-image=img-2] .sidebar-background {
-    background-image: url(../images/sidebar/img-2.jpg)
+    background-image: none
 }
 
 [data-sidebar-image=img-3] .sidebar-background {
-    background-image: url(../images/sidebar/img-3.jpg)
+    background-image: none
 }
 
 [data-sidebar-image=img-4] .sidebar-background {
-    background-image: url(../images/sidebar/img-4.jpg)
+    background-image: none
 }
 
 [data-layout=semibox] .page-title-box {
@@ -2950,7 +2945,7 @@
 }
 
 .bg-pattern {
-    background: url(../images/modal-bg.png) var(--vz-secondary-bg)
+    background: var(--vz-secondary-bg)
 }
 
 .w-xs {
@@ -13605,7 +13600,7 @@ span.flatpickr-weekday {
 }
 
 .auth-one-bg {
-    background-image: url(../images/auth-one-bg.jpeg);
+    background-image: none;
     background-position: center;
     background-size: cover
 }
@@ -13667,7 +13662,7 @@ span.flatpickr-weekday {
 }
 
 .auth-bg-cover > .bg-overlay {
-    background-image: url(/static/website/img/hero-3-shape-bg.png);
+    background-image: none;
     background-position: center;
     background-size: cover;
     opacity: 1;
@@ -13827,7 +13822,7 @@ span.flatpickr-weekday {
 }
 
 .bg-marketplace {
-    background-image: url(../images/nft/marketplace.png);
+    background-image: none;
     background-size: cover
 }
 
@@ -15909,7 +15904,7 @@ span.flatpickr-weekday {
 }
 
 .user-chat {
-    background: url(../images/chat-bg-pattern.png);
+    background: none;
     -webkit-transition: all .4s;
     transition: all .4s;
     position: relative;
@@ -16952,7 +16947,7 @@ span.flatpickr-weekday {
     height: 180px;
     width: 270px;
     margin: 0 auto;
-    background-image: url(../images/file.png);
+    background-image: none;
     background-size: cover;
     background-position: center
 }
@@ -17074,7 +17069,7 @@ span.flatpickr-weekday {
 }
 
 .bg-overlay-pattern {
-    background-image: url(../images/landing/bg-pattern.png);
+    background-image: none;
     background-color: transparent;
     background-position: center;
     background-size: cover;
@@ -17259,7 +17254,7 @@ span.flatpickr-weekday {
 }
 
 .nft-hero {
-    background-image: url(../images/nft/bg-home.jpg);
+    background-image: none;
     background-size: cover;
     background-position: bottom;
     padding: 222px 0 150px 0
@@ -17499,7 +17494,7 @@ span.flatpickr-weekday {
 }
 
 .bg-job {
-    background-image: url(../images/new.png);
+    background-image: none;
     background-size: cover;
     background-position: center
 }
