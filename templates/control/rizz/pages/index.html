@@ -41,7 +41,8 @@
         <div class="card-body pt-0">
             <p class="text-muted">Review your saved settings and check the services available to your website.</p>
             <div class="d-grid gap-2">
-                <a class="btn btn-primary" href="{% url 'website:control-status' %}">Check system status</a>
+                {% if perms.configuration.change_siteconfiguration %}<a class="btn btn-primary" href="{% url 'website:control-defaults' %}">Edit website defaults</a>{% endif %}
+                <a class="btn btn-outline-primary" href="{% url 'website:control-status' %}">Check system status</a>
                 <a class="btn btn-outline-secondary" href="{% url 'website:home' %}">Open website</a>
                 {% if can_view_audit %}<a class="btn btn-outline-secondary" href="{% url 'website:control-activity' %}">View activity log</a>{% endif %}
             </div>

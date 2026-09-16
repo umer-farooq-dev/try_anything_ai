@@ -22,7 +22,12 @@ def public_configuration():
 
 
 def translated_text(key, language="en"):
-    values = dict(Translation.objects.filter(language__enabled=True, language__code__in=[language, "en"], key=key).values_list("language__code", "value"))
+    values = dict(Translation.objects.filter(
+        language__enabled=True,
+        language__code__in=[language, "en"],
+        key=key,
+        status=Translation.Status.PUBLISHED,
+    ).values_list("language__code", "value"))
     return values.get(language) or values.get("en") or key
 
 

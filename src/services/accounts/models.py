@@ -53,3 +53,47 @@ class User(AbstractUser):
             self.user_type = UserType.administration
 
         super().save(*args, **kwargs)
+
+
+class ConsentRecord(models.Model):
+    class Kind(models.TextChoices):
+        TERMS = "terms", "Terms of service"
+        PRIVACY = "privacy", "Privacy policy"
+        MARKETING = "marketing", "Marketing communication"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="consent_records")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    granted = models.BooleanField()
+    policy_version = models.CharField(max_length=30)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-recorded_at", "-pk"]
+        constraints = [models.UniqueConstraint(
+            fields=["user", "kind", "policy_version"], name="consent_user_kind_policy_unique",
+        )]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.kind} ({self.policy_version})"
+
+
+class AccountDeletionRequest(models.Model):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        CANCELLED = "cancelled", "Cancelled"
+        COMPLETED = "completed", "Completed"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="deletion_requests")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SCHEDULED)
+    requested_at = models.DateTimeField(auto_now_add=True)
+    scheduled_for = models.DateTimeField()
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-requested_at", "-pk"]
+        constraints = [models.UniqueConstraint(
+            fields=["user"], condition=models.Q(status="scheduled"), name="one_scheduled_deletion_per_user",
+        )]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.status}"

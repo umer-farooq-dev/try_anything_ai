@@ -1,6 +1,7 @@
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from .audit import AuditEvent  # noqa: F401 - register the audit model with this app
 
@@ -54,15 +55,45 @@ class SiteConfiguration(models.Model):
 
 
 class Translation(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+
     language = models.ForeignKey(Language, on_delete=models.CASCADE)
     key = models.CharField(max_length=160)
     value = models.TextField()
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    version = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["language", "key"], name="translation_language_key")]
 
     def __str__(self):
         return f"{self.language.code}: {self.key}"
+
+
+class CurrencyRate(models.Model):
+    base_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="base_rates")
+    quote_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="quote_rates")
+    rate = models.DecimalField(max_digits=20, decimal_places=8)
+    effective_at = models.DateTimeField(default=timezone.now)
+    enabled = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-effective_at", "base_currency__code", "quote_currency__code"]
+        constraints = [
+            models.CheckConstraint(condition=Q(rate__gt=0), name="currency_rate_positive"),
+            models.CheckConstraint(condition=~Q(base_currency=models.F("quote_currency")), name="currency_rate_distinct_pair"),
+            models.UniqueConstraint(
+                fields=["base_currency", "quote_currency", "effective_at"],
+                name="currency_rate_pair_effective_unique",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.base_currency.code}/{self.quote_currency.code}: {self.rate}"
 
 
 class FeatureFlag(models.Model):

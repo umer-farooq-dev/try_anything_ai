@@ -104,7 +104,7 @@ class UserUpdateFullView(LoginRequiredMixin, UpdateView):
 
     def dispatch(self, request, *args, **kwargs):
         user = get_object_or_404(User, pk=self.kwargs['pk'])
-        if request.user.is_staff or request.user == user:
+        if request.user == user or (request.user.is_staff and request.user.has_perm("accounts.change_user")):
             return super().dispatch(request, *args, **kwargs)
 
         raise PermissionDenied("You are not allowed to perform this action")

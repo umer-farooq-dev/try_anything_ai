@@ -4,6 +4,114 @@ info:
   version: 1.0.0
   description: Versioned API for the website, admin tools, and future mobile clients.
 paths:
+  /api/v1/account/consents/:
+    get:
+      operationId: v1_account_consents_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsentRecord'
+          description: ''
+    post:
+      operationId: v1_account_consents_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentRecord'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsentRecord'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsentRecord'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentRecord'
+          description: ''
+  /api/v1/account/deletion/:
+    get:
+      operationId: v1_account_deletion_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountDeletionRequest'
+          description: ''
+    post:
+      operationId: v1_account_deletion_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionRequest'
+          description: ''
+    delete:
+      operationId: v1_account_deletion_destroy
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionRequest'
+          description: ''
+  /api/v1/account/export/:
+    get:
+      operationId: v1_account_export_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDataExport'
+          description: ''
   /api/v1/bootstrap/:
     get:
       operationId: v1_bootstrap_retrieve
@@ -74,6 +182,57 @@ paths:
           description: ''
 components:
   schemas:
+    AccountDataExport:
+      type: object
+      properties:
+        exported_at:
+          type: string
+          format: date-time
+        profile:
+          type: object
+          additionalProperties: {}
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentRecord'
+        roles:
+          type: array
+          items:
+            type: string
+      required:
+      - consents
+      - exported_at
+      - profile
+      - roles
+    AccountDeletionRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+        scheduled_for:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - cancelled_at
+      - id
+      - requested_at
+      - scheduled_for
+      - status
     Configuration:
       type: object
       properties:
@@ -94,6 +253,29 @@ components:
       - default_currency
       - default_language
       - languages
+    ConsentRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        granted:
+          type: boolean
+        policy_version:
+          type: string
+          maxLength: 30
+        recorded_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - granted
+      - id
+      - kind
+      - policy_version
+      - recorded_at
     Currency:
       type: object
       properties:
@@ -126,6 +308,16 @@ components:
       description: |-
         * `ltr` - LTR
         * `rtl` - RTL
+    KindEnum:
+      enum:
+      - terms
+      - privacy
+      - marketing
+      type: string
+      description: |-
+        * `terms` - Terms of service
+        * `privacy` - Privacy policy
+        * `marketing` - Marketing communication
     Language:
       type: object
       properties:
@@ -213,6 +405,16 @@ components:
       - database
       - status
       - storage
+    StatusEnum:
+      enum:
+      - scheduled
+      - cancelled
+      - completed
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `cancelled` - Cancelled
+        * `completed` - Completed
     SymbolPositionEnum:
       enum:
       - before
@@ -221,3 +423,8 @@ components:
       description: |-
         * `before` - Before
         * `after` - After
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

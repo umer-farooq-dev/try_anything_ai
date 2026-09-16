@@ -18,6 +18,8 @@
                             <small class="text-muted">Signed in</small>
                         </div>
                         <a class="dropdown-item" href="{% url 'website:home' %}"><i class="iconoir-globe fs-18 me-1 align-text-bottom"></i>View website</a>
+                        <a class="dropdown-item" href="{% url 'mfa_index' %}"><i class="iconoir-shield-check fs-18 me-1 align-text-bottom"></i>Two-factor security</a>
+                        <a class="dropdown-item" href="{% url 'usersessions_list' %}"><i class="iconoir-network fs-18 me-1 align-text-bottom"></i>Active sessions</a>
                         <div class="dropdown-divider mb-0"></div>
                         <a class="dropdown-item text-danger" href="{% url 'account_logout' %}"><i class="las la-power-off fs-18 me-1 align-text-bottom"></i>Sign out</a>
                     </div>

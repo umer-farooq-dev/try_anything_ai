@@ -1,0 +1,26 @@
+{% load static i18n %}
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{% block head_title %}Account security{% endblock %} | TryAnything AI</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'control/images/tryanything-mark.svg' %}">
+    <link href="{% static 'control/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'control/css/icons.min.css' %}" rel="stylesheet">
+    <link href="{% static 'control/css/app.min.css' %}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-light">
+{% block body %}
+<main class="container-xxl"><div class="row min-vh-100 justify-content-center align-items-center py-5"><div class="col-lg-6 col-xl-5">
+    <div class="text-center mb-4"><a href="{% url 'website:home' %}" class="text-decoration-none"><img src="{% static 'control/images/tryanything-mark.svg' %}" height="52" alt=""><h4 class="mt-2 text-dark">TryAnything AI</h4></a></div>
+    {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}{% endif %}
+    <div class="card"><div class="card-body p-4">{% block content %}{% endblock %}</div></div>
+    <div class="text-center mt-3"><a href="{% if user.is_staff %}{% url 'website:control' %}{% else %}{% url 'website:home' %}{% endif %}">Back to {% if user.is_staff %}dashboard{% else %}website{% endif %}</a></div>
+</div></div></main>
+{% endblock %}
+{% block extra_body %}{% endblock %}
+<script src="{% static 'control/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

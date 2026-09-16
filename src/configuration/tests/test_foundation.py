@@ -29,8 +29,8 @@ class FoundationTests(TestCase):
     def test_disabled_language_hidden_and_english_translation_fallback(self):
         english = Language.objects.get(code="en")
         urdu = Language.objects.create(code="ur", name="Urdu", native_name="Urdu", direction="rtl", enabled=False)
-        Translation.objects.create(language=english, key="hello", value="Hello")
-        Translation.objects.create(language=urdu, key="hello", value="Urdu greeting")
+        Translation.objects.create(language=english, key="hello", value="Hello", status=Translation.Status.PUBLISHED)
+        Translation.objects.create(language=urdu, key="hello", value="Urdu greeting", status=Translation.Status.PUBLISHED)
         self.assertEqual(translated_text("hello", "ur"), "Hello")
         self.assertNotIn("ur", [row["code"] for row in self.client.get("/api/v1/bootstrap/").json()["languages"]])
 

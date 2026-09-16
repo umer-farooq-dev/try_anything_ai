@@ -8,11 +8,23 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        # Only new groups get a baseline. Existing permissions are never silently
-        # removed or escalated on a repeated seed.
-        overview = Permission.objects.get(content_type__app_label="configuration", codename="view_siteconfiguration")
-        for name in ("Support", "Product Admin", "Billing Operator"):
-            group, created = Group.objects.get_or_create(name=name)
-            if created:
-                group.permissions.add(overview)
+        matrices = {
+            "Support": {
+                "view_siteconfiguration", "view_language", "view_currency", "view_translation",
+                "view_currencyrate", "view_auditevent",
+            },
+            "Product Admin": {
+                "view_siteconfiguration", "change_siteconfiguration", "view_language", "add_language",
+                "change_language", "view_translation", "add_translation", "change_translation",
+                "view_currency", "view_currencyrate",
+            },
+            "Billing Operator": {
+                "view_siteconfiguration", "view_currency", "add_currency", "change_currency",
+                "view_currencyrate", "add_currencyrate", "change_currencyrate",
+            },
+        }
+        for name, codenames in matrices.items():
+            group, _ = Group.objects.get_or_create(name=name)
+            permissions = Permission.objects.filter(content_type__app_label="configuration", codename__in=codenames)
+            group.permissions.set(permissions)
         self.stdout.write("Baseline role groups ready; no users assigned.")

@@ -16,6 +16,9 @@ class ControlWorkspaceTests(TestCase):
         self.user.user_permissions.add(Permission.objects.get(
             content_type__app_label="configuration", codename="view_siteconfiguration",
         ))
+        self.user.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="configuration", codename__in=["view_language", "view_currency"],
+        ))
         self.client.force_login(self.user)
 
     def test_live_configuration_counts_and_no_demo_content(self):
@@ -35,7 +38,7 @@ class ControlWorkspaceTests(TestCase):
         self.assertContains(self.client.get("/control/currencies/"), "Disabled")
         self.assertEqual(self.client.get("/control/preview/ecommerce-index/").status_code, 404)
 
-    def test_configuration_is_read_only_and_values_are_escaped(self):
+    def test_configuration_values_are_escaped_and_list_does_not_accept_writes(self):
         Currency.objects.filter(code="USD").update(name='<script>alert("currency")</script>')
         response = self.client.get("/control/currencies/")
         self.assertContains(response, "&lt;script&gt;")
