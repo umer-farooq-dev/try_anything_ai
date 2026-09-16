@@ -49,7 +49,7 @@ class LocalLoginTests(TestCase):
 
     def test_rizz_pages_render_and_local_assets_exist(self):
         self.client.force_login(self.user)
-        for url in ("/control/", "/control/preview/ecommerce-index/", "/accounts/logout/"):
+        for url in ("/control/", "/control/languages/", "/control/currencies/", "/control/activity/", "/accounts/logout/"):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)
             parser = StaticReferences()
