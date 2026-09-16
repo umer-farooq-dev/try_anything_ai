@@ -35,7 +35,13 @@ class FoundationTests(TestCase):
         self.assertNotIn("ur", [row["code"] for row in self.client.get("/api/v1/bootstrap/").json()["languages"]])
 
     def test_staff_boundary_and_render(self):
-        self.assertEqual(self.client.get("/").status_code, 200)
+        storefront = self.client.get("/")
+        self.assertEqual(storefront.status_code, 200)
+        self.assertContains(storefront, "Discover your style. Make it yours.")
+        self.assertContains(storefront, "EN / USD")
+        self.assertContains(storefront, "storefront/images/banner/banner-media.png")
+        self.assertNotContains(storefront, "ADD TO CART")
+        self.assertNotContains(storefront, "Pixio")
         self.assertEqual(self.client.get("/control/").status_code, 302)
         user = get_user_model().objects.create_user(username="viewer", email="viewer@example.test", password="test-password")
         self.client.force_login(user)
@@ -45,6 +51,16 @@ class FoundationTests(TestCase):
         self.assertEqual(self.client.get("/control/").status_code, 403)
         user.user_permissions.add(Permission.objects.get(content_type__app_label="configuration", codename="view_siteconfiguration"))
         self.assertContains(self.client.get("/control/"), "USD")
+
+    def test_storefront_account_action_tracks_authentication_state(self):
+        self.assertContains(self.client.get("/"), 'href="/accounts/login/">Sign in</a>')
+        user = get_user_model().objects.create_user(
+            username="customer",
+            email="customer@example.test",
+            password="test-password",
+        )
+        self.client.force_login(user)
+        self.assertContains(self.client.get("/"), 'href="/accounts/logout/">Sign out</a>')
 
     @override_settings(DEBUG=False)
     def test_stock_admin_not_exposed(self):

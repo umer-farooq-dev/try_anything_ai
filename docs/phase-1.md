@@ -7,7 +7,10 @@ launch decisions are deferred by the owner and are not technical blockers.
 
 ## Implemented
 
-- Supplied Rizz custom admin shell at /control/ and Pixio website shell at /.
+- Supplied Rizz custom admin shell at /control/ and original Pixio design system
+  at /. The storefront keeps Pixio's responsive header, hero, spacing, motion,
+  typography and supplied assets while all demo commerce/blog content is removed.
+  Its content and working links now reflect only implemented TryAnything AI phases.
   Stock Django admin URL removed; custom dashboard requires active staff plus
   configuration view permission. English/USD are seeded idempotently.
 - Language, currency, translation and singleton default models with constraints.
@@ -24,7 +27,8 @@ launch decisions are deferred by the owner and are not technical blockers.
 
 ## Verified locally on 2026-09-16
 
-32 pytest tests passed, including permissions, defaults, error envelopes,
+43 pytest tests plus 40 static-asset subtests passed, including permissions,
+defaults, storefront identity/auth-state rendering, error envelopes,
 dependency failures, signed S3 mock round trips, flags and ORM audit guards.
 Ruff and Bandit passed; migrations are consistent; OpenAPI validation passed.
 Dependency audit reported no known vulnerabilities (local project is not a

@@ -1,8 +1,59 @@
 {% load static %}
-<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TryAnything AI | Discover your style</title>
-<link rel="stylesheet" href="{% static 'control/css/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
-<style>.site-header{position:relative!important;padding:22px 0;border-bottom:1px solid #ddd}.brand{font-size:24px;font-weight:800;color:#111}.hero{padding:90px 0;background:#f6f1eb}.hero h1{font-size:clamp(40px,6vw,76px);max-width:760px;line-height:1.05}.hero p{max-width:530px;font-size:19px}.preview{padding:55px 0}.site-footer{padding:25px;background:#111;color:white}nav{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.eyebrow{letter-spacing:3px;text-transform:uppercase;font-size:13px!important}</style>
-</head><body><header class="site-header"><div class="container"><nav aria-label="Main"><a class="brand" href="{% url 'website:home' %}">TryAnything AI</a><a href="{% url 'account_login' %}">Sign in</a><span class="ms-auto">English · {{ configuration.default_currency }} {% for currency in configuration.currencies %}{% if currency.code == configuration.default_currency %}{{ currency.symbol }}{% endif %}{% endfor %}</span></nav></div></header>
-<main><section class="hero"><div class="container"><p class="eyebrow">Your next look starts here</p><h1>Discover your style.<br>Make it yours.</h1><p class="mt-4">Explore a new way to discover fashion and preview your next look.</p><a class="btn btn-secondary mt-3" href="{% url 'account_signup' %}">Create your account</a></div></section>
-<section class="preview"><div class="container"><h2>A fresh perspective on fashion</h2><p>Our collection is being prepared. Check back for brands, products and virtual previews.</p></div></section></main>
-<footer class="site-footer"><div class="container">TryAnything AI · Visual previews are not a guarantee of physical fit.</div></footer></body></html>
+<!doctype html>
+<html lang="{{ configuration.default_language|default:'en' }}" dir="ltr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Discover fashion and preview your next look with TryAnything AI.">
+    <title>TryAnything AI | Discover your style</title>
+    <link rel="icon" type="image/png" href="{% static 'storefront/images/favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'storefront/vendor/swiper/swiper-bundle.min.css' %}">
+    <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
+    <style>
+        .brand-wordmark{color:#111;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;white-space:nowrap}.brand-mark{width:34px;height:34px;border:9px solid #111;border-right-color:#f6c6b8;border-radius:50%;display:inline-block}.header-nav .nav>li>a{cursor:default}.phase-badge{font-size:12px;letter-spacing:.12em;text-transform:uppercase}.main-slider.style-1 .banner-content{min-height:690px}.main-slider.style-1 .swiper-content{display:flex;align-items:center;height:100%}.main-slider.style-1 .banner-media .img-preview img{width:100%;height:auto}.foundation-strip{padding:34px 0;border-bottom:1px solid rgba(0,0,0,.08)}.foundation-item{display:flex;align-items:center;gap:14px;padding:12px 0}.foundation-icon{width:48px;height:48px;border-radius:50%;background:#f4f4f4;display:grid;place-items:center;font-size:20px}.foundation-item p{margin:0;color:#666;font-size:14px}.foundation-item h6{margin:0 0 2px}.site-footer .footer-note{max-width:520px;color:rgba(255,255,255,.72)}
+        @media(max-width:991px){.main-slider.style-1 .banner-content{min-height:auto;padding-top:150px}.main-slider.style-1 .swiper-content{padding:40px 0 20px}}
+    </style>
+</head>
+<body>
+<div class="page-wraper">
+    <header class="site-header mo-left header style-1 header-transparent">
+        <div class="sticky-header main-bar-wraper navbar-expand-lg"><div class="main-bar clearfix"><div class="container-fluid clearfix d-lg-flex d-block">
+            <div class="logo-header logo-dark me-md-5"><a class="brand-wordmark" href="{% url 'website:home' %}" aria-label="TryAnything AI home"><span class="brand-mark" aria-hidden="true"></span><span>TryAnything AI</span></a></div>
+            <button class="navbar-toggler collapsed navicon justify-content-end" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+            <nav class="header-nav w3menu navbar-collapse collapse justify-content-start" id="mainNavigation" aria-label="Main navigation">
+                <div class="logo-header logo-dark"><a class="brand-wordmark" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>TryAnything AI</span></a></div>
+                <ul class="nav navbar-nav"><li class="active"><a href="{% url 'website:home' %}"><span>Home</span></a></li><li><a href="#how-it-works"><span>How it works</span></a></li><li><a href="#foundation"><span>Platform</span></a></li></ul>
+            </nav>
+            <ul class="extra-nav d-flex align-items-center"><li class="d-none d-md-block me-3"><span>{{ configuration.default_language|upper }} / {{ configuration.default_currency }}</span></li><li>{% if request.user.is_authenticated %}<a class="btn btn-secondary btnhover20" href="{% if request.user.is_staff %}{% url 'website:control' %}{% else %}{% url 'account_logout' %}{% endif %}">{% if request.user.is_staff %}Dashboard{% else %}Sign out{% endif %}</a>{% else %}<a class="btn btn-secondary btnhover20" href="{% url 'account_login' %}">Sign in</a>{% endif %}</li></ul>
+        </div></div></div>
+    </header>
+
+    <main class="page-content bg-light">
+        <section class="main-slider style-1" aria-labelledby="hero-title"><div class="container-fluid"><div class="banner-content"><div class="row align-items-center">
+            <div class="col-lg-6 col-md-12"><div class="swiper-content"><div class="content-info">
+                <span class="phase-badge wow fadeInUp" data-wow-delay="0.1s">AI-powered fashion discovery</span>
+                <h1 id="hero-title" class="title wow fadeInUp" data-wow-delay="0.2s">Discover your style. Make it yours.</h1>
+                <p class="fs-5 mt-3 wow fadeInUp" data-wow-delay="0.4s">Explore a smarter way to discover fashion and preview your next look before you decide.</p>
+                <div class="content-btn m-b30 mt-4 wow fadeInUp" data-wow-delay="0.6s"><a href="{% url 'account_signup' %}" class="btn btn-secondary me-xl-3 me-2 btnhover20">Create account</a><a href="#how-it-works" class="btn btn-outline-secondary btnhover20">Learn more</a></div>
+            </div></div></div>
+            <div class="col-lg-6 col-md-12"><div class="banner-media" data-name="Style"><div class="img-preview wow fadeIn" data-wow-delay="0.3s"><img src="{% static 'storefront/images/banner/banner-media.png' %}" alt="Fashion style preview"></div></div></div>
+        </div><div class="bottom-content align-items-end wow fadeInUp" data-wow-delay="0.8s"><img src="{% static 'storefront/images/star.svg' %}" width="76" height="76" alt="" aria-hidden="true"><div><span class="sub-title">Built for every market</span><h4 class="title">Multiple languages and currencies from one platform</h4></div></div></div></div><img class="star-1" src="{% static 'storefront/images/star.svg' %}" alt="" aria-hidden="true"><img class="star-2" src="{% static 'storefront/images/star.svg' %}" alt="" aria-hidden="true"></section>
+
+        <section id="foundation" class="foundation-strip bg-white"><div class="container"><div class="row">
+            <div class="col-lg-4 col-md-6"><div class="foundation-item"><span class="foundation-icon"><i class="icon feather icon-globe"></i></span><div><h6>Global foundation</h6><p>{{ configuration.languages|length }} active language{{ configuration.languages|length|pluralize }} ready to expand</p></div></div></div>
+            <div class="col-lg-4 col-md-6"><div class="foundation-item"><span class="foundation-icon"><i class="icon feather icon-credit-card"></i></span><div><h6>Flexible currency</h6><p>{{ configuration.default_currency }} is the current default, managed centrally</p></div></div></div>
+            <div class="col-lg-4 col-md-6"><div class="foundation-item"><span class="foundation-icon"><i class="icon feather icon-shield"></i></span><div><h6>Secure by design</h6><p>API-first accounts and protected administration</p></div></div></div>
+        </div></div></section>
+
+        <section id="how-it-works" class="content-inner bg-light"><div class="container"><div class="row align-items-center">
+            <div class="col-lg-6 wow fadeInUp"><span class="text-primary text-uppercase fw-medium">The experience we are building</span><h2 class="title mt-2">Your next look starts here</h2><p class="fs-5">Brands, products, recommendations and virtual previews will be connected through the same secure API used by this website and the future mobile app.</p></div>
+            <div class="col-lg-5 offset-lg-1 wow fadeInUp" data-wow-delay="0.2s"><div class="p-5 bg-white"><h4>Foundation ready</h4><p class="mb-0">The current release establishes identity, configuration, API contracts and operational health. Catalog and try-on features will appear here as their phases pass testing.</p></div></div>
+        </div></div></section>
+    </main>
+
+    <footer class="site-footer style-1"><div class="footer-top"><div class="container"><div class="row align-items-center"><div class="col-lg-8"><div class="widget widget_about mb-lg-0"><a class="brand-wordmark text-white mb-3" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>TryAnything AI</span></a><p class="footer-note mb-0">Discover fashion with intelligent previews. Visual previews are guidance and are not a guarantee of physical fit.</p></div></div><div class="col-lg-4 text-lg-end mt-4 mt-lg-0"><a class="btn btn-light" href="{% url 'account_signup' %}">Get started</a></div></div></div></div><div class="footer-bottom"><div class="container"><div class="row fb-inner"><div class="col-md-7"><p class="copyright-text">&copy; {% now 'Y' %} TryAnything AI. All rights reserved.</p></div><div class="col-md-5 text-md-end"><span>English &middot; {{ configuration.default_currency }}</span></div></div></div></div></footer>
+    <button class="scroltop" type="button" aria-label="Scroll to top"><i class="fas fa-arrow-up"></i></button>
+</div>
+<script src="{% static 'storefront/js/jquery.min.js' %}"></script><script src="{% static 'storefront/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script><script src="{% static 'storefront/vendor/wow/wow.min.js' %}"></script><script src="{% static 'storefront/js/custom.min.js' %}"></script>
+</body>
+</html>
