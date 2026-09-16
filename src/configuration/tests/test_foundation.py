@@ -4,7 +4,7 @@ from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from django.test import TestCase, override_settings
 
-from src.configuration.models import Currency, Language, SiteConfiguration, Translation
+from src.configuration.models import Currency, Language, SiteConfiguration, Translation, TranslationKey
 from src.configuration.services import seed_defaults, translated_text
 
 
@@ -29,9 +29,16 @@ class FoundationTests(TestCase):
     def test_disabled_language_hidden_and_english_translation_fallback(self):
         english = Language.objects.get(code="en")
         urdu = Language.objects.create(code="ur", name="Urdu", native_name="Urdu", direction="rtl", enabled=False)
-        Translation.objects.create(language=english, key="hello", value="Hello", status=Translation.Status.PUBLISHED)
-        Translation.objects.create(language=urdu, key="hello", value="Urdu greeting", status=Translation.Status.PUBLISHED)
-        self.assertEqual(translated_text("hello", "ur"), "Hello")
+        key = TranslationKey.objects.create(namespace="general", key="hello", source_text="Hello")
+        Translation.objects.create(
+            language=english, translation_key=key, key=key.full_key,
+            value="Hello", status=Translation.Status.PUBLISHED,
+        )
+        Translation.objects.create(
+            language=urdu, translation_key=key, key=key.full_key,
+            value="Urdu greeting", status=Translation.Status.PUBLISHED,
+        )
+        self.assertEqual(translated_text("general.hello", "ur"), "Hello")
         self.assertNotIn("ur", [row["code"] for row in self.client.get("/api/v1/bootstrap/").json()["languages"]])
 
     def test_staff_boundary_and_render(self):

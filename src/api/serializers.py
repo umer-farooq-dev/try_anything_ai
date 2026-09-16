@@ -1,5 +1,8 @@
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from rest_framework import serializers
 
+from src.configuration.models import Language
 from src.services.accounts.models import AccountDeletionRequest, ConsentRecord
 
 
@@ -51,3 +54,26 @@ class AccountDataExportSerializer(serializers.Serializer):
     profile = serializers.DictField()
     consents = ConsentRecordSerializer(many=True)
     roles = serializers.ListField(child=serializers.CharField())
+
+
+class AccountPreferencesSerializer(serializers.Serializer):
+    preferred_language = serializers.SlugRelatedField(
+        slug_field="code", queryset=Language.objects.filter(enabled=True), allow_null=True, required=False,
+    )
+    timezone = serializers.CharField(max_length=64, required=False)
+
+    def validate_timezone(self, value):
+        try:
+            ZoneInfo(value)
+        except ZoneInfoNotFoundError as exc:
+            raise serializers.ValidationError("Use a valid IANA timezone name.") from exc
+        return value
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save(update_fields=list(validated_data))
+        return instance
+
+    def create(self, validated_data):
+        raise NotImplementedError

@@ -112,6 +112,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountDataExport'
           description: ''
+  /api/v1/account/preferences/:
+    get:
+      operationId: v1_account_preferences_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountPreferences'
+          description: ''
+    patch:
+      operationId: v1_account_preferences_partial_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountPreferences'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountPreferences'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountPreferences'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountPreferences'
+          description: ''
   /api/v1/bootstrap/:
     get:
       operationId: v1_bootstrap_retrieve
@@ -233,6 +271,15 @@ components:
       - requested_at
       - scheduled_for
       - status
+    AccountPreferences:
+      type: object
+      properties:
+        preferred_language:
+          type: string
+          nullable: true
+        timezone:
+          type: string
+          maxLength: 64
     Configuration:
       type: object
       properties:
@@ -240,6 +287,10 @@ components:
           type: string
         default_currency:
           type: string
+        active_language:
+          type: string
+        direction:
+          $ref: '#/components/schemas/ConfigurationDirectionEnum'
         languages:
           type: array
           items:
@@ -248,11 +299,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Currency'
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrencyRate'
       required:
+      - active_language
       - currencies
       - default_currency
       - default_language
+      - direction
       - languages
+      - rates
+    ConfigurationDirectionEnum:
+      enum:
+      - ltr
+      - rtl
+      type: string
+      description: |-
+        * `ltr` - ltr
+        * `rtl` - rtl
     ConsentRecord:
       type: object
       properties:
@@ -300,14 +366,31 @@ components:
       - code
       - name
       - symbol
-    DirectionEnum:
-      enum:
-      - ltr
-      - rtl
-      type: string
-      description: |-
-        * `ltr` - LTR
-        * `rtl` - RTL
+    CurrencyRate:
+      type: object
+      properties:
+        base_currency:
+          type: string
+        quote_currency:
+          type: string
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,8})?$
+        source:
+          type: string
+          maxLength: 80
+        effective_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - base_currency
+      - quote_currency
+      - rate
     KindEnum:
       enum:
       - terms
@@ -332,11 +415,19 @@ components:
           type: string
           maxLength: 80
         direction:
-          $ref: '#/components/schemas/DirectionEnum'
+          $ref: '#/components/schemas/LanguageDirectionEnum'
       required:
       - code
       - name
       - native_name
+    LanguageDirectionEnum:
+      enum:
+      - ltr
+      - rtl
+      type: string
+      description: |-
+        * `ltr` - LTR
+        * `rtl` - RTL
     Liveness:
       type: object
       properties:
@@ -360,6 +451,15 @@ components:
       - api_version
       - request_id_header
       - service
+    PatchedAccountPreferences:
+      type: object
+      properties:
+        preferred_language:
+          type: string
+          nullable: true
+        timezone:
+          type: string
+          maxLength: 64
     Problem:
       type: object
       properties:

@@ -1,3 +1,7 @@
+from string import Formatter
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
@@ -54,6 +58,32 @@ class SiteConfiguration(models.Model):
         return "Site configuration"
 
 
+class TranslationKey(models.Model):
+    namespace = models.SlugField(max_length=60, default="general")
+    key = models.SlugField(max_length=100)
+    source_text = models.TextField()
+    placeholders = models.JSONField(default=list, blank=True)
+    is_plural = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["namespace", "key"]
+        constraints = [models.UniqueConstraint(fields=["namespace", "key"], name="translation_key_namespace_key")]
+
+    def __str__(self):
+        return self.full_key
+
+    @property
+    def full_key(self):
+        return f"{self.namespace}.{self.key}"
+
+    def clean(self):
+        parsed = sorted({name for _, name, _, _ in Formatter().parse(self.source_text) if name})
+        declared = sorted(set(self.placeholders))
+        if parsed != declared:
+            raise ValidationError({"placeholders": "Declared placeholders must exactly match the source text."})
+        if self.is_plural and "count" not in declared:
+            raise ValidationError({"placeholders": "Plural keys must declare a count placeholder."})
+
 class Translation(models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
@@ -61,6 +91,9 @@ class Translation(models.Model):
 
     language = models.ForeignKey(Language, on_delete=models.CASCADE)
     key = models.CharField(max_length=160)
+    translation_key = models.ForeignKey(
+        TranslationKey, on_delete=models.PROTECT, related_name="translations",
+    )
     value = models.TextField()
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     version = models.PositiveIntegerField(default=1)
@@ -72,12 +105,26 @@ class Translation(models.Model):
     def __str__(self):
         return f"{self.language.code}: {self.key}"
 
+    def clean(self):
+        if self.translation_key_id:
+            self.key = self.translation_key.full_key
+            if self.status == self.Status.PUBLISHED:
+                actual = sorted({name for _, name, _, _ in Formatter().parse(self.value) if name})
+                expected = sorted(set(self.translation_key.placeholders))
+                if actual != expected:
+                    raise ValidationError({"value": "Translation placeholders must match the English source."})
+
 
 class CurrencyRate(models.Model):
     base_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="base_rates")
     quote_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="quote_rates")
     rate = models.DecimalField(max_digits=20, decimal_places=8)
+    source = models.CharField(max_length=80, default="manual")
     effective_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="currency_rates_updated",
+    )
     enabled = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -94,6 +141,14 @@ class CurrencyRate(models.Model):
 
     def __str__(self):
         return f"{self.base_currency.code}/{self.quote_currency.code}: {self.rate}"
+
+    def clean(self):
+        if self.expires_at and self.expires_at <= self.effective_at:
+            raise ValidationError({"expires_at": "Expiry must be later than the effective time."})
+
+    @property
+    def is_stale(self):
+        return bool(self.expires_at and self.expires_at <= timezone.now())
 
 
 class FeatureFlag(models.Model):

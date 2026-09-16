@@ -1,12 +1,26 @@
-from django.urls import path
+from allauth.headless.constants import Client
+from allauth.headless.urls import build_urlpatterns
+from django.urls import include, path
 
 from src.configuration.views import BootstrapView
 
-from .views import AccountDataExportView, AccountDeletionView, ConsentView, LivenessView, MetaView, ReadinessView
+from .views import (
+    AccountDataExportView,
+    AccountDeletionView,
+    AccountPreferencesView,
+    ConsentView,
+    LivenessView,
+    MetaView,
+    ReadinessView,
+)
 
 app_name = "api"
+identity_patterns = build_urlpatterns(Client.BROWSER)[0].url_patterns
+mobile_identity_patterns = build_urlpatterns(Client.APP)[0].url_patterns
 
 urlpatterns = [
+    path("", include((identity_patterns, "identity"), namespace="identity")),
+    path("mobile/", include((mobile_identity_patterns, "mobile-identity"), namespace="mobile-identity")),
     path("meta/", MetaView.as_view(), name="meta"),
     path("bootstrap/", BootstrapView.as_view(), name="bootstrap"),
     path("health/live/", LivenessView.as_view(), name="health-live"),
@@ -14,4 +28,5 @@ urlpatterns = [
     path("account/consents/", ConsentView.as_view(), name="account-consents"),
     path("account/export/", AccountDataExportView.as_view(), name="account-export"),
     path("account/deletion/", AccountDeletionView.as_view(), name="account-deletion"),
+    path("account/preferences/", AccountPreferencesView.as_view(), name="account-preferences"),
 ]

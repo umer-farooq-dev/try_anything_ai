@@ -4,7 +4,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from src.configuration.audit import AuditEvent
-from src.configuration.models import Currency, Language, SiteConfiguration, Translation
+from src.configuration.models import Currency, Language, SiteConfiguration, Translation, TranslationKey
 
 
 class Phase2ConfigurationTests(TestCase):
@@ -37,15 +37,16 @@ class Phase2ConfigurationTests(TestCase):
 
     def test_translation_publish_and_edit_increment_version(self):
         urdu = Language.objects.create(code="ur", name="Urdu", native_name="Urdu", direction="rtl")
+        key = TranslationKey.objects.create(namespace="nav", key="home", source_text="Home")
         create_url = reverse("website:control-editor-new", args=["translation"])
         self.client.post(create_url, {
-            "language": urdu.pk, "key": "nav.home", "value": "Home in Urdu", "status": "published",
+            "language": urdu.pk, "translation_key": key.pk, "value": "Home in Urdu", "status": "published",
         })
         translation = Translation.objects.get(language=urdu, key="nav.home")
         self.assertEqual(translation.version, 1)
         edit_url = reverse("website:control-editor", args=["translation", translation.pk])
         self.client.post(edit_url, {
-            "language": urdu.pk, "key": "nav.home", "value": "Updated Urdu", "status": "published",
+            "language": urdu.pk, "translation_key": key.pk, "value": "Updated Urdu", "status": "published",
         })
         translation.refresh_from_db()
         self.assertEqual(translation.version, 2)

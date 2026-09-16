@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
@@ -16,6 +17,7 @@ from .errors import ServiceUnavailable
 from .serializers import (
     AccountDataExportSerializer,
     AccountDeletionRequestSerializer,
+    AccountPreferencesSerializer,
     ConsentRecordSerializer,
     LivenessSerializer,
     MetaSerializer,
@@ -95,6 +97,8 @@ class AccountDataExportView(APIView):
                 "id": user.pk, "email": user.email, "username": user.username,
                 "first_name": user.first_name, "last_name": user.last_name,
                 "phone_number": user.phone_number, "date_joined": user.date_joined,
+                "preferred_language": user.preferred_language.code if user.preferred_language else None,
+                "timezone": user.timezone,
             },
             "consents": ConsentRecordSerializer(user.consent_records.all(), many=True).data,
             "roles": list(user.groups.values_list("name", flat=True)),
@@ -113,7 +117,7 @@ class AccountDeletionView(APIView):
         deletion, created = AccountDeletionRequest.objects.get_or_create(
             user=request.user,
             status=AccountDeletionRequest.Status.SCHEDULED,
-            defaults={"scheduled_for": timezone.now() + timedelta(days=30)},
+            defaults={"scheduled_for": timezone.now() + timedelta(days=settings.ACCOUNT_DELETION_GRACE_DAYS)},
         )
         if created:
             AuditEvent.objects.create(
@@ -135,3 +139,20 @@ class AccountDeletionView(APIView):
             target=f"deletion:{deletion.pk}", trace_id=getattr(request, "request_id", ""),
         )
         return Response(AccountDeletionRequestSerializer(deletion).data)
+
+
+class AccountPreferencesView(APIView):
+    serializer_class = AccountPreferencesSerializer
+
+    def get(self, request):
+        return Response(AccountPreferencesSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = AccountPreferencesSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        AuditEvent.objects.create(
+            actor_id_snapshot=str(request.user.pk), action="account.preferences.updated",
+            target=f"user:{request.user.pk}", trace_id=getattr(request, "request_id", ""),
+        )
+        return Response(serializer.data)

@@ -8,5 +8,8 @@ class HomeView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['configuration'] = public_configuration()
+        language = self.request.COOKIES.get("language")
+        if self.request.user.is_authenticated and self.request.user.preferred_language_id:
+            language = self.request.user.preferred_language.code
+        context['configuration'] = public_configuration(language)
         return context

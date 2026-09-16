@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 from django_resized import ResizedImageField
 
@@ -9,6 +10,14 @@ from src.core.models import phone_number_null_or_validator
 class UserType(models.TextChoices):
     administration = 'administration', 'Administration'
     client = 'client', 'Client'
+
+
+class ImmutableConsentQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Consent history cannot be updated.")
+
+    def delete(self):
+        raise ValidationError("Consent history cannot be deleted directly.")
 
 
 class User(AbstractUser):
@@ -23,6 +32,10 @@ class User(AbstractUser):
     )
     user_type = models.CharField(max_length=50, choices=UserType.choices, default=UserType.client)
     description = models.TextField(blank=True, default='')
+    preferred_language = models.ForeignKey(
+        "configuration.Language", on_delete=models.SET_NULL, null=True, blank=True, related_name="preferred_by_users",
+    )
+    timezone = models.CharField(max_length=64, default="UTC")
 
     REQUIRED_FIELDS = ["username"]
     USERNAME_FIELD = "email"
@@ -67,6 +80,8 @@ class ConsentRecord(models.Model):
     policy_version = models.CharField(max_length=30)
     recorded_at = models.DateTimeField(auto_now_add=True)
 
+    objects = ImmutableConsentQuerySet.as_manager()
+
     class Meta:
         ordering = ["-recorded_at", "-pk"]
         constraints = [models.UniqueConstraint(
@@ -75,6 +90,15 @@ class ConsentRecord(models.Model):
 
     def __str__(self):
         return f"{self.user_id}: {self.kind} ({self.policy_version})"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Consent history cannot be updated.")
+        kwargs["force_insert"] = True
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Consent history cannot be deleted directly.")
 
 
 class AccountDeletionRequest(models.Model):

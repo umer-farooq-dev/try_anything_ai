@@ -121,8 +121,47 @@ quality, privacy and measured GPU latency/cost before activation.
 observability, accessibility and translation completeness. Gate: measured SLOs,
 no critical security failures and staged launch approval. Mobile remains deferred.
 
+## Phase 0-2 conformance ledger, 2026-09-17
+
+Phase 0 is code/document complete: supplied themes were audited, the Django/DRF
+architecture and API-first boundary were fixed, language/currency contracts were
+defined, and the AR feasibility/lab plan is recorded. The physical camera matrix
+is deliberately assigned to the Phase 6 entry gate because it requires the real
+AR client, calibrated assets and target devices; it is not represented as tested.
+Commercial country, registration and merchant choices remain launch operations,
+not missing software features.
+
+Phase 1 is implementation complete locally: Rizz and Pixio shells are namespaced,
+the stock Django admin route is absent, English/USD are seeded idempotently,
+database-backed bootstrap configuration and OpenAPI exist, deployment safeguards,
+structured trace logs, health probes, container services, CI and rollback/runbook
+assets are present. Real PostgreSQL/Redis/S3 round trips run in CI. TLS/staging
+evidence, production backup restore, final accessibility/browser verification and
+measured load/SLO evidence are explicit Phase 10 release gates; local reports must
+never claim those external checks passed.
+
+Phase 2 is implementation complete locally: the custom Rizz control panel provides
+permission-scoped user/privacy, language, translation-key, translation publishing,
+currency, expiring-rate and audit workflows. Email/password verification, reset,
+session management, Google-provider integration points, MFA/reauthentication,
+consent history, JSON export, queued deletion and locale/timezone preference APIs
+are versioned. Both browser session endpoints and mobile session-token endpoints
+are mounted; the complete identity OpenAPI contract is published at
+/_allauth/openapi.yaml. Automated tests cover CSRF, permissions, ownership, MFA
+routes, immutable consent, scheduled deletion, fallback, RTL, stored-XSS escaping,
+placeholder rules, cache invalidation, atomic CSV import, defaults, stale rates and
+currency precision. Live Google credentials/callback-domain proof is a Phase 10
+deployment gate because credentials are environment secrets, not source code.
+
+Rule for every later phase: no checklist item may disappear. A feature not needed
+in the current phase must be named here or in that phase's ledger with its target
+phase and acceptance evidence. “Code complete”, “automated test passed” and
+“externally verified” remain separate statuses.
+
 ## Immediate next implementation
 
-Phase 1 integrates both supplied designs and builds the shared localization and
-currency foundation. Full management workflows follow in Phase 2. Original PDFs
-remain reference documents; this revision wins wherever scope/gates conflict.
+Phase 3 begins the catalog, merchant-source, product/variant/offer, media and AR
+asset domain. It must preserve original offer currencies, localized content and
+source permissions, expose versioned mobile-ready read APIs, and finish with
+idempotent synthetic-import and rollback evidence. Original PDFs remain reference
+documents; this revision wins wherever scope or gates conflict.

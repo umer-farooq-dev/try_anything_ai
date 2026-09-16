@@ -18,7 +18,8 @@ class BootstrapView(APIView):
     @extend_schema(responses={200: ConfigurationSerializer, (503, "application/problem+json"): ProblemSerializer})
     def get(self, request):
         try:
-            data = public_configuration()
+            language = request.query_params.get("language") or request.COOKIES.get("language")
+            data = public_configuration(language)
         except SiteConfiguration.DoesNotExist as exc:
             raise ServiceUnavailable from exc
         return Response(data, headers={"Cache-Control": "no-cache"})

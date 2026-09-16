@@ -2,11 +2,11 @@
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from reportlab.lib import colors
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.enums import TA_LEFT
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak
 from pypdf import PdfReader, PdfWriter
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE = ROOT.parent
@@ -40,7 +40,7 @@ story += [PageBreak(), Paragraph('Historical reference appendix', styles['Title'
 def footer(canvas, doc):
     canvas.setFont('Helvetica', 9)
     canvas.setFillColor(colors.HexColor('#64748b'))
-    canvas.drawString(44, 25, 'TryAnything AI | Revised implementation plan | 16 Sep 2026')
+    canvas.drawString(44, 25, 'TryAnything AI | Revised implementation plan | 17 Sep 2026')
     canvas.drawRightString(550, 25, str(doc.page))
 SimpleDocTemplate(str(TEMP), rightMargin=44, leftMargin=44, topMargin=42, bottomMargin=48).build(story, onFirstPage=footer, onLaterPages=footer)
 writer = PdfWriter()

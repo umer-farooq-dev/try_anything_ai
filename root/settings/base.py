@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "allauth",
     "allauth.account",
     "allauth.mfa",
+    "allauth.headless",
     "allauth.usersessions",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.google",
@@ -180,12 +181,28 @@ ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_PREVENT_ENUMERATION = True
+ACCOUNT_RATE_LIMITS = {
+    "login": "20/m/ip",
+    "login_failed": "5/5m/ip,5/5m/key",
+    "signup": "5/h/ip",
+    "reset_password": "5/h/ip,3/h/key",
+    "confirm_email": "3/10m/key",
+}
 ACCOUNT_LOGOUT_ON_GET = False
 SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "TryAnything AI"
 MFA_RECOVERY_CODES_SHOW_ONCE = True
 USERSESSIONS_TRACK_ACTIVITY = True
+HEADLESS_CLIENTS = ("browser", "app")
+HEADLESS_SERVE_SPECIFICATION = True
+
+REST_AUTH = {
+    "SESSION_LOGIN": True,
+    "TOKEN_MODEL": None,
+    "USE_JWT": False,
+}
 
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "src.api.errors.exception_handler",
@@ -237,6 +254,15 @@ CELERY_BROKER_CONNECTION_TIMEOUT = 2
 CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 2, "socket_timeout": 2}
 CELERY_TASK_PUBLISH_RETRY = False
 CELERY_RESULT_BACKEND_TRANSPORT_OPTIONS = {"retry_policy": {"timeout": 2}}
+CELERY_BEAT_SCHEDULE = {
+    "process-due-account-deletions": {
+        "task": "src.services.accounts.tasks.process_due_account_deletions",
+        "schedule": 3600.0,
+    },
+}
+
+ACCOUNT_DELETION_GRACE_DAYS = env.int("ACCOUNT_DELETION_GRACE_DAYS", default=30)
+ACCOUNT_DELETION_BATCH_SIZE = env.int("ACCOUNT_DELETION_BATCH_SIZE", default=100)
 
 LOGGING = {
     "version": 1,

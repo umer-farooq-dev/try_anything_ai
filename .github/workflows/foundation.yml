@@ -41,6 +41,8 @@ jobs:
           curl --fail http://127.0.0.1:8017/
           curl --fail http://127.0.0.1:8017/api/v1/bootstrap/
           curl --fail http://127.0.0.1:8017/api/v1/health/ready/
+          curl --fail http://127.0.0.1:8017/_allauth/openapi.yaml
+          curl --fail http://127.0.0.1:8017/_allauth/app/v1/config
       - name: Stack logs
         if: always()
         run: docker compose logs --no-color > stack.log

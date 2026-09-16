@@ -11,12 +11,13 @@ class Command(BaseCommand):
         matrices = {
             "Support": {
                 "view_siteconfiguration", "view_language", "view_currency", "view_translation",
-                "view_currencyrate", "view_auditevent",
+                "view_translationkey", "view_currencyrate", "view_auditevent",
+                "view_user",
             },
             "Product Admin": {
                 "view_siteconfiguration", "change_siteconfiguration", "view_language", "add_language",
                 "change_language", "view_translation", "add_translation", "change_translation",
-                "view_currency", "view_currencyrate",
+                "view_translationkey", "add_translationkey", "change_translationkey", "view_currency", "view_currencyrate",
             },
             "Billing Operator": {
                 "view_siteconfiguration", "view_currency", "add_currency", "change_currency",
@@ -25,6 +26,8 @@ class Command(BaseCommand):
         }
         for name, codenames in matrices.items():
             group, _ = Group.objects.get_or_create(name=name)
-            permissions = Permission.objects.filter(content_type__app_label="configuration", codename__in=codenames)
+            permissions = Permission.objects.filter(codename__in=codenames)
             group.permissions.set(permissions)
+        super_admin, _ = Group.objects.get_or_create(name="Super Admin")
+        super_admin.permissions.set(Permission.objects.all())
         self.stdout.write("Baseline role groups ready; no users assigned.")

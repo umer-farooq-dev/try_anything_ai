@@ -5,7 +5,7 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase
 
 from src.configuration.audit import AuditEvent
-from src.configuration.models import Currency, Language, Translation
+from src.configuration.models import Currency, Language, Translation, TranslationKey
 
 
 class ControlWorkspaceTests(TestCase):
@@ -23,7 +23,8 @@ class ControlWorkspaceTests(TestCase):
 
     def test_live_configuration_counts_and_no_demo_content(self):
         language = Language.objects.create(code="ur", name="Urdu", native_name="Urdu", direction="rtl")
-        Translation.objects.create(language=language, key="greeting", value="Hello")
+        key = TranslationKey.objects.create(namespace="general", key="greeting", source_text="Hello")
+        Translation.objects.create(language=language, translation_key=key, key=key.full_key, value="Hello")
         Currency.objects.create(code="PKR", name="Pakistan rupee", symbol="Rs", enabled=False)
         response = self.client.get("/control/")
         self.assertEqual(response.context["language_count"], 2)

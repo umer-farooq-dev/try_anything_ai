@@ -16,6 +16,7 @@ handler500 = handler500
 urlpatterns += [
     path('whisper/', include('src.apps.whisper.urls')),
     path('api/v1/', include('src.api.urls', namespace='api')),
+    path('_allauth/', include('allauth.headless.urls')),
     path('api/schema/', SpectacularAPIView.as_view(), name='api-schema'),
     path(
         'api/docs/',

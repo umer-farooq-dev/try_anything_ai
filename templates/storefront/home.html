@@ -1,6 +1,6 @@
 {% load static %}
 <!doctype html>
-<html lang="{{ configuration.default_language|default:'en' }}" dir="ltr">
+<html lang="{{ configuration.active_language|default:'en' }}" dir="{{ configuration.direction|default:'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,7 +24,7 @@
                 <div class="logo-header logo-dark"><a class="brand-wordmark" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>TryAnything AI</span></a></div>
                 <ul class="nav navbar-nav"><li class="active"><a href="{% url 'website:home' %}"><span>Home</span></a></li><li><a href="#how-it-works"><span>How it works</span></a></li><li><a href="#foundation"><span>Platform</span></a></li></ul>
             </nav>
-            <ul class="extra-nav d-flex align-items-center"><li class="d-none d-md-block me-3"><span>{{ configuration.default_language|upper }} / {{ configuration.default_currency }}</span></li><li>{% if request.user.is_authenticated %}<a class="btn btn-secondary btnhover20" href="{% if request.user.is_staff %}{% url 'website:control' %}{% else %}{% url 'account_logout' %}{% endif %}">{% if request.user.is_staff %}Dashboard{% else %}Sign out{% endif %}</a>{% else %}<a class="btn btn-secondary btnhover20" href="{% url 'account_login' %}">Sign in</a>{% endif %}</li></ul>
+            <ul class="extra-nav d-flex align-items-center"><li class="d-none d-md-block me-3"><span>{{ configuration.active_language|upper }} / {{ configuration.default_currency }}</span></li><li>{% if request.user.is_authenticated %}<a class="btn btn-secondary btnhover20" href="{% if request.user.is_staff %}{% url 'website:control' %}{% else %}{% url 'account_logout' %}{% endif %}">{% if request.user.is_staff %}Dashboard{% else %}Sign out{% endif %}</a>{% else %}<a class="btn btn-secondary btnhover20" href="{% url 'account_login' %}">Sign in</a>{% endif %}</li></ul>
         </div></div></div>
     </header>
 

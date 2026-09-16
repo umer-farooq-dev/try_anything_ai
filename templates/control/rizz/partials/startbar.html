@@ -16,6 +16,7 @@
                     {% if perms.configuration.view_translation %}<li class="nav-item"><a class="nav-link" href="{% url 'website:control-translations' %}" {% if section == 'translations' %}aria-current="page"{% endif %}><i class="iconoir-translate menu-icon"></i><span>Translations</span></a></li>{% endif %}
                     {% if perms.configuration.view_currency %}<li class="nav-item"><a class="nav-link" href="{% url 'website:control-currencies' %}" {% if section == 'currencies' %}aria-current="page"{% endif %}><i class="iconoir-dollar-circle menu-icon"></i><span>Currencies</span></a></li>{% endif %}
                     {% if perms.configuration.view_currencyrate %}<li class="nav-item"><a class="nav-link" href="{% url 'website:control-rates' %}" {% if section == 'rates' %}aria-current="page"{% endif %}><i class="iconoir-graph-up menu-icon"></i><span>Exchange Rates</span></a></li>{% endif %}
+                    {% if perms.accounts.view_user %}<li class="nav-item"><a class="nav-link" href="{% url 'website:control-users' %}" {% if section == 'users' %}aria-current="page"{% endif %}><i class="iconoir-user menu-icon"></i><span>Users & Privacy</span></a></li>{% endif %}
                     <li class="menu-label"><span>System</span></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'website:control-status' %}" {% if section == 'status' %}aria-current="page"{% endif %}><i class="iconoir-shield-check menu-icon"></i><span>System Status</span></a></li>
                     {% if can_view_audit %}
