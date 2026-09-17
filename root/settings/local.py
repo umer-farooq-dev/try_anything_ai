@@ -1,6 +1,6 @@
 from .base import *  # noqa: F403
 
-DEBUG = env.bool("DEBUG", default=True)  # noqa: F405
+DEBUG = env.bool("DJANGO_DEBUG", default=True)  # noqa: F405
 
 # Temporary development convenience. Base/production still require verification.
 ACCOUNT_EMAIL_VERIFICATION = "none"

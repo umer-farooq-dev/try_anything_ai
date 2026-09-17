@@ -9,7 +9,7 @@ env = environ.Env(EMAIL_PORT=(int, 1025))
 environ.Env.read_env(BASE_DIR / ".env")
 
 ENVIRONMENT = env("ENVIRONMENT", default="local").lower()
-DEBUG = env.bool("DEBUG", default=False)
+DEBUG = False
 SECRET_KEY = env("SECRET_KEY", default="django-insecure-local-development-only")
 
 DOMAIN = env("DOMAIN", default="localhost:8000")
