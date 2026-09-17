@@ -3,7 +3,9 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
+from django.urls import reverse
 
+from src.catalog.models import MerchantSource
 from src.configuration.audit import AuditEvent
 from src.configuration.models import Currency, Language, Translation, TranslationKey
 
@@ -77,3 +79,19 @@ class ControlWorkspaceTests(TestCase):
         self.user.save()
         for url in ("/control/", "/control/languages/", "/control/currencies/", "/control/status/", "/control/activity/"):
             self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_catalog_source_workspace_is_permission_scoped_and_audited(self):
+        self.user.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="catalog",
+            codename__in=["view_merchantsource", "add_merchantsource", "change_merchantsource"],
+        ))
+        response = self.client.get(reverse("website:control-sources"))
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(reverse("website:control-source-new"), {
+            "code": "catalog-feed", "name": "Catalog Feed", "source_type": "affiliate_feed",
+            "enabled": "on", "config": "{}",
+        })
+        self.assertRedirects(response, reverse("website:control-sources"))
+        source = MerchantSource.objects.get(code="catalog-feed")
+        self.assertFalse(source.publication_allowed)
+        self.assertTrue(AuditEvent.objects.filter(action="catalog.source.created", target=f"source:{source.pk}").exists())

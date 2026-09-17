@@ -22,6 +22,8 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from src.catalog.forms import MerchantSourceForm
+from src.catalog.models import ImportRun, MerchantSource, SourceProductRecord
 from src.configuration.audit import AuditEvent
 from src.configuration.forms import (
     CurrencyForm,
@@ -42,6 +44,7 @@ SECTIONS = {
     "translations": ("Translations", "control/rizz/pages/translations.html"),
     "rates": ("Exchange Rates", "control/rizz/pages/rates.html"),
     "users": ("Users & Privacy", "control/rizz/pages/users.html"),
+    "sources": ("Catalog Sources", "control/rizz/pages/sources.html"),
     "status": ("System Status", "control/rizz/pages/status.html"),
     "activity": ("Activity Log", "control/rizz/pages/activity.html"),
 }
@@ -64,6 +67,7 @@ def dashboard(request, section="overview"):
         "translations": "configuration.view_translation",
         "rates": "configuration.view_currencyrate",
         "users": "accounts.view_user",
+        "sources": "catalog.view_merchantsource",
     }
     if section in section_permissions and not request.user.has_perm(section_permissions[section]):
         raise PermissionDenied
@@ -130,6 +134,14 @@ def dashboard(request, section="overview"):
                 deletion_requests=selected.deletion_requests.all(),
                 user_sessions=UserSession.objects.filter(user=selected).order_by("-last_seen_at"),
             )
+    elif section == "sources":
+        context.update(
+            sources=MerchantSource.objects.prefetch_related("import_runs").all(),
+            import_runs=ImportRun.objects.select_related("source").all()[:25],
+            dead_letters=SourceProductRecord.objects.filter(
+                review_status=SourceProductRecord.ReviewStatus.DEAD_LETTER,
+            ).select_related("source", "import_run")[:25],
+        )
     elif section == "status":
         labels = {"database": "Database", "cache": "Cache", "broker": "Task broker", "storage": "Media storage"}
         context["checks"] = [{"name": labels[key], "status": value} for key, value in readiness().items()]
@@ -142,6 +154,35 @@ def dashboard(request, section="overview"):
 @login_required
 def legacy_dashboard(request):
     return redirect("website:control")
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def merchant_source_editor(request, pk=None):
+    permission = "catalog.change_merchantsource" if pk else "catalog.add_merchantsource"
+    if not request.user.is_active or not request.user.is_staff or not request.user.has_perm(permission):
+        raise PermissionDenied
+    source = get_object_or_404(MerchantSource, pk=pk) if pk else None
+    form = MerchantSourceForm(request.POST or None, instance=source)
+    if request.method == "POST" and form.is_valid():
+        saved = form.save()
+        AuditEvent.objects.create(
+            actor_id_snapshot=str(request.user.pk),
+            action=f"catalog.source.{'updated' if source else 'created'}",
+            target=f"source:{saved.pk}",
+            trace_id=getattr(request, "request_id", ""),
+        )
+        messages.success(request, "Catalog source saved.")
+        return redirect("website:control-sources")
+    return render(request, "control/rizz/pages/editor.html", {
+        "form": form,
+        "object": source,
+        "kind": "catalog source",
+        "page_title": f"{'Edit' if source else 'Add'} catalog source",
+        "section": "sources",
+        "return_url": "website:control-sources",
+    })
 
 
 EDITORS = {

@@ -7,6 +7,7 @@ from .control import (
     dashboard,
     export_translations,
     import_translations,
+    merchant_source_editor,
     revoke_user_session,
 )
 from .views import HomeView
@@ -22,6 +23,9 @@ urlpatterns = [
     path('control/translations/import/', import_translations, name='control-translations-import'),
     path('control/rates/', dashboard, {'section': 'rates'}, name='control-rates'),
     path('control/users/', dashboard, {'section': 'users'}, name='control-users'),
+    path('control/sources/', dashboard, {'section': 'sources'}, name='control-sources'),
+    path('control/sources/new/', merchant_source_editor, name='control-source-new'),
+    path('control/sources/<int:pk>/', merchant_source_editor, name='control-source-edit'),
     path('control/users/<int:pk>/status/', change_user_status, name='control-user-status'),
     path('control/sessions/<int:pk>/revoke/', revoke_user_session, name='control-session-revoke'),
     path('control/defaults/', configuration_defaults, name='control-defaults'),
