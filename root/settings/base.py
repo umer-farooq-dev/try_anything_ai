@@ -83,6 +83,7 @@ CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key", "x-request-id")
 CATALOG_CACHE_MAX_AGE = env.int("CATALOG_CACHE_MAX_AGE", default=300)
+CATALOG_IMPORT_MAX_BYTES = env.int("CATALOG_IMPORT_MAX_BYTES", default=2 * 1024 * 1024)
 
 TEMPLATES = [
     {

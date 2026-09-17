@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 from src.configuration.models import Currency
@@ -62,6 +63,10 @@ class MerchantSource(models.Model):
     source_type = models.CharField(max_length=24, choices=Type.choices)
     enabled = models.BooleanField(default=True)
     publication_allowed = models.BooleanField(default=False)
+    freshness_hours = models.PositiveIntegerField(default=24)
+    price_change_alert_percent = models.DecimalField(max_digits=6, decimal_places=2, default=50)
+    catalog_drop_alert_percent = models.DecimalField(max_digits=6, decimal_places=2, default=30)
+    max_retries = models.PositiveSmallIntegerField(default=3)
     config = models.JSONField(default=dict, blank=True)
     last_successful_import_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -140,6 +145,89 @@ class SourceProductRecord(models.Model):
             ):
                 raise ValidationError("Raw source records are immutable.")
         return super().save(*args, **kwargs)
+
+
+class TaxonomyMapping(models.Model):
+    class Field(models.TextChoices):
+        CATEGORY = "category", "Category"
+        COLOR = "color", "Color"
+        SIZE = "size", "Size"
+
+    source = models.ForeignKey(MerchantSource, on_delete=models.CASCADE, related_name="taxonomy_mappings")
+    field = models.CharField(max_length=16, choices=Field.choices)
+    source_value = models.CharField(max_length=160)
+    target_category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.PROTECT, related_name="source_mappings")
+    normalized_value = models.CharField(max_length=160, blank=True, default="")
+    enabled = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["source", "field", "source_value"], name="source_taxonomy_mapping_unique")]
+        ordering = ["source__name", "field", "source_value"]
+
+    def __str__(self):
+        return f"{self.source.code} {self.field}: {self.source_value}"
+
+    def clean(self):
+        if self.field == self.Field.CATEGORY and not self.target_category_id:
+            raise ValidationError({"target_category": "Category mappings need a target category."})
+        if self.field != self.Field.CATEGORY and not self.normalized_value:
+            raise ValidationError({"normalized_value": "This mapping needs a normalized value."})
+
+class CatalogAlert(models.Model):
+    class Kind(models.TextChoices):
+        PRICE_CHANGE = "price_change", "Price change"
+        CATALOG_DROP = "catalog_drop", "Catalog drop"
+        SOURCE_FAILURE = "source_failure", "Source failure"
+
+    source = models.ForeignKey(MerchantSource, on_delete=models.PROTECT, related_name="catalog_alerts")
+    import_run = models.ForeignKey(ImportRun, null=True, blank=True, on_delete=models.SET_NULL, related_name="alerts")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    details = models.JSONField(default=dict)
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    acknowledged_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.source.code}: {self.kind}"
+
+
+class CatalogSnapshot(models.Model):
+    import_run = models.OneToOneField(ImportRun, on_delete=models.CASCADE, related_name="snapshot")
+    state = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Snapshot for import {self.import_run_id}"
+
+
+class DuplicateReview(models.Model):
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        MERGED = "merged", "Merged"
+        DISMISSED = "dismissed", "Dismissed"
+
+    primary_product = models.ForeignKey("Product", on_delete=models.PROTECT, related_name="duplicate_primary_reviews")
+    duplicate_product = models.ForeignKey("Product", on_delete=models.PROTECT, related_name="duplicate_candidate_reviews")
+    reason = models.CharField(max_length=255)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["primary_product", "duplicate_product"], name="duplicate_product_pair_unique"),
+            models.CheckConstraint(condition=~Q(primary_product=models.F("duplicate_product")), name="duplicate_products_distinct"),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.primary_product} / {self.duplicate_product}"
 
 
 class Product(models.Model):

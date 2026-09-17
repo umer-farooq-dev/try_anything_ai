@@ -14,7 +14,7 @@
       <td>{% if source.enabled %}<span class="badge bg-success-subtle text-success">Enabled</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">Disabled</span>{% endif %}</td>
       <td>{% if source.publication_allowed %}<span class="badge bg-success-subtle text-success">Approved</span>{% else %}<span class="badge bg-warning-subtle text-warning">Blocked</span>{% endif %}</td>
       <td>{{ source.last_successful_import_at|default:"Never" }}</td>
-      <td>{% if perms.catalog.change_merchantsource %}<a href="{% url 'website:control-source-edit' source.pk %}">Edit</a>{% endif %}</td>
+      <td>{% if perms.catalog.manage_source %}<a class="me-2" href="{% url 'website:control-source-import' source.pk %}">Import</a>{% endif %}{% if perms.catalog.change_merchantsource %}<a href="{% url 'website:control-source-edit' source.pk %}">Edit</a>{% endif %}</td>
     </tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No catalog sources configured.</td></tr>{% endfor %}</tbody>
   </table></div></div>
 </div>

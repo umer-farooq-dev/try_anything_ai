@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
@@ -83,15 +84,29 @@ class ControlWorkspaceTests(TestCase):
     def test_catalog_source_workspace_is_permission_scoped_and_audited(self):
         self.user.user_permissions.add(*Permission.objects.filter(
             content_type__app_label="catalog",
-            codename__in=["view_merchantsource", "add_merchantsource", "change_merchantsource"],
+            codename__in=["view_merchantsource", "add_merchantsource", "change_merchantsource", "manage_source"],
         ))
         response = self.client.get(reverse("website:control-sources"))
         self.assertEqual(response.status_code, 200)
         response = self.client.post(reverse("website:control-source-new"), {
             "code": "catalog-feed", "name": "Catalog Feed", "source_type": "affiliate_feed",
-            "enabled": "on", "config": "{}",
+            "enabled": "on", "freshness_hours": 24, "price_change_alert_percent": 50,
+            "catalog_drop_alert_percent": 30, "max_retries": 3, "config": "{}",
         })
         self.assertRedirects(response, reverse("website:control-sources"))
         source = MerchantSource.objects.get(code="catalog-feed")
         self.assertFalse(source.publication_allowed)
         self.assertTrue(AuditEvent.objects.filter(action="catalog.source.created", target=f"source:{source.pk}").exists())
+
+    def test_catalog_import_requires_custom_permission_and_records_dead_letters(self):
+        source = MerchantSource.objects.create(code="import-feed", name="Import Feed", source_type="manual")
+        url = reverse("website:control-source-import", args=[source.pk])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.user.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="catalog", codename__in=["manage_source", "view_merchantsource"],
+        ))
+        response = self.client.post(url, {"file": SimpleUploadedFile(
+            "feed.json", b'[{"external_id":"bad","product":{},"variant":{},"offer":{}}]', content_type="application/json",
+        )})
+        self.assertRedirects(response, reverse("website:control-sources"))
+        self.assertContains(self.client.get(reverse("website:control-sources")), "bad")

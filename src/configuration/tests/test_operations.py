@@ -42,7 +42,7 @@ class OperationTests(TestCase):
         call_command("seed_roles", stdout=StringIO())
         self.assertEqual(Group.objects.filter(name="Support").count(), 1)
         self.assertEqual(Group.objects.get(name="Support").permissions.count(), 11)
-        self.assertEqual(Group.objects.get(name="Product Admin").permissions.count(), 40)
+        self.assertEqual(Group.objects.get(name="Product Admin").permissions.count(), 41)
         self.assertEqual(Group.objects.get(name="Billing Operator").permissions.count(), 7)
         self.assertGreater(Group.objects.get(name="Super Admin").permissions.count(), 20)
         self.assertFalse(feature_enabled("unpublished-feature"))

@@ -25,7 +25,7 @@ class Command(BaseCommand):
                 },
                 "catalog": {
                     "view_brand", "add_brand", "change_brand", "view_category", "add_category", "change_category",
-                    "view_merchantsource", "add_merchantsource", "change_merchantsource", "view_importrun",
+                    "view_merchantsource", "add_merchantsource", "change_merchantsource", "manage_source", "view_importrun",
                     "view_sourceproductrecord", "view_product", "add_product", "change_product", "view_variant", "change_variant",
                     "view_offer", "change_offer", "view_productmedia", "change_productmedia", "view_tryonasset", "change_tryonasset",
                     "view_assetversion", "change_assetversion", "view_qareview", "add_qareview", "change_qareview",

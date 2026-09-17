@@ -3,8 +3,8 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from src.catalog.models import MerchantSource, Offer, Product, SourceProductRecord
-from src.catalog.services import ingest_normalized_records
+from src.catalog.models import CatalogAlert, ImportRun, MerchantSource, Offer, Product, SourceProductRecord
+from src.catalog.services import ingest_normalized_records, rollback_to_last_good_snapshot
 from src.configuration.models import Currency
 
 
@@ -59,3 +59,20 @@ class CatalogIngestionTests(TestCase):
         self.source.save(update_fields=["enabled"])
         with self.assertRaises(ValidationError):
             ingest_normalized_records(self.source.pk, [self.record])
+
+    def test_price_alert_uses_source_admin_threshold(self):
+        self.source.price_change_alert_percent = "10"
+        self.source.save(update_fields=["price_change_alert_percent"])
+        ingest_normalized_records(self.source.pk, [self.record])
+        changed = {**self.record, "offer": {**self.record["offer"], "original_price": "180.00"}}
+        ingest_normalized_records(self.source.pk, [changed])
+        alert = CatalogAlert.objects.get(kind=CatalogAlert.Kind.PRICE_CHANGE)
+        self.assertEqual(alert.details["percent_change"], "50.0")
+
+    def test_rollback_restores_preceding_snapshot(self):
+        ingest_normalized_records(self.source.pk, [self.record])
+        changed = {**self.record, "offer": {**self.record["offer"], "original_price": "99.50"}}
+        ingest_normalized_records(self.source.pk, [changed])
+        rollback = rollback_to_last_good_snapshot(self.source.pk, actor_id="operator")
+        self.assertEqual(rollback.status, ImportRun.Status.ROLLED_BACK)
+        self.assertEqual(Offer.objects.get().original_price, Decimal("120.0000"))

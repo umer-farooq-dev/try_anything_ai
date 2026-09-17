@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 
 from allauth.account.decorators import reauthentication_required
 from allauth.account.internal.flows.reauthentication import did_recently_authenticate
@@ -22,8 +23,19 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from src.catalog.adapters import ManualJSONAdapter
 from src.catalog.forms import MerchantSourceForm
-from src.catalog.models import ImportRun, MerchantSource, SourceProductRecord
+from src.catalog.models import (
+    AssetVersion,
+    Brand,
+    Category,
+    ImportRun,
+    MerchantSource,
+    Product,
+    SourceProductRecord,
+    TryOnAsset,
+)
+from src.catalog.services import ingest_normalized_records
 from src.configuration.audit import AuditEvent
 from src.configuration.forms import (
     CurrencyForm,
@@ -45,6 +57,8 @@ SECTIONS = {
     "rates": ("Exchange Rates", "control/rizz/pages/rates.html"),
     "users": ("Users & Privacy", "control/rizz/pages/users.html"),
     "sources": ("Catalog Sources", "control/rizz/pages/sources.html"),
+    "catalog": ("Products & Taxonomy", "control/rizz/pages/catalog.html"),
+    "assets": ("Try-on Assets", "control/rizz/pages/assets.html"),
     "status": ("System Status", "control/rizz/pages/status.html"),
     "activity": ("Activity Log", "control/rizz/pages/activity.html"),
 }
@@ -68,6 +82,8 @@ def dashboard(request, section="overview"):
         "rates": "configuration.view_currencyrate",
         "users": "accounts.view_user",
         "sources": "catalog.view_merchantsource",
+        "catalog": "catalog.view_product",
+        "assets": "catalog.view_tryonasset",
     }
     if section in section_permissions and not request.user.has_perm(section_permissions[section]):
         raise PermissionDenied
@@ -142,6 +158,19 @@ def dashboard(request, section="overview"):
                 review_status=SourceProductRecord.ReviewStatus.DEAD_LETTER,
             ).select_related("source", "import_run")[:25],
         )
+    elif section == "catalog":
+        context.update(
+            brands=Brand.objects.all(),
+            categories=Category.objects.select_related("parent").all(),
+            products=Paginator(Product.objects.select_related("brand", "category", "primary_source"), 25).get_page(
+                request.GET.get("page"),
+            ),
+        )
+    elif section == "assets":
+        context.update(
+            assets=TryOnAsset.objects.select_related("product", "variant").prefetch_related("versions").all(),
+            asset_versions=AssetVersion.objects.select_related("asset", "asset__product").all()[:50],
+        )
     elif section == "status":
         labels = {"database": "Database", "cache": "Cache", "broker": "Task broker", "storage": "Media storage"}
         context["checks"] = [{"name": labels[key], "status": value} for key, value in readiness().items()]
@@ -183,6 +212,28 @@ def merchant_source_editor(request, pk=None):
         "section": "sources",
         "return_url": "website:control-sources",
     })
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def import_catalog_source(request, pk):
+    source = get_object_or_404(MerchantSource, pk=pk)
+    if not request.user.is_active or not request.user.is_staff or not request.user.has_perm("catalog.manage_source"):
+        raise PermissionDenied
+    if request.method == "POST":
+        upload = request.FILES.get("file")
+        if upload is None or upload.size > settings.CATALOG_IMPORT_MAX_BYTES:
+            messages.error(request, "Choose a JSON feed within the configured import size limit.")
+        else:
+            try:
+                records = ManualJSONAdapter.parse(json.loads(upload.read().decode("utf-8")))
+                result = ingest_normalized_records(source.pk, records, actor_id=str(request.user.pk))
+                messages.success(request, f"Import complete: {result.created} created, {result.updated} updated, {result.rejected} reviewed.")
+            except (UnicodeDecodeError, ValueError, ValidationError) as exc:
+                messages.error(request, f"Import failed: {exc}")
+        return redirect("website:control-sources")
+    return render(request, "control/rizz/pages/import-source.html", {"source": source, "section": "sources"})
 
 
 EDITORS = {
