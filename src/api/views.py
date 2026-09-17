@@ -1,7 +1,9 @@
 from datetime import timedelta
+from hashlib import sha256
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -9,21 +11,47 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from src.catalog.models import Brand, Category, Offer, Product, PublicationStatus
 from src.configuration.audit import AuditEvent
 from src.core.health import readiness
 from src.services.accounts.models import AccountDeletionRequest
 
 from .errors import ServiceUnavailable
+from .pagination import DefaultCursorPagination
 from .serializers import (
     AccountDataExportSerializer,
     AccountDeletionRequestSerializer,
     AccountPreferencesSerializer,
+    BrandSerializer,
+    CategorySerializer,
     ConsentRecordSerializer,
     LivenessSerializer,
     MetaSerializer,
     ProblemSerializer,
+    ProductDetailSerializer,
+    ProductListSerializer,
     ReadinessSerializer,
 )
+
+
+class CatalogCacheMixin:
+    def catalog_response(self, request, data, *, last_updated=""):
+        etag = f'"{sha256(f"{request.get_full_path()}:{last_updated}:{data}".encode()).hexdigest()}"'
+        headers = {"ETag": etag, "Cache-Control": f"public, max-age={settings.CATALOG_CACHE_MAX_AGE}"}
+        if request.headers.get("If-None-Match") == etag:
+            return Response(status=status.HTTP_304_NOT_MODIFIED, headers=headers)
+        return Response(data, headers=headers)
+
+
+def public_products():
+    fresh_offers = Offer.objects.filter(in_stock=True).filter(Q(valid_until__isnull=True) | Q(valid_until__gt=timezone.now()))
+    return Product.objects.filter(
+        status=PublicationStatus.PUBLISHED,
+        primary_source__enabled=True,
+        primary_source__publication_allowed=True,
+    ).select_related("brand", "category").prefetch_related(
+        Prefetch("variants__offers", queryset=fresh_offers.select_related("currency")),
+    )
 
 
 class LivenessView(APIView):
@@ -156,3 +184,59 @@ class AccountPreferencesView(APIView):
             target=f"user:{request.user.pk}", trace_id=getattr(request, "request_id", ""),
         )
         return Response(serializer.data)
+
+
+class BrandListView(CatalogCacheMixin, APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses=BrandSerializer(many=True))
+    def get(self, request):
+        brands = Brand.objects.filter(status=PublicationStatus.PUBLISHED).order_by("name")
+        data = BrandSerializer(brands, many=True).data
+        return self.catalog_response(request, data, last_updated=str(brands.count()))
+
+
+class CategoryListView(CatalogCacheMixin, APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses=CategorySerializer(many=True))
+    def get(self, request):
+        categories = Category.objects.filter(status=PublicationStatus.PUBLISHED).select_related("parent").order_by("name")
+        data = CategorySerializer(categories, many=True).data
+        return self.catalog_response(request, data, last_updated=str(categories.count()))
+
+
+class ProductListView(CatalogCacheMixin, APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    pagination_class = DefaultCursorPagination
+
+    @extend_schema(responses=ProductListSerializer(many=True))
+    def get(self, request):
+        products = public_products()
+        if brand := request.query_params.get("brand"):
+            products = products.filter(brand__slug=brand)
+        if category := request.query_params.get("category"):
+            products = products.filter(category__slug=category)
+        if query := request.query_params.get("q"):
+            products = products.filter(Q(name__icontains=query) | Q(brand__name__icontains=query))
+        paginator = self.pagination_class()
+        page = paginator.paginate_queryset(products.order_by("-id"), request, view=self)
+        data = ProductListSerializer(page, many=True).data
+        response = paginator.get_paginated_response(data)
+        return self.catalog_response(request, response.data, last_updated=str(products.count()))
+
+
+class ProductDetailView(CatalogCacheMixin, APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: ProductDetailSerializer, 404: ProblemSerializer})
+    def get(self, request, slug):
+        product = public_products().filter(slug=slug).first()
+        if product is None:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        data = ProductDetailSerializer(product).data
+        return self.catalog_response(request, data, last_updated=product.updated_at.isoformat())

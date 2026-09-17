@@ -2,6 +2,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from rest_framework import serializers
 
+from src.catalog.models import Brand, Category, Offer, Product, Variant
 from src.configuration.models import Language
 from src.services.accounts.models import AccountDeletionRequest, ConsentRecord
 
@@ -77,3 +78,48 @@ class AccountPreferencesSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         raise NotImplementedError
+
+
+class BrandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Brand
+        fields = ("id", "name", "slug")
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ("id", "name", "slug", "parent_id")
+
+
+class OfferSerializer(serializers.ModelSerializer):
+    currency = serializers.CharField(source="currency.code")
+    is_stale = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Offer
+        fields = ("id", "original_price", "currency", "affiliate_url", "in_stock", "last_seen_at", "is_stale")
+
+
+class VariantSerializer(serializers.ModelSerializer):
+    offers = OfferSerializer(many=True)
+
+    class Meta:
+        model = Variant
+        fields = ("id", "source_sku", "name", "color", "size", "attributes", "offers")
+
+
+class ProductListSerializer(serializers.ModelSerializer):
+    brand = BrandSerializer()
+    category = CategorySerializer()
+
+    class Meta:
+        model = Product
+        fields = ("id", "slug", "name", "brand", "category", "quality_score", "updated_at")
+
+
+class ProductDetailSerializer(ProductListSerializer):
+    variants = VariantSerializer(many=True)
+
+    class Meta(ProductListSerializer.Meta):
+        fields = (*ProductListSerializer.Meta.fields, "description", "variants")

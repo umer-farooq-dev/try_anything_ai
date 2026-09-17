@@ -170,6 +170,91 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/catalog/brands/:
+    get:
+      operationId: v1_catalog_brands_list
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Brand'
+          description: ''
+  /api/v1/catalog/categories/:
+    get:
+      operationId: v1_catalog_categories_list
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/catalog/products/:
+    get:
+      operationId: v1_catalog_products_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductListList'
+          description: ''
+  /api/v1/catalog/products/{slug}/:
+    get:
+      operationId: v1_catalog_products_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/health/live/:
     get:
       operationId: v1_health_live_retrieve
@@ -280,6 +365,45 @@ components:
         timezone:
           type: string
           maxLength: 64
+    Brand:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 160
+        slug:
+          type: string
+          maxLength: 180
+          pattern: ^[-a-zA-Z0-9_]+$
+      required:
+      - id
+      - name
+      - slug
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        slug:
+          type: string
+          maxLength: 140
+          pattern: ^[-a-zA-Z0-9_]+$
+        parent_id:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - id
+      - name
+      - parent_id
+      - slug
     Configuration:
       type: object
       properties:
@@ -451,6 +575,55 @@ components:
       - api_version
       - request_id_header
       - service
+    Offer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        original_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+        currency:
+          type: string
+        affiliate_url:
+          type: string
+          format: uri
+          maxLength: 1000
+        in_stock:
+          type: boolean
+        last_seen_at:
+          type: string
+          format: date-time
+        is_stale:
+          type: boolean
+          readOnly: true
+      required:
+      - affiliate_url
+      - currency
+      - id
+      - is_stale
+      - original_price
+    PaginatedProductListList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductList'
     PatchedAccountPreferences:
       type: object
       properties:
@@ -486,6 +659,77 @@ components:
       - status
       - trace_id
       - type
+    ProductDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 220
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 255
+        brand:
+          $ref: '#/components/schemas/Brand'
+        category:
+          $ref: '#/components/schemas/Category'
+        quality_score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        description:
+          type: string
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variant'
+      required:
+      - brand
+      - category
+      - id
+      - name
+      - slug
+      - updated_at
+      - variants
+    ProductList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 220
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 255
+        brand:
+          $ref: '#/components/schemas/Brand'
+        category:
+          $ref: '#/components/schemas/Category'
+        quality_score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - brand
+      - category
+      - id
+      - name
+      - slug
+      - updated_at
     Readiness:
       type: object
       properties:
@@ -523,6 +767,33 @@ components:
       description: |-
         * `before` - Before
         * `after` - After
+    Variant:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source_sku:
+          type: string
+          maxLength: 255
+        name:
+          type: string
+          maxLength: 255
+        color:
+          type: string
+          maxLength: 80
+        size:
+          type: string
+          maxLength: 80
+        attributes: {}
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Offer'
+      required:
+      - id
+      - offers
+      - source_sku
   securitySchemes:
     cookieAuth:
       type: apiKey
