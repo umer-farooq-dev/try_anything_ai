@@ -118,6 +118,8 @@ class SourceProductRecord(models.Model):
     payload = models.JSONField()
     review_status = models.CharField(max_length=14, choices=ReviewStatus.choices, default=ReviewStatus.PENDING)
     rejection_reason = models.TextField(blank=True, default="")
+    product = models.ForeignKey("Product", null=True, blank=True, on_delete=models.PROTECT, related_name="source_records")
+    variant = models.ForeignKey("Variant", null=True, blank=True, on_delete=models.PROTECT, related_name="source_records")
     received_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
