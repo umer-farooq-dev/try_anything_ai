@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "src.api.apps.ApiConfig",
     "src.configuration.apps.ConfigurationConfig",
+    "src.catalog.apps.CatalogConfig",
     "src.apps.whisper.apps.WhisperConfig",
     "src.core.apps.CoreConfig",
     "src.services.accounts.apps.AccountsConfig",
