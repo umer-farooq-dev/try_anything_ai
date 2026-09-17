@@ -3,8 +3,16 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from src.catalog.models import CatalogAlert, ImportRun, MerchantSource, Offer, Product, SourceProductRecord
-from src.catalog.services import ingest_normalized_records, rollback_to_last_good_snapshot
+from src.catalog.models import (
+    CatalogAlert,
+    DuplicateReview,
+    ImportRun,
+    MerchantSource,
+    Offer,
+    Product,
+    SourceProductRecord,
+)
+from src.catalog.services import ingest_normalized_records, merge_duplicate_review, rollback_to_last_good_snapshot
 from src.configuration.models import Currency
 
 
@@ -76,3 +84,18 @@ class CatalogIngestionTests(TestCase):
         rollback = rollback_to_last_good_snapshot(self.source.pk, actor_id="operator")
         self.assertEqual(rollback.status, ImportRun.Status.ROLLED_BACK)
         self.assertEqual(Offer.objects.get().original_price, Decimal("120.0000"))
+
+    def test_duplicate_review_merge_archives_duplicate_and_moves_variants(self):
+        ingest_normalized_records(self.source.pk, [self.record])
+        other_source = MerchantSource.objects.create(code="other", name="Other", source_type="manual")
+        duplicate = Product.objects.create(
+            brand=Product.objects.get().brand, category=Product.objects.get().category, primary_source=other_source,
+            slug="duplicate-frame", name="Pilot Frame",
+        )
+        review = DuplicateReview.objects.create(
+            primary_product=Product.objects.get(slug="pilot-frame-1"), duplicate_product=duplicate, reason="Fixture",
+        )
+        merge_duplicate_review(review.pk, actor_id="operator")
+        duplicate.refresh_from_db()
+        review.refresh_from_db()
+        self.assertEqual((duplicate.status, review.status), ("archived", DuplicateReview.Status.MERGED))

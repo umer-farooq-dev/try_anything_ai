@@ -15,6 +15,7 @@ from src.catalog.models import (
     CatalogAlert,
     CatalogSnapshot,
     Category,
+    DuplicateReview,
     ImportRun,
     MerchantSource,
     Offer,
@@ -144,6 +145,13 @@ def _upsert_record(source: MerchantSource, import_run: ImportRun, payload: dict)
     record.variant = variant
     record.review_status = SourceProductRecord.ReviewStatus.ACCEPTED
     record.save(update_fields=["product", "variant", "review_status"])
+    duplicate = Product.objects.filter(brand=brand, name__iexact=product.name).exclude(pk=product.pk).first()
+    if duplicate:
+        DuplicateReview.objects.get_or_create(
+            primary_product=duplicate,
+            duplicate_product=product,
+            defaults={"reason": "Matching brand and normalized product name from source import."},
+        )
     return True, product_created or variant_created or offer_created
 
 
@@ -202,6 +210,25 @@ def rollback_to_last_good_snapshot(source_id: int, *, actor_id: str = "") -> Imp
             target=f"source:{source.pk}:snapshot:{snapshot.pk}:run:{rollback_run.pk}",
         )
         return rollback_run
+
+
+def merge_duplicate_review(review_id: int, *, actor_id: str = "") -> DuplicateReview:
+    with transaction.atomic():
+        review = DuplicateReview.objects.select_for_update().select_related("primary_product", "duplicate_product").get(pk=review_id)
+        if review.status != DuplicateReview.Status.OPEN:
+            raise ValidationError("Only open duplicate reviews can be merged.")
+        Variant.objects.filter(product=review.duplicate_product).update(product=review.primary_product)
+        review.duplicate_product.status = "archived"
+        review.duplicate_product.save(update_fields=["status"])
+        review.status = DuplicateReview.Status.MERGED
+        review.reviewed_at = timezone.now()
+        review.save(update_fields=["status", "reviewed_at"])
+        AuditEvent.objects.create(
+            actor_id_snapshot=actor_id,
+            action="catalog.duplicate.merged",
+            target=f"review:{review.pk}:primary:{review.primary_product_id}:archived:{review.duplicate_product_id}",
+        )
+        return review
 
 
 def ingest_normalized_records(source_id: int, records: Iterable[dict], *, actor_id: str = "") -> IngestionResult:
