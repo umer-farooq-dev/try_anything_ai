@@ -2,7 +2,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from rest_framework import serializers
 
-from src.catalog.models import Brand, Category, Offer, Product, Variant
+from src.catalog.models import AssetVersion, Brand, Category, Offer, Product, Variant
 from src.configuration.models import Language
 from src.services.accounts.models import AccountDeletionRequest, ConsentRecord
 
@@ -123,3 +123,11 @@ class ProductDetailSerializer(ProductListSerializer):
 
     class Meta(ProductListSerializer.Meta):
         fields = (*ProductListSerializer.Meta.fields, "description", "variants")
+
+
+class TryOnConfigSerializer(serializers.ModelSerializer):
+    asset_id = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = AssetVersion
+        fields = ("asset_id", "version", "file_url", "content_hash", "metadata")

@@ -255,6 +255,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/catalog/products/{slug}/try-on-config/:
+    get:
+      operationId: v1_catalog_products_try_on_config_list
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TryOnConfig'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/health/live/:
     get:
       operationId: v1_health_live_retrieve
@@ -767,6 +795,30 @@ components:
       description: |-
         * `before` - Before
         * `after` - After
+    TryOnConfig:
+      type: object
+      properties:
+        asset_id:
+          type: integer
+          readOnly: true
+        version:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        file_url:
+          type: string
+          format: uri
+          maxLength: 1000
+        content_hash:
+          type: string
+          maxLength: 64
+        metadata: {}
+      required:
+      - asset_id
+      - content_hash
+      - file_url
+      - version
     Variant:
       type: object
       properties:

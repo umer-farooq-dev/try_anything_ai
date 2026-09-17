@@ -5,7 +5,19 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from src.catalog.models import Brand, Category, MerchantSource, Offer, Product, PublicationStatus, Variant
+from src.catalog.models import (
+    AssetVersion,
+    Brand,
+    Category,
+    MerchantSource,
+    Offer,
+    Product,
+    ProductMedia,
+    PublicationStatus,
+    QAReview,
+    TryOnAsset,
+    Variant,
+)
 from src.configuration.models import Currency
 
 
@@ -64,3 +76,21 @@ class PublicCatalogAPITests(TestCase):
         self.source.save(update_fields=["publication_allowed"])
         response = self.client.get(reverse("api:catalog-products"))
         self.assertEqual(response.json()["results"], [])
+
+    def test_try_on_config_only_returns_rights_and_qa_approved_asset_versions(self):
+        asset = TryOnAsset.objects.create(product=self.product, rights_status=ProductMedia.RightsStatus.APPROVED)
+        version = AssetVersion.objects.create(
+            asset=asset, version=1, file_url="https://assets.example.test/frame.glb", content_hash="a" * 64,
+            status=PublicationStatus.PUBLISHED,
+        )
+        QAReview.objects.create(asset_version=version, decision=QAReview.Decision.APPROVED)
+        AssetVersion.objects.create(
+            asset=asset, version=2, file_url="https://assets.example.test/unapproved.glb", content_hash="b" * 64,
+            status=PublicationStatus.DRAFT,
+        )
+        response = self.client.get(reverse("api:catalog-try-on-config", args=[self.product.slug]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [{
+            "asset_id": asset.pk, "version": 1, "file_url": "https://assets.example.test/frame.glb",
+            "content_hash": "a" * 64, "metadata": {},
+        }])

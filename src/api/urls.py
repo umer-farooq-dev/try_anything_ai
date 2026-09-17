@@ -16,6 +16,7 @@ from .views import (
     ProductDetailView,
     ProductListView,
     ReadinessView,
+    TryOnConfigView,
 )
 
 app_name = "api"
@@ -37,4 +38,5 @@ urlpatterns = [
     path("catalog/categories/", CategoryListView.as_view(), name="catalog-categories"),
     path("catalog/products/", ProductListView.as_view(), name="catalog-products"),
     path("catalog/products/<slug:slug>/", ProductDetailView.as_view(), name="catalog-product-detail"),
+    path("catalog/products/<slug:slug>/try-on-config/", TryOnConfigView.as_view(), name="catalog-try-on-config"),
 ]

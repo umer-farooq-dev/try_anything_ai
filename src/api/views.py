@@ -11,7 +11,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from src.catalog.models import Brand, Category, Offer, Product, PublicationStatus
+from src.catalog.models import AssetVersion, Brand, Category, Offer, Product, PublicationStatus, QAReview
 from src.configuration.audit import AuditEvent
 from src.core.health import readiness
 from src.services.accounts.models import AccountDeletionRequest
@@ -31,6 +31,7 @@ from .serializers import (
     ProductDetailSerializer,
     ProductListSerializer,
     ReadinessSerializer,
+    TryOnConfigSerializer,
 )
 
 
@@ -240,3 +241,22 @@ class ProductDetailView(CatalogCacheMixin, APIView):
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         data = ProductDetailSerializer(product).data
         return self.catalog_response(request, data, last_updated=product.updated_at.isoformat())
+
+
+class TryOnConfigView(CatalogCacheMixin, APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: TryOnConfigSerializer(many=True), 404: ProblemSerializer})
+    def get(self, request, slug):
+        product = public_products().filter(slug=slug).first()
+        if product is None:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        versions = AssetVersion.objects.filter(
+            asset__product=product,
+            asset__rights_status="approved",
+            status=PublicationStatus.PUBLISHED,
+            qa_reviews__decision=QAReview.Decision.APPROVED,
+        ).distinct().order_by("asset_id", "-version")
+        data = TryOnConfigSerializer(versions, many=True).data
+        return self.catalog_response(request, data, last_updated=str(versions.count()))
