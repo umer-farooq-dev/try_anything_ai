@@ -8,6 +8,8 @@ from django.utils import timezone
 
 from apps.core.services import ip_prefix
 
+from . import services
+
 
 class AccountAdapter(DefaultAccountAdapter):
     def get_client_ip(self, request):
@@ -21,6 +23,10 @@ class AccountAdapter(DefaultAccountAdapter):
             super().pre_authenticate(request, **credentials)
         except ValidationError as exc:
             raise ImmediateHttpResponse(ratelimit.respond_429(request)) from exc
+
+    def logout(self, request):
+        services.end_current_session(request)
+        super().logout(request)
 
     def confirm_email(self, request, email_address):
         confirmed = super().confirm_email(request, email_address)

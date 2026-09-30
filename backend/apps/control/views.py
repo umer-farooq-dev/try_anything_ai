@@ -25,6 +25,10 @@ class ControlLoginView(LoginView):
 class ControlLogoutView(LogoutView):
     next_page = "control:login"
 
+    def post(self, request, *args, **kwargs):
+        accounts_services.end_current_session(request)
+        return super().post(request, *args, **kwargs)
+
 
 @staff_required()
 def dashboard(request):

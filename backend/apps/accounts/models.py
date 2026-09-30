@@ -78,3 +78,17 @@ class LoginProviderConfig(BaseModel):
     @property
     def has_secret(self) -> bool:
         return bool(self.secret_encrypted)
+
+
+class UserSessionMeta(BaseModel):
+    """docs/04 §2: what a user sees in "your sessions". Only a hash of the Django session key is stored."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="session_metas")
+    session_key_hash = models.CharField(max_length=64, unique=True)
+    device_label = models.CharField(max_length=80, blank=True)  # UA family, e.g. "Chrome · Android"
+    ip_prefix = models.CharField(max_length=45, blank=True)
+    last_seen_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user_id}:{self.device_label}"
