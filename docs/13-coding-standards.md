@@ -10,7 +10,7 @@ tryanything/
 ├── .github/workflows/        ci.yml, deploy-staging.yml, release.yml
 ├── docs/                     (this pack) + qa/ evidence
 ├── spikes/                   Phase 0 throwaway experiments (never imported)
-├── infra/                    docker/ (Dockerfiles), k6/, minio-init/, scripts/
+├── infra/                    docker/ (Dockerfiles), k6/, scripts/
 ├── gpu_service/
 │   ├── pyproject.toml
 │   └── gpu_service/          main.py, auth.py, routers/{vton,image_to_3d,bg_remove}.py, models/, storage.py

@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
+from io import StringIO
 from urllib.parse import parse_qs, urlparse
 
 import boto3
 import pytest
 import requests
+from django.core.management import call_command
 from moto import mock_aws
 
 from apps.core import storage
@@ -16,6 +18,19 @@ def s3():
         for purpose in storage.BUCKETS:
             client.create_bucket(Bucket=storage.bucket_name(purpose))
         yield client
+
+
+def test_P1_T09_init_storage_is_idempotent_and_sets_rules():
+    with mock_aws():
+        call_command("init_storage", stdout=StringIO())
+        call_command("init_storage", stdout=StringIO())
+        client = boto3.client("s3", region_name="us-east-1")
+        names = {b["Name"] for b in client.list_buckets()["Buckets"]}
+        assert names == {storage.bucket_name(p) for p in storage.BUCKETS}
+        rules = client.get_bucket_lifecycle_configuration(Bucket="test-private-uploads")["Rules"]
+        assert [r["Expiration"]["Days"] for r in rules] == [1]
+        assert client.get_bucket_versioning(Bucket="test-public-assets")["Status"] == "Enabled"
+        assert "s3:GetObject" in client.get_bucket_policy(Bucket="test-public-assets")["Policy"]
 
 
 def _query(url):

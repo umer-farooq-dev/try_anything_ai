@@ -33,3 +33,4 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-027](ADR-027-country-availability.md) | Country availability — products are shown only where they ship | ACCEPTED |
 | [ADR-028](ADR-028-catalog-governance.md) | Catalog governance — last-good rollback, duplicate merge, catalog alerts | ACCEPTED |
 | [ADR-029](ADR-029-error-codes-framework.md) | Error codes for framework-level failures | ACCEPTED |
+| [ADR-030](ADR-030-local-object-storage.md) | Local and CI object storage: moto server instead of MinIO | ACCEPTED |

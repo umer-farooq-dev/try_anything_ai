@@ -25,7 +25,7 @@ def object_key(purpose: str, public_id: str, ext: str, *, at: datetime | None = 
 
 
 def client(*, public: bool = False):
-    """`public=True` signs URLs for the host browsers reach (e.g. localhost:9000 vs the in-network minio:9000)."""
+    """`public=True` signs URLs for the host browsers reach (e.g. localhost:9000 vs the in-network storage:9000)."""
     return boto3.client(
         "s3",
         endpoint_url=settings.STORAGE_PUBLIC_ENDPOINT_URL if public else settings.STORAGE_ENDPOINT_URL,

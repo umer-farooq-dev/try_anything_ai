@@ -23,7 +23,7 @@ Worker commands:
 - worker-gpu-dispatch: `-Q gpu-vton,gpu-3d -c 4` (I/O bound: waits on gpu-service/provider)
 
 ## 3. Local Docker Compose services
-`postgres:16`, `redis:7`, `minio` + `minio-init` (creates buckets), `mailpit` (SMTP catcher), `api`, `worker`
+`postgres:16`, `redis:7`, `storage` (moto S3 server, ADR-030) + `storage-init` (`manage.py init_storage` creates buckets), `mailpit` (SMTP catcher), `api`, `worker`
 (all queues), `beat`, optional `gpu-mock` (returns fixture images/GLBs; default for local and CI).
 
 ## 4. Configuration (environment variables — django-environ)

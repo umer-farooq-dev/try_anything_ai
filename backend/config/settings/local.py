@@ -9,7 +9,7 @@ environ.Env.read_env(Path(__file__).resolve().parents[3] / ".env")
 # Local development only: insecure key; PostgreSQL is required (ArrayField, citext, FTS — ADR-006).
 os.environ.setdefault("SECRET_KEY", "local-development-only-not-a-secret")
 os.environ.setdefault("DATABASE_URL", "postgres://tryanything:tryanything@localhost:5432/tryanything")
-# Local MinIO from infra/docker/compose.yml.
+# Local S3 (moto server, ADR-030) from infra/docker/compose.yml.
 os.environ.setdefault("STORAGE_ENDPOINT_URL", "http://localhost:9000")
 os.environ.setdefault("STORAGE_ACCESS_KEY", "minio-local")
 os.environ.setdefault("STORAGE_SECRET_KEY", "minio-local-secret")
