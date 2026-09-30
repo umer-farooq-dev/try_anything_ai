@@ -158,7 +158,7 @@ acceptance criteria checklist, schema diff, screenshots for UI.
 
 ## 9. Approved dependencies
 Backend: Django, djangorestframework, drf-spectacular, django-allauth[headless,mfa,socialaccount],
-django-environ, django-storages[s3], boto3, psycopg[binary], celery[redis], django-celery-beat, redis,
+django-environ, django-storages[s3], boto3, gunicorn, whitenoise (static files, ADR-024), psycopg[binary], celery[redis], django-celery-beat, redis,
 django-waffle, django-cors-headers, structlog, sentry-sdk, opentelemetry-*, django-prometheus, argon2-cffi,
 pydantic, python-ulid, Pillow, python-magic, clamd, httpx, import-linter, mediapipe (CPU, server-side person
 detection for image classification and upload validation only);

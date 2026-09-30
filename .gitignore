@@ -215,3 +215,7 @@ media/
 .idea
 assets/
 node_modules/
+
+# Backend generated files
+backend/var/
+backend/db.sqlite3
