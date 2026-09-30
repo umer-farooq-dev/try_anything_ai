@@ -86,6 +86,14 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 
+# Object storage (ADR-008). Buckets are `<prefix>-<purpose>`; see apps/core/storage.py.
+STORAGE_ENDPOINT_URL = env("STORAGE_ENDPOINT_URL", default=None)
+STORAGE_ACCESS_KEY = env("STORAGE_ACCESS_KEY")
+STORAGE_SECRET_KEY = env("STORAGE_SECRET_KEY")
+STORAGE_REGION = env("STORAGE_REGION", default="us-east-1")
+STORAGE_BUCKET_PREFIX = env("STORAGE_BUCKET_PREFIX", default="local")
+CDN_BASE_URL = env("CDN_BASE_URL", default="http://localhost:9000")
+
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="TryAnything AI <noreply@localhost>")
 EMAIL_CONFIG = env.email("EMAIL_URL", default="consolemail://")
 vars().update(EMAIL_CONFIG)

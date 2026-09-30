@@ -4,6 +4,10 @@ from pathlib import Path
 # Local development only: insecure key and SQLite unless DATABASE_URL points at the compose PostgreSQL.
 os.environ.setdefault("SECRET_KEY", "local-development-only-not-a-secret")
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{(Path(__file__).resolve().parents[2] / 'db.sqlite3').as_posix()}")
+# Local MinIO from infra/docker/compose.yml.
+os.environ.setdefault("STORAGE_ENDPOINT_URL", "http://localhost:9000")
+os.environ.setdefault("STORAGE_ACCESS_KEY", "minio-local")
+os.environ.setdefault("STORAGE_SECRET_KEY", "minio-local-secret")
 
 from .base import *  # noqa: E402, F403
 
