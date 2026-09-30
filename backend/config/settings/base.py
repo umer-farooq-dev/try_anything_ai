@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import environ
+from kombu import Queue
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # backend/
 REPO_DIR = BASE_DIR.parent
@@ -28,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "drf_spectacular",
+    "django_celery_beat",
     "apps.core",
 ]
 
@@ -103,3 +105,37 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+# Celery (ADR-007, docs/11 §2). Payloads carry public IDs only; every task is idempotent.
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=CELERY_BROKER_URL)
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_TIME_LIMIT = 15 * 60
+CELERY_TASK_DEFAULT_QUEUE = "default"
+CELERY_TASK_QUEUES = tuple(
+    Queue(name)
+    for name in (
+        "default",
+        "notifications",
+        "billing",
+        "analytics",
+        "ingestion",
+        "assets",
+        "gpu-vton",
+        "gpu-3d",
+    )
+)
+# Routing by task-name prefix (`<app>.<verb>_<noun>`); GPU tasks are routed explicitly when they exist.
+CELERY_TASK_ROUTES = {
+    "ingestion.*": {"queue": "ingestion"},
+    "assets.*": {"queue": "assets"},
+    "billing.*": {"queue": "billing"},
+    "analytics.*": {"queue": "analytics"},
+    "content.send_email": {"queue": "notifications"},
+}
+CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"

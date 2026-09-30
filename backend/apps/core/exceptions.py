@@ -60,5 +60,9 @@ class IdempotencyKeyReused(DomainError):
     code = "IDEMPOTENCY_KEY_REUSED"
 
 
+class RetryableError(Exception):
+    """Transient failure inside a Celery task; the task retries with backoff (ADR-007)."""
+
+
 class ImmutableRecordError(Exception):
     """Programming error: an immutable record was updated or deleted."""
