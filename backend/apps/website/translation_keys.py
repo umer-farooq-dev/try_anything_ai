@@ -4,7 +4,6 @@ KEYS = {
     "site.nav.home": "Home",
     "site.nav.main": "Main navigation",
     "site.nav.toggle": "Toggle navigation",
-    "site.nav.dashboard": "Dashboard",
     "site.hero.badge": "AI-powered fashion discovery",
     "site.hero.title": "Discover your style. Make it yours.",
     "site.hero.subtitle": "Explore brands from around the world and preview your next look before you decide.",

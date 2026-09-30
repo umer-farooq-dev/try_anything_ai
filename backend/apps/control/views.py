@@ -20,6 +20,7 @@ class ControlLoginView(LoginView):
     # ponytail: plain Django password login for staff until allauth + mandatory TOTP land in P2-T10.
     template_name = "control/auth/login.html"
     redirect_authenticated_user = True
+    next_page = "control:dashboard"
 
 
 class ControlLogoutView(LogoutView):

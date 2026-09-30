@@ -16,7 +16,6 @@
                     <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">{% t 'site.locale.apply' %}</button></noscript>
                 </form>
             </li>
-            {% if request.user.is_staff %}<li><a class="btn btn-secondary btnhover20" href="{% url 'control:dashboard' %}">{% t 'site.nav.dashboard' %}</a></li>{% endif %}
         </ul>
     </div></div></div>
 </header>

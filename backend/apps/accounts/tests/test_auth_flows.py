@@ -48,6 +48,19 @@ def test_P2_T02_other_ip_prefix_is_not_blocked(client, ada):
     assert response.status_code == 302
 
 
+def test_P2_T02_customer_sign_in_stays_on_the_website(client, ada):
+    response = client.post("/accounts/login/", {"login": "ada@example.com", "password": PASSWORD})
+    assert (response.status_code, response["Location"]) == (302, "/")
+    client.logout()
+    assert client.get("/accounts/email/")["Location"].startswith("/accounts/login/")
+
+
+def test_P2_T02_website_header_has_no_control_console_link(client):
+    staff = User.objects.create_user("ops@example.com", password=PASSWORD, is_staff=True)
+    client.force_login(staff)
+    assert "/control/" not in client.get("/").content.decode()
+
+
 def test_P2_T02_email_verification_sets_email_verified_at(client, ada):
     client.force_login(ada)
     client.post("/accounts/email/", {"action_send": "", "email": "ada@example.com"})

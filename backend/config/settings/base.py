@@ -25,8 +25,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
-LOGIN_URL = "control:login"
-LOGIN_REDIRECT_URL = "control:dashboard"
+# Customers sign in on the website (allauth); staff use /control/login/, which has its own redirects.
+LOGIN_URL = "account_login"
+LOGIN_REDIRECT_URL = "website:home"  # the customer account area (/account/) replaces this in P2-T11
 
 INSTALLED_APPS = [
     "django.contrib.auth",
