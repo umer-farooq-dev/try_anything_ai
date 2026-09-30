@@ -24,10 +24,11 @@ def object_key(purpose: str, public_id: str, ext: str, *, at: datetime | None = 
     return f"{settings.STORAGE_BUCKET_PREFIX}/{purpose}/{at:%Y}/{at:%m}/{public_id}.{ext.lstrip('.')}"
 
 
-def client():
+def client(*, public: bool = False):
+    """`public=True` signs URLs for the host browsers reach (e.g. localhost:9000 vs the in-network minio:9000)."""
     return boto3.client(
         "s3",
-        endpoint_url=settings.STORAGE_ENDPOINT_URL,
+        endpoint_url=settings.STORAGE_PUBLIC_ENDPOINT_URL if public else settings.STORAGE_ENDPOINT_URL,
         aws_access_key_id=settings.STORAGE_ACCESS_KEY,
         aws_secret_access_key=settings.STORAGE_SECRET_KEY,
         region_name=settings.STORAGE_REGION,
@@ -36,14 +37,14 @@ def client():
 
 
 def signed_get(purpose: str, key: str) -> str:
-    return client().generate_presigned_url(
+    return client(public=True).generate_presigned_url(
         "get_object", Params={"Bucket": bucket_name(purpose), "Key": key}, ExpiresIn=SIGNED_GET_TTL
     )
 
 
 def signed_put(purpose: str, key: str, *, content_type: str, content_length: int) -> dict:
     """Presigned PUT bound to exact type and size; callers validate the size limit before signing."""
-    url = client().generate_presigned_url(
+    url = client(public=True).generate_presigned_url(
         "put_object",
         Params={
             "Bucket": bucket_name(purpose),

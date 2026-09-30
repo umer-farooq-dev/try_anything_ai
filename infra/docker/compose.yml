@@ -1,0 +1,108 @@
+# Local stack (docs/11 §3). Development credentials only — never reuse them anywhere else.
+# Usage: `make up` (from the repo root), then http://localhost:8017 · MinIO console :9001 · Mailpit :8025
+
+name: tryanything
+
+x-app-env: &app-env
+  DJANGO_SETTINGS_MODULE: config.settings.local
+  ENVIRONMENT: local
+  SECRET_KEY: local-compose-secret-not-for-production
+  DATABASE_URL: postgres://tryanything:tryanything@db:5432/tryanything
+  REDIS_URL: redis://redis:6379/1
+  CELERY_BROKER_URL: redis://redis:6379/0
+  STORAGE_ENDPOINT_URL: http://minio:9000
+  STORAGE_PUBLIC_ENDPOINT_URL: http://localhost:9000
+  STORAGE_ACCESS_KEY: minio-local
+  STORAGE_SECRET_KEY: minio-local-secret
+  STORAGE_BUCKET_PREFIX: local
+  CDN_BASE_URL: http://localhost:9000
+  EMAIL_URL: smtp://mailpit:1025
+
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: infra/docker/Dockerfile
+  image: tryanything/api:local
+  environment: *app-env
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    minio-init: { condition: service_completed_successfully }
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tryanything
+      POSTGRES_USER: tryanything
+      POSTGRES_PASSWORD: tryanything
+    ports: ["127.0.0.1:5433:5432"]  # 5433 on the host: a native PostgreSQL may already use 5432
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tryanything -d tryanything"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minio-local
+      MINIO_ROOT_PASSWORD: minio-local-secret
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 20
+
+  minio-init:
+    image: minio/mc:latest
+    entrypoint: ["/bin/sh", "/init.sh"]
+    environment:
+      STORAGE_ENDPOINT_URL: http://minio:9000
+      STORAGE_ACCESS_KEY: minio-local
+      STORAGE_SECRET_KEY: minio-local-secret
+      STORAGE_BUCKET_PREFIX: local
+    volumes: [../minio-init/init.sh:/init.sh:ro]
+    depends_on:
+      minio: { condition: service_healthy }
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+  api:
+    <<: *app
+    command: ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi -w 2 -k gthread --threads 4 -b 0.0.0.0:8000"]
+    ports: ["127.0.0.1:8017:8000"]
+
+  worker:
+    <<: *app
+    # Locally one worker consumes every queue; production splits them (docs/11 §2).
+    command: ["celery", "-A", "config", "worker", "-Q", "default,notifications,billing,analytics,ingestion,assets,gpu-vton,gpu-3d", "-c", "2", "--prefetch-multiplier", "1"]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "config", "inspect", "ping", "--timeout", "5"]
+      interval: 15s
+      retries: 10
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler"]
+    healthcheck:
+      disable: true
+
+volumes:
+  db-data:
+  redis-data:
+  minio-data:

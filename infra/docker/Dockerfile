@@ -1,0 +1,35 @@
+# ta-api image (docs/11 §2): serves website pages, /api/v1 and /control; the same image runs Celery workers and beat.
+# Build context: repository root.
+
+FROM node:22-slim AS assets
+WORKDIR /repo/ui
+COPY ui/package.json ui/package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY ui/ ./
+COPY backend/static /repo/backend/static
+RUN npm run build
+
+FROM python:3.12-slim AS runtime
+COPY --from=ghcr.io/astral-sh/uv:0.11.28 /uv /bin/uv
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+WORKDIR /app
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
+COPY backend/ ./
+COPY --from=assets /repo/backend/static ./static
+# collectstatic needs importable production settings only; nothing connects to these dummy services.
+RUN SECRET_KEY=build-only-not-a-secret-build-only-not-a-secret-000 \
+    ALLOWED_HOSTS=build DATABASE_URL=postgres://build@localhost/build \
+    STORAGE_ACCESS_KEY=build STORAGE_SECRET_KEY=build \
+    python manage.py collectstatic --noinput --settings=config.settings.production \
+ && useradd --create-home --uid 10001 app \
+ && chown -R app /app
+USER app
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=2)"
+CMD ["gunicorn", "config.wsgi", "-w", "4", "-k", "gthread", "--threads", "4", "-b", "0.0.0.0:8000", "--timeout", "60"]

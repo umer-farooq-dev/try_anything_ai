@@ -31,3 +31,4 @@ CELERY_TASK_EAGER_PROPAGATES = True
 
 # moto fakes AWS in tests; never point tests at a real endpoint from .env.
 STORAGE_ENDPOINT_URL = None
+STORAGE_PUBLIC_ENDPOINT_URL = None

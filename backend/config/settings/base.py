@@ -105,6 +105,7 @@ STORAGES = {
 
 # Object storage (ADR-008). Buckets are `<prefix>-<purpose>`; see apps/core/storage.py.
 STORAGE_ENDPOINT_URL = env("STORAGE_ENDPOINT_URL", default=None)
+STORAGE_PUBLIC_ENDPOINT_URL = env("STORAGE_PUBLIC_ENDPOINT_URL", default=STORAGE_ENDPOINT_URL)
 STORAGE_ACCESS_KEY = env("STORAGE_ACCESS_KEY")
 STORAGE_SECRET_KEY = env("STORAGE_SECRET_KEY")
 STORAGE_REGION = env("STORAGE_REGION", default="us-east-1")
