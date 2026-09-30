@@ -83,7 +83,8 @@ Implement as permissions `app.action_model` + group seeds in a data migration. T
 - HSTS 1 year, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
   `Permissions-Policy: camera=(self), microphone=()`.
 - Django: `SECURE_*` settings on, `SESSION_COOKIE_AGE` 14 d (users), 12 h (staff), `DATA_UPLOAD_MAX_MEMORY_SIZE` 1 MB.
-- Secrets only via environment injected from secret manager; `credentials_ref` fields store references.
+- Infrastructure secrets only via environment injected from secret manager. Business integration credentials
+  (e.g. Google sign-in) are entered in the control console, encrypted at rest, write-only, audited (ADR-031).
 
 ## 5. Legal/compliance hooks (implemented features, not legal advice)
 Consent capture with policy versions; data export & deletion; affiliate disclosure on PDP and legal page;

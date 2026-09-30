@@ -4,7 +4,7 @@ from django.db.models.functions import Lower
 
 from apps.core.models import BaseModel, PublicIdMixin
 
-from .enums import UserStatus
+from .enums import LoginProvider, UserStatus
 
 
 class UserManager(BaseUserManager["User"]):
@@ -61,3 +61,20 @@ class User(PublicIdMixin, BaseModel, AbstractBaseUser, PermissionsMixin):
 
     def get_short_name(self):
         return self.display_name or self.email
+
+
+class LoginProviderConfig(BaseModel):
+    """Third-party sign-in credentials, managed in the control console (ADR-031). Never shown back once saved."""
+
+    provider = models.CharField(max_length=30, choices=LoginProvider.choices, unique=True)
+    enabled = models.BooleanField(default=False)
+    client_id = models.CharField(max_length=255, blank=True)
+    secret_encrypted = models.TextField(blank=True)  # core.crypto token; the plain secret is never stored
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    def __str__(self):
+        return self.provider
+
+    @property
+    def has_secret(self) -> bool:
+        return bool(self.secret_encrypted)

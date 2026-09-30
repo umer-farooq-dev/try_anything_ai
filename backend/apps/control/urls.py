@@ -9,4 +9,5 @@ urlpatterns = [
     path("logout/", views.ControlLogoutView.as_view(), name="logout"),
     path("status/", views.status, name="status"),
     path("activity/", views.activity, name="activity"),
+    path("settings/login-providers/", views.login_providers, name="login_providers"),
 ]

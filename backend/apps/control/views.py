@@ -1,13 +1,19 @@
+from django.contrib import messages
 from django.contrib.auth.views import LoginView, LogoutView
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import formats, timezone
 
+from apps.accounts import selectors as accounts_selectors
+from apps.accounts import services as accounts_services
 from apps.core import health
 from apps.core.selectors import audit_events
 from apps.localization import selectors as l10n
 
 from .access import staff_required
+from .forms import LoginProviderForm
 
 
 class ControlLoginView(LoginView):
@@ -35,3 +41,39 @@ def status(request):
 def activity(request):
     page = Paginator(audit_events(), 25).get_page(request.GET.get("page"))
     return render(request, "control/pages/activity.html", {"events": page})
+
+
+@staff_required("accounts.change_loginproviderconfig")
+def login_providers(request):
+    """System settings → third-party sign-in (ADR-031). ponytail: re-auth before saving arrives with P2-T10."""
+    errors: dict[str, str] = {}
+    if request.method == "POST":
+        form = LoginProviderForm(request.POST)
+        if form.is_valid():
+            data = form.cleaned_data
+            try:
+                accounts_services.save_login_provider(
+                    data["provider"],
+                    enabled=data["enabled"],
+                    client_id=data["client_id"],
+                    secret=data["secret"],
+                    actor=request.user,
+                    request=request,
+                )
+            except ValidationError:
+                errors[data["provider"]] = "control.login_providers.missing_credentials"
+            else:
+                saved = l10n.t("control.login_providers.saved", language=request.locale.language.code)
+                messages.success(request, saved)
+                return redirect("control:login_providers")
+        else:
+            errors[request.POST.get("provider", "")] = "control.login_providers.invalid"
+    providers = [
+        {
+            "config": config,
+            "error": errors.get(config.provider),
+            "callback_url": request.build_absolute_uri(reverse(f"{config.provider}_callback")),
+        }
+        for config in accounts_selectors.login_providers()
+    ]
+    return render(request, "control/pages/login_providers.html", {"providers": providers})

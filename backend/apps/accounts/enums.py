@@ -6,3 +6,9 @@ class UserStatus(models.TextChoices):
     SUSPENDED = "SUSPENDED"
     DELETION_PENDING = "DELETION_PENDING"
     DELETED = "DELETED"
+
+
+class LoginProvider(models.TextChoices):
+    """Third-party sign-in providers the console can configure (ADR-004: Google only)."""
+
+    GOOGLE = "google"

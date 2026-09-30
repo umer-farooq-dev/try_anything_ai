@@ -9,7 +9,8 @@ from . import selectors
 from .selectors import InvalidLocaleParam, resolve
 
 # Paths outside the language-prefixed website (ADR-026): their language comes from preferences only.
-UNPREFIXED_PATHS = ("/api/", "/control/", "/static/", "/media/", "/metrics", "/locale/")
+# /accounts/ too: OAuth callback URLs registered with providers and links in emails must not vary by language.
+UNPREFIXED_PATHS = ("/api/", "/control/", "/static/", "/media/", "/metrics", "/locale/", "/accounts/")
 
 
 class LocalizationMiddleware:

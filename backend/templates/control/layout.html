@@ -30,7 +30,7 @@
     {% include 'control/partials/sidebar.html' %}
     <div class="page-content">
         <div class="container-xxl">
-            {% if messages %}<div class="pt-3">{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}</div>{% endif %}
+            {% if messages %}<div class="pt-3">{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% t 'control.common.close' %}"></button></div>{% endfor %}</div>{% endif %}
             {% block page_content %}{% endblock %}
         </div>
         {% include 'control/partials/footer.html' %}

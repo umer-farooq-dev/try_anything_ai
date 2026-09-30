@@ -26,6 +26,17 @@ NAV = (
             Item("control.nav.activity", "iconoir-list", "control:activity", "core.view_auditevent"),
         ),
     ),
+    Group(
+        "control.nav.settings",
+        (
+            Item(
+                "control.nav.login_providers",
+                "iconoir-key",
+                "control:login_providers",
+                "accounts.change_loginproviderconfig",
+            ),
+        ),
+    ),
 )
 
 

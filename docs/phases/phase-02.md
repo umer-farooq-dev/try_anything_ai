@@ -18,7 +18,7 @@ Guests can use the site safely with limits; users can sign up, sign in (email or
 |---|---|
 | P2-T01 | Custom User model (`04` §2) + allauth config (server-rendered views, ADR-024; headless `app` client later for Flutter), Argon2 |
 | P2-T02 | Email verification, password reset, login throttles (ADR-004), generic errors |
-| P2-T03 | Google provider (scopes openid/email/profile), no silent merge; link/unlink from security page |
+| P2-T03 | Google provider (scopes openid/email/profile), no silent merge; link/unlink from security page; credentials + on/off in control `System settings → Third-party login` (ADR-031) |
 | P2-T04 | UserSessionMeta + list/revoke via allauth sessions |
 | P2-T05 | GuestSession + `POST /guest/session` + cookie + `core.subjects.get_subject` real implementation |
 | P2-T06 | `merge_guest_into_user` + allauth adapter hook (F4) |

@@ -106,6 +106,16 @@ Feature flags: `django-waffle` (flags, switches). Flag names in `13-coding-stand
 | deleted_at | DateTime null | anonymised on deletion |
 Social identities use allauth `SocialAccount` (provider, uid = Google `sub`). Do not duplicate.
 
+### LoginProviderConfig (ADR-031)
+| Field | Type | Notes |
+|---|---|---|
+| provider | enum `google` unique | allauth provider id |
+| enabled | bool default false | on = button shown on sign-in/sign-up |
+| client_id | CharField(255) blank | |
+| secret_encrypted | TextField blank | `core.crypto` Fernet token; never displayed |
+| updated_by | FK User null | |
+Enabling requires client_id + secret. Changes audited (`login_provider.updated`) without the secret.
+
 ### UserSessionMeta
 | Field | Type | Notes |
 |---|---|---|

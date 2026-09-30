@@ -66,7 +66,9 @@ jobs:
       - name: Tests (includes the OpenAPI contract drift test)
         run: uv run pytest -q
       - name: Dependency audit
-        run: uv run pip-audit --strict
+        # CVE-2026-49265: oauthlib's server-side PKCE check. We are only an OAuth client (allauth idp-oidc is not
+        # installed), so the path is unused; allauth pins oauthlib<4. Remove once allauth allows oauthlib 4.0.0.
+        run: uv run pip-audit --strict --ignore-vuln CVE-2026-49265
 
   ui:
     needs: changes

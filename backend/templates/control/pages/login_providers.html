@@ -1,0 +1,41 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.login_providers' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.login_providers' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.login_providers.intro' %}</p>
+<div class="row">{% for item in providers %}{% with config=item.config %}
+    {% with name_key='control.login_providers.provider.'|add:config.provider %}
+    <div class="col-lg-6"><div class="card">
+        <div class="card-header"><div class="row align-items-center">
+            <div class="col"><h4 class="card-title">{% t name_key %}</h4></div>
+            <div class="col-auto">{% if config.enabled %}<span class="badge bg-success-subtle text-success">{% t 'control.login_providers.on' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.login_providers.off' %}</span>{% endif %}</div>
+        </div></div>
+        <div class="card-body pt-0">
+            <form method="post" autocomplete="off">{% csrf_token %}
+                <input type="hidden" name="provider" value="{{ config.provider }}">
+                {% if item.error %}<div class="alert alert-danger" role="alert">{% t item.error %}</div>{% endif %}
+                <div class="mb-3">
+                    <label class="form-label" for="callback-{{ config.provider }}">{% t 'control.login_providers.callback' %}</label>
+                    <input class="form-control" id="callback-{{ config.provider }}" value="{{ item.callback_url }}" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="client-id-{{ config.provider }}">{% t 'control.login_providers.client_id' %}</label>
+                    <input class="form-control" id="client-id-{{ config.provider }}" name="client_id" maxlength="255" value="{{ config.client_id }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="secret-{{ config.provider }}">{% t 'control.login_providers.secret' %}</label>
+                    <input class="form-control" id="secret-{{ config.provider }}" name="secret" type="password" maxlength="500" autocomplete="new-password">
+                    <div class="form-text">{% if config.has_secret %}{% t 'control.login_providers.secret_saved' %}{% else %}{% t 'control.login_providers.secret_missing' %}{% endif %}</div>
+                </div>
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" role="switch" id="enabled-{{ config.provider }}" name="enabled"{% if config.enabled %} checked{% endif %}>
+                    <label class="form-check-label" for="enabled-{{ config.provider }}">{% t 'control.login_providers.enable' %}</label>
+                </div>
+                <button class="btn btn-primary" type="submit">{% t 'control.login_providers.save' %}</button>
+            </form>
+        </div>
+    </div></div>
+    {% endwith %}
+{% endwith %}{% endfor %}</div>
+{% endblock %}
