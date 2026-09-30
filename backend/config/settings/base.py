@@ -39,6 +39,8 @@ INSTALLED_APPS = [
     "django_celery_beat",
     "django_prometheus",
     "waffle",
+    "allauth",
+    "allauth.account",
     "apps.core",
     "apps.accounts",
     "apps.localization",
@@ -55,6 +57,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "apps.localization.middleware.LocalizationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -88,6 +91,25 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# Authentication (ADR-004): allauth, email login, Argon2. Older hashes are upgraded on the next login.
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+# Email uniqueness is the case-insensitive Lower(email) constraint, which auth.W004 cannot see.
+SILENCED_SYSTEM_CHECKS = ["auth.W004"]
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_EMAIL_VERIFICATION = "optional"  # verification is enforced before paid checkout (ADR-004), not at login
+SESSION_COOKIE_NAME = "ta_session"  # docs/05 §1.2
+SESSION_COOKIE_AGE = 14 * 24 * 60 * 60  # users 14 d; staff 12 h (docs/09 §4) arrives with P2-T10
 
 # Languages, currencies and countries are data (ADR-025); these are Django's engine defaults only.
 LANGUAGE_CODE = "en"

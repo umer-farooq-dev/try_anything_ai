@@ -12,7 +12,7 @@ PASSWORD = "x" * 12  # test-only; built at runtime so the secret scanner has not
 
 @pytest.fixture
 def staff():
-    return User.objects.create_user(username="staff", password=PASSWORD, is_staff=True)
+    return User.objects.create_user("staff@example.com", password=PASSWORD, is_staff=True)
 
 
 @pytest.fixture
@@ -28,14 +28,14 @@ def test_P1_T14_anonymous_is_sent_to_control_login(client):
 
 
 def test_P1_T14_non_staff_user_is_denied(client):
-    client.force_login(User.objects.create_user(username="shopper", password=PASSWORD))
+    client.force_login(User.objects.create_user("shopper@example.com", password=PASSWORD))
     assert client.get("/control/").status_code == 403
 
 
 def test_P1_T14_login_and_logout_round_trip(client, staff):
-    bad = client.post("/control/login/", {"username": "staff", "password": "wrong"})
-    assert "The username or password is not correct." in bad.content.decode()
-    response = client.post("/control/login/", {"username": "staff", "password": PASSWORD})
+    bad = client.post("/control/login/", {"username": "Staff@Example.com", "password": "wrong"})
+    assert "The email or password is not correct." in bad.content.decode()
+    response = client.post("/control/login/", {"username": "Staff@Example.com", "password": PASSWORD})
     assert (response.status_code, response["Location"]) == (302, "/control/")
     assert client.post("/control/logout/").status_code == 302
     assert client.get("/control/").status_code == 302

@@ -94,7 +94,7 @@ Feature flags: `django-waffle` (flags, switches). Flag names in `13-coding-stand
 ### User (custom `AUTH_USER_MODEL`, prefix `usr`)
 | Field | Type | Notes |
 |---|---|---|
-| email | CITextField unique | login id |
+| email | EmailField, unique on `Lower(email)` | login id; case-insensitive like CITEXT (Django 5.1 removed `CITextField`) |
 | status | enum ACTIVE, SUSPENDED, DELETION_PENDING, DELETED | default ACTIVE |
 | email_verified_at | DateTime null | mirrors allauth EmailAddress.verified |
 | display_name | CharField(80) blank | |

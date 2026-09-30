@@ -16,7 +16,7 @@ Guests can use the site safely with limits; users can sign up, sign in (email or
 ## Tasks
 | ID | Task |
 |---|---|
-| P2-T01 | Custom User model (`04` §2) + allauth headless config (browser client), Argon2 |
+| P2-T01 | Custom User model (`04` §2) + allauth config (server-rendered views, ADR-024; headless `app` client later for Flutter), Argon2 |
 | P2-T02 | Email verification, password reset, login throttles (ADR-004), generic errors |
 | P2-T03 | Google provider (scopes openid/email/profile), no silent merge; link/unlink from security page |
 | P2-T04 | UserSessionMeta + list/revoke via allauth sessions |

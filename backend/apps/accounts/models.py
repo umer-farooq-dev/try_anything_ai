@@ -1,12 +1,63 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.db import models
+from django.db.models.functions import Lower
 
-from apps.core.models import PublicIdMixin
+from apps.core.models import BaseModel, PublicIdMixin
+
+from .enums import UserStatus
 
 
-class User(PublicIdMixin, AbstractUser):
-    """Custom user from day one (Django requires it before the first migration).
+class UserManager(BaseUserManager["User"]):
+    use_in_migrations = True
 
-    The docs/04 §2 fields (CITEXT email login, status, locale, display currency, country …) arrive in P2-T01.
-    """
+    def get_by_natural_key(self, username):
+        # Case-insensitive login, like the CITEXT column docs/04 §2 describes.
+        return self.get(email__iexact=username)
+
+    def create_user(self, email, password=None, **fields):
+        if not email:
+            raise ValueError("Email is required")
+        user = self.model(email=self.normalize_email(email), **fields)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, email, password=None, **fields):
+        return self.create_user(email, password, is_staff=True, is_superuser=True, **fields)
+
+
+class User(PublicIdMixin, BaseModel, AbstractBaseUser, PermissionsMixin):
+    """docs/04 §2. Email is the login id; social identities live in allauth's SocialAccount."""
 
     PUBLIC_ID_PREFIX = "usr"
+
+    # Django 5.1 removed CITextField: case-insensitive uniqueness is the Lower(email) constraint below.
+    email = models.EmailField(max_length=254)
+    status = models.CharField(max_length=20, choices=UserStatus.choices, default=UserStatus.ACTIVE)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    display_name = models.CharField(max_length=80, blank=True)
+    locale = models.CharField(max_length=35, blank=True)  # enabled Language.code; blank = site default
+    timezone = models.CharField(max_length=50, default="UTC")
+    display_currency = models.CharField(max_length=3, blank=True)  # enabled Currency.code; blank = site default
+    country = models.CharField(max_length=2, blank=True)  # viewer country preference (ADR-027)
+    is_staff = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    objects = UserManager()
+
+    USERNAME_FIELD = "email"
+    EMAIL_FIELD = "email"
+    REQUIRED_FIELDS = []
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Lower("email"), name="accounts_user_email_ci_unique")]
+
+    def __str__(self):
+        return self.email
+
+    def get_full_name(self):
+        return self.display_name or self.email
+
+    def get_short_name(self):
+        return self.display_name or self.email
