@@ -19,5 +19,7 @@ KEYS = {
     "site.error.404_text": "The page you are looking for does not exist or has moved.",
     "site.error.500_title": "Something went wrong",
     "site.error.500_text": "Please try again in a moment.",
+    "site.error.429_title": "Too many attempts",
+    "site.error.429_text": "Please wait a minute and try again.",
     "site.error.back_home": "Back to home",
 }

@@ -108,6 +108,11 @@ ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_VERIFICATION = "optional"  # verification is enforced before paid checkout (ADR-004), not at login
+ACCOUNT_ADAPTER = "apps.accounts.adapter.AccountAdapter"
+ACCOUNT_PREVENT_ENUMERATION = True  # identical responses for known/unknown emails (P2-T02)
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = True  # unknown emails get a mail too, so both paths do the same work
+# docs/05 §1.9: 5/min per IP prefix + 10/hour per email (allauth hashes the key). Other actions keep allauth defaults.
+ACCOUNT_RATE_LIMITS = {"login_failed": "5/m/ip,10/h/key"}
 SESSION_COOKIE_NAME = "ta_session"  # docs/05 §1.2
 SESSION_COOKIE_AGE = 14 * 24 * 60 * 60  # users 14 d; staff 12 h (docs/09 §4) arrives with P2-T10
 
