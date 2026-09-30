@@ -34,16 +34,15 @@ class GuestSessionView(APIView):
         guest = services.guest_from_cookie(request.COOKIES.get(services.GUEST_COOKIE))
         if guest is not None:
             services.refresh_guest(guest)
-            cookie_value = request.COOKIES[services.GUEST_COOKIE]
         else:
             throttle = GuestCreateThrottle()
             if not throttle.allow_request(request, self):
                 self.throttled(request, throttle.wait() or 0.0)
-            guest, cookie_value = services.create_guest(request)
+            guest = services.create_guest_session(request=request)
         response = Response(GuestSessionOut(guest).data)
         response.set_cookie(
             services.GUEST_COOKIE,
-            cookie_value,
+            services.guest_cookie_value(guest),
             expires=guest.expires_at,
             httponly=True,
             secure=request.is_secure(),

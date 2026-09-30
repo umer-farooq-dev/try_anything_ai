@@ -66,7 +66,8 @@ def _request(cookie=None, user=None):
 
 
 def test_P2_T05_get_subject_resolves_guest_user_or_nobody(client):
-    guest, cookie = services.create_guest(RequestFactory().post(URL))
+    guest = services.create_guest_session(request=RequestFactory().post(URL))
+    cookie = services.guest_cookie_value(guest)
     assert get_subject(_request(cookie)) == Subject(SubjectType.GUEST, guest.pk)
     assert get_subject(_request(cookie[:-1] + "x")) is None  # tampered signature
     assert get_subject(_request()) is None

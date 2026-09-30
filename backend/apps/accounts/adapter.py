@@ -24,6 +24,16 @@ class AccountAdapter(DefaultAccountAdapter):
         except ValidationError as exc:
             raise ImmediateHttpResponse(ratelimit.respond_429(request)) from exc
 
+    def post_login(self, request, user, **kwargs):
+        # docs/07 F4: a guest who signs up or signs in keeps what they did as a guest.
+        response = super().post_login(request, user, **kwargs)
+        guest = services.guest_from_cookie(request.COOKIES.get(services.GUEST_COOKIE))
+        if guest is not None:
+            services.merge_guest_into_user(user=user, guest=guest)
+        if services.GUEST_COOKIE in request.COOKIES:
+            response.delete_cookie(services.GUEST_COOKIE, samesite="Lax")
+        return response
+
     def logout(self, request):
         services.end_current_session(request)
         super().logout(request)

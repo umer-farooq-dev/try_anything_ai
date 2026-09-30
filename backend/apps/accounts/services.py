@@ -1,4 +1,5 @@
 import hashlib
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.core import signing
@@ -8,8 +9,10 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core import crypto
+from apps.core.enums import SubjectType
 from apps.core.models import new_public_id
 from apps.core.services import ip_prefix, record_audit
+from apps.core.subjects import Subject, transfer_subject
 
 from .devices import device_class, device_label
 from .models import GuestSession, LoginProviderConfig, UserSessionMeta
@@ -37,26 +40,55 @@ def guest_from_cookie(cookie_value: str | None) -> GuestSession | None:
     ).first()
 
 
-def create_guest(request) -> tuple[GuestSession, str]:
-    """New guest + the signed cookie value to set (the value itself is never stored)."""
+def guest_cookie_value(guest: GuestSession) -> str:
+    """The signed `ta_guest` value (deterministic, so it is never stored — only its hash)."""
+    return signing.Signer(salt=_GUEST_SALT).sign(guest.public_id)
+
+
+def create_guest_session(*, request) -> GuestSession:
     user_agent = request.META.get("HTTP_USER_AGENT", "")
     guest = GuestSession(
+        public_id=new_public_id(GuestSession.PUBLIC_ID_PREFIX),
         device_class=device_class(user_agent),
         ip_prefix=ip_prefix(request.META.get("REMOTE_ADDR")) or "",
         ua_family=device_label(user_agent)[:60],
         expires_at=timezone.now() + GUEST_TTL,
     )
-    guest.public_id = new_public_id(GuestSession.PUBLIC_ID_PREFIX)
-    cookie_value = signing.Signer(salt=_GUEST_SALT).sign(guest.public_id)
-    guest.token_hash = _token_hash(cookie_value)
+    guest.token_hash = _token_hash(guest_cookie_value(guest))
     guest.save()
-    return guest, cookie_value
+    return guest
 
 
 def refresh_guest(guest: GuestSession) -> GuestSession:
     guest.expires_at = min(timezone.now() + GUEST_TTL, guest.created_at + GUEST_MAX_AGE)
     guest.save(update_fields=["expires_at", "updated_at"])
     return guest
+
+
+@dataclass(frozen=True)
+class MergeResult:
+    merged: bool  # False: this guest was already merged (idempotent no-op)
+    moved: dict[str, int]  # rows moved per owning app, from core.subjects transfers
+
+
+@transaction.atomic
+def merge_guest_into_user(*, user, guest: GuestSession) -> MergeResult:
+    """docs/07 F4: move everything the guest owns to the user, once. Row-locked, so concurrent calls are safe."""
+    guest = GuestSession.objects.select_for_update().get(pk=guest.pk)
+    if guest.merged_into_id is not None:
+        return MergeResult(merged=False, moved={})
+    moved = transfer_subject(Subject(SubjectType.GUEST, guest.pk), Subject(SubjectType.USER, user.pk))
+    guest.merged_into = user
+    guest.merged_at = timezone.now()
+    guest.save(update_fields=["merged_into", "merged_at", "updated_at"])
+    record_audit(
+        action="guest.merged",
+        target_type="accounts.guestsession",
+        target_public_id=guest.public_id,
+        actor=user,
+        after={"moved": moved},
+    )
+    return MergeResult(merged=True, moved=moved)
 
 
 SESSION_TOUCH_INTERVAL = timedelta(minutes=5)  # docs/04 §2: last_seen_at updated at most every 5 min

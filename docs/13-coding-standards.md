@@ -73,6 +73,7 @@ apps/<app>/
 ```python
 # core
 core.subjects.get_subject(request) -> Subject | None
+core.subjects.register_subject_transfer(name, fn)  # apps owning subject rows register their guest→user move in ready()
 core.idempotency.run_idempotent(*, scope, subject, key, request_hash, fn) -> Response
 core.locks.lock(key: str, ttl: int = 300) -> ContextManager[bool]
 
