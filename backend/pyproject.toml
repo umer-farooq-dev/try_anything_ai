@@ -11,10 +11,12 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "gunicorn>=23,<24",
     "whitenoise>=6.9,<7",
+    "python-ulid>=3,<4",
 ]
 
 [dependency-groups]
 dev = [
+    "factory-boy>=3.3,<4",
     "pytest>=8.3,<10",
     "pytest-django>=4.11,<5",
     "ruff>=0.12,<1",
