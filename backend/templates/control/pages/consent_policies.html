@@ -1,0 +1,23 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.consent_policies' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.consent_policies' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.consent_policies.intro' %}</p>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.consent_policies.purpose' %}</th><th scope="col">{% t 'control.consent_policies.version' %}</th></tr></thead>
+    <tbody>{% for row in rows %}{% with key='consent.purpose.'|add:row.purpose|lower %}
+        <tr>
+            <td>{% t key %}</td>
+            <td>
+                <form class="d-flex gap-2" method="post">{% csrf_token %}
+                    <input type="hidden" name="purpose" value="{{ row.purpose }}">
+                    <input class="form-control{% if row.error %} is-invalid{% endif %}" name="version" maxlength="20" required value="{{ row.version }}" placeholder="{% t 'control.consent_policies.not_set' %}" aria-label="{% t key %}">
+                    <button class="btn btn-primary" type="submit">{% t 'control.consent_policies.save' %}</button>
+                </form>
+                {% if row.error %}<div class="text-danger small mt-1">{% t 'control.consent_policies.invalid' %}</div>{% endif %}
+            </td>
+        </tr>
+    {% endwith %}{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

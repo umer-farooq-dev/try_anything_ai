@@ -14,6 +14,7 @@ MESSAGES = {
     "VALIDATION_ERROR": "Some fields are invalid.",
     "INVALID_STATE_TRANSITION": "This action is not allowed in the current state.",
     "NOT_AUTHENTICATED": "Please sign in to continue.",
+    "SUBJECT_REQUIRED": "Please continue as a guest or sign in first.",
     "PERMISSION_DENIED": "You do not have permission to do this.",
     "NOT_FOUND": "Not found.",
     "METHOD_NOT_ALLOWED": "This method is not allowed.",

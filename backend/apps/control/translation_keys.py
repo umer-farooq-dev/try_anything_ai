@@ -69,4 +69,13 @@ KEYS = {
     "control.login_providers.saved": "Sign-in settings saved.",
     "control.login_providers.missing_credentials": "Enter the client ID and secret before turning this provider on.",
     "control.login_providers.invalid": "Please check the values and try again.",
+    "control.nav.consent_policies": "Consent policies",
+    "control.consent_policies.intro": "Each consent is recorded against the policy version in force. "
+    "Publishing a new version asks people to agree again.",
+    "control.consent_policies.purpose": "Consent",
+    "control.consent_policies.version": "Current policy version",
+    "control.consent_policies.not_set": "Not set — this consent cannot be granted yet",
+    "control.consent_policies.save": "Save",
+    "control.consent_policies.saved": "Policy version saved.",
+    "control.consent_policies.invalid": "Enter a version of up to 20 characters, e.g. 2026-10-01.",
 }

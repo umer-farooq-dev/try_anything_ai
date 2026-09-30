@@ -8,12 +8,13 @@ from django.utils import formats, timezone
 
 from apps.accounts import selectors as accounts_selectors
 from apps.accounts import services as accounts_services
+from apps.accounts.enums import ConsentPurpose
 from apps.core import health
 from apps.core.selectors import audit_events
 from apps.localization import selectors as l10n
 
 from .access import staff_required
-from .forms import LoginProviderForm
+from .forms import ConsentPolicyForm, LoginProviderForm
 
 
 class ControlLoginView(LoginView):
@@ -82,3 +83,23 @@ def login_providers(request):
         for config in accounts_selectors.login_providers()
     ]
     return render(request, "control/pages/login_providers.html", {"providers": providers})
+
+
+@staff_required("accounts.change_consentpolicy")
+def consent_policies(request):
+    """System settings → the policy version each consent purpose is granted against (P2-T07)."""
+    error_purpose = None
+    if request.method == "POST":
+        form = ConsentPolicyForm(request.POST)
+        if form.is_valid():
+            accounts_services.set_consent_policy(**form.cleaned_data, actor=request.user, request=request)
+            saved = l10n.t("control.consent_policies.saved", language=request.locale.language.code)
+            messages.success(request, saved)
+            return redirect("control:consent_policies")
+        error_purpose = request.POST.get("purpose")
+    versions = accounts_selectors.consent_policies()
+    rows = [
+        {"purpose": purpose, "version": versions.get(purpose, ""), "error": purpose == error_purpose}
+        for purpose in ConsentPurpose.values
+    ]
+    return render(request, "control/pages/consent_policies.html", {"rows": rows})

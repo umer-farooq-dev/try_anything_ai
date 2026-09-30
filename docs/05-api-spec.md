@@ -114,7 +114,7 @@ Post-login hook (adapter) calls `accounts.services.merge_guest_into_user(request
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET/PATCH | `/me` | U | `{id, email, display_name, locale, timezone, display_currency, email_verified}` |
-| GET | `/me/consents` | S | current state per purpose |
+| GET | `/me/consents` | S | current state per purpose: `[{purpose, granted (null = never asked), policy_version, current_policy_version, up_to_date, recorded_at}]` |
 | POST | `/me/consents` | S | `{purpose, granted, policy_version}` → new ConsentRecord |
 | POST | `/me/data-requests` | U + reauth | `{type: EXPORT|DELETION}` |
 | GET | `/me/data-requests` | U | list |

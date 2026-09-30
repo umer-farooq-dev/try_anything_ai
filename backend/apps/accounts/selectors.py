@@ -3,8 +3,47 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from .enums import LoginProvider
-from .models import LoginProviderConfig, UserSessionMeta
+from .enums import ConsentPurpose, LoginProvider
+from .models import ConsentPolicy, ConsentRecord, LoginProviderConfig, UserSessionMeta
+
+
+def current_consent(subject, purpose: str) -> ConsentRecord | None:
+    """docs/04 §2: the latest record for (subject, purpose) is the current state."""
+    return (
+        ConsentRecord.objects.filter(subject_type=subject.type, subject_id=subject.id, purpose=purpose)
+        .order_by("-created_at", "-id")
+        .first()
+    )
+
+
+def consent_policies() -> dict[str, str]:
+    return dict(ConsentPolicy.objects.values_list("purpose", "version"))
+
+
+def consent_state(subject) -> list[dict]:
+    """Every purpose with the subject's latest decision; `up_to_date` = granted against the version in force."""
+    latest = {
+        record.purpose: record
+        for record in ConsentRecord.objects.filter(subject_type=subject.type, subject_id=subject.id)
+        .order_by("purpose", "-created_at", "-id")
+        .distinct("purpose")
+    }
+    policies = consent_policies()
+    state = []
+    for purpose in ConsentPurpose.values:
+        record = latest.get(purpose)
+        current_version = policies.get(purpose)
+        state.append(
+            {
+                "purpose": purpose,
+                "granted": record.granted if record else None,  # None = never asked
+                "policy_version": record.policy_version if record else None,
+                "current_policy_version": current_version,
+                "up_to_date": bool(record and record.granted and record.policy_version == current_version),
+                "recorded_at": record.created_at if record else None,
+            }
+        )
+    return state
 
 
 def active_sessions(user):

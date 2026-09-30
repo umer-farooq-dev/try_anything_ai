@@ -5,9 +5,12 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
+from apps.core.exceptions import DomainError
 from apps.core.services import ip_prefix
+from apps.core.subjects import get_subject
 
-from .. import services
+from .. import selectors, services
+from ..enums import ConsentPurpose, ConsentSource
 
 
 class GuestSessionOut(serializers.Serializer):
@@ -48,5 +51,50 @@ class GuestSessionView(APIView):
             secure=request.is_secure(),
             samesite="Lax",
         )
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+def _subject(request):
+    subject = get_subject(request)
+    if subject is None:
+        raise DomainError("SUBJECT_REQUIRED")  # client calls POST /guest/session first (docs/05 §1.2)
+    return subject
+
+
+class ConsentStateOut(serializers.Serializer):
+    purpose = serializers.ChoiceField(choices=ConsentPurpose.choices)
+    granted = serializers.BooleanField(allow_null=True)
+    policy_version = serializers.CharField(allow_null=True)
+    current_policy_version = serializers.CharField(allow_null=True)
+    up_to_date = serializers.BooleanField()
+    recorded_at = serializers.DateTimeField(allow_null=True)
+
+
+class ConsentIn(serializers.Serializer):
+    purpose = serializers.ChoiceField(choices=ConsentPurpose.choices)
+    granted = serializers.BooleanField()
+    policy_version = serializers.CharField(max_length=20, allow_blank=True)
+
+
+class ConsentsView(APIView):
+    """GET/POST /me/consents — current state per purpose; each POST appends a ConsentRecord (docs/05 §2.4)."""
+
+    permission_classes = [AllowAny]  # user or guest subject, checked below
+
+    @extend_schema(responses={200: ConsentStateOut(many=True)})
+    def get(self, request):
+        response = Response(ConsentStateOut(selectors.consent_state(_subject(request)), many=True).data)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    @extend_schema(request=ConsentIn, responses={201: ConsentStateOut})
+    def post(self, request):
+        subject = _subject(request)
+        data = ConsentIn(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.record_consent(subject=subject, source=ConsentSource.WEB, **data.validated_data)
+        state = next(s for s in selectors.consent_state(subject) if s["purpose"] == data.validated_data["purpose"])
+        response = Response(ConsentStateOut(state).data, status=201)
         response["Cache-Control"] = "private, no-store"
         return response

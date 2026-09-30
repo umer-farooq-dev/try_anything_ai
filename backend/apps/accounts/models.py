@@ -2,9 +2,10 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.db import models
 from django.db.models.functions import Lower
 
-from apps.core.models import BaseModel, PublicIdMixin
+from apps.core.enums import SubjectType
+from apps.core.models import BaseModel, ImmutableModel, PublicIdMixin
 
-from .enums import DeviceClass, LoginProvider, UserStatus
+from .enums import ConsentPurpose, ConsentSource, DeviceClass, LoginProvider, UserStatus
 
 
 class UserManager(BaseUserManager["User"]):
@@ -113,3 +114,38 @@ class GuestSession(PublicIdMixin, BaseModel):
 
     def __str__(self):
         return self.public_id
+
+
+class ConsentPolicy(BaseModel):
+    """The policy version a consent purpose is currently granted against; set in the control console (P2-T07).
+
+    Legal purposes follow the LEGAL ContentPage versions once P2-T15 lands.
+    """
+
+    purpose = models.CharField(max_length=20, choices=ConsentPurpose.choices, unique=True)
+    version = models.CharField(max_length=20)
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    def __str__(self):
+        return f"{self.purpose}@{self.version}"
+
+
+class ConsentRecord(BaseModel, ImmutableModel):
+    """docs/04 §2: append-only; the latest row per (subject, purpose) is the current state."""
+
+    subject_type = models.CharField(max_length=5, choices=SubjectType.choices)
+    subject_id = models.BigIntegerField()
+    purpose = models.CharField(max_length=20, choices=ConsentPurpose.choices)
+    policy_version = models.CharField(max_length=20)
+    granted = models.BooleanField()  # False = revocation
+    source = models.CharField(max_length=5, choices=ConsentSource.choices)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["subject_type", "subject_id", "purpose", "created_at"], name="accounts_consent_current"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.subject_type}:{self.subject_id}:{self.purpose}={self.granted}"

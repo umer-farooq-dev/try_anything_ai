@@ -35,6 +35,12 @@ NAV = (
                 "control:login_providers",
                 "accounts.change_loginproviderconfig",
             ),
+            Item(
+                "control.nav.consent_policies",
+                "iconoir-page-edit",
+                "control:consent_policies",
+                "accounts.change_consentpolicy",
+            ),
         ),
     ),
 )

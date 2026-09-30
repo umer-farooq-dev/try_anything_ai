@@ -149,6 +149,12 @@ Index: `(ip_prefix, created_at)`.
 | source | enum WEB, ADMIN, API | |
 Current state = latest record per (subject, purpose). Selector: `consents.current(subject, purpose)`.
 
+### ConsentPolicy (P2-T07)
+`purpose enum (as above) unique, version CharField(20), updated_by FK User null`. The version each purpose is
+granted against, set in the control console (System settings → Consent policies, audited). A grant must name
+the version in force; a newer version makes older grants `up_to_date=false`. LEGAL purposes follow the LEGAL
+ContentPage `policy_version` once `content` exists (P2-T15).
+
 ### DataRequest (prefix `req`)
 | Field | Type | Notes |
 |---|---|---|

@@ -10,12 +10,14 @@ from django.utils import timezone
 
 from apps.core import crypto
 from apps.core.enums import SubjectType
+from apps.core.exceptions import DomainError
 from apps.core.models import new_public_id
 from apps.core.services import ip_prefix, record_audit
 from apps.core.subjects import Subject, transfer_subject
 
 from .devices import device_class, device_label
-from .models import GuestSession, LoginProviderConfig, UserSessionMeta
+from .enums import ConsentPurpose
+from .models import ConsentPolicy, ConsentRecord, GuestSession, LoginProviderConfig, UserSessionMeta
 
 GUEST_COOKIE = "ta_guest"
 GUEST_TTL = timedelta(days=30)  # ADR-005 / docs/04: sliding on use...
@@ -193,3 +195,42 @@ def save_login_provider(provider: str, *, enabled: bool, client_id: str, secret:
         request=request,
     )
     return config
+
+
+def record_consent(*, subject: Subject, purpose: str, granted: bool, policy_version: str, source: str) -> ConsentRecord:
+    """Appends a ConsentRecord (never updates one). A grant must name the policy version currently in force."""
+    if purpose not in ConsentPurpose.values:
+        raise DomainError("VALIDATION_ERROR", fields={"purpose": ["invalid_choice"]})
+    current = ConsentPolicy.objects.filter(purpose=purpose).values_list("version", flat=True).first()
+    if granted and (current is None or policy_version != current):
+        raise DomainError("VALIDATION_ERROR", fields={"policy_version": ["not_current"]})
+    return ConsentRecord.objects.create(
+        subject_type=subject.type,
+        subject_id=subject.id,
+        purpose=purpose,
+        policy_version=policy_version or current or "",
+        granted=granted,
+        source=source,
+    )
+
+
+def set_consent_policy(*, purpose: str, version: str, actor, request=None) -> ConsentPolicy:
+    """Console: publish a new policy version; existing grants against older versions no longer count as current."""
+    version = version.strip()
+    if purpose not in ConsentPurpose.values or not version or len(version) > 20:
+        raise ValidationError({"version": "invalid"})
+    policy, _ = ConsentPolicy.objects.get_or_create(purpose=purpose, defaults={"version": version})
+    before = {"version": policy.version}
+    policy.version = version
+    policy.updated_by = actor
+    policy.save()
+    record_audit(
+        action="consent_policy.updated",
+        target_type="accounts.consentpolicy",
+        target_public_id=purpose,
+        actor=actor,
+        before=before,
+        after={"version": version},
+        request=request,
+    )
+    return policy
