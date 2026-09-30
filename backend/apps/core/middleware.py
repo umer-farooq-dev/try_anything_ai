@@ -39,7 +39,11 @@ class RequestIDMiddleware:
         if is_api and response.status_code >= 400 and is_django_error_page:
             code = _STATUS_CODES.get(response.status_code, "INTERNAL_ERROR" if response.status_code >= 500 else None)
             if code:
-                response = json_error_response(request, code)
+                original, response = response, json_error_response(request, code)
+                for header, value in original.items():
+                    if header.lower() not in ("content-type", "content-length"):
+                        response.headers.setdefault(header, value)
+                response.cookies = original.cookies
         response["X-Request-ID"] = request.request_id
         if is_api:
             response["X-API-Version"] = "1"

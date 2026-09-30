@@ -5,6 +5,23 @@ info:
   description: Contract for the website and the future Flutter app. Every non-2xx
     response uses ErrorEnvelope.
 paths:
+  /api/v1/bootstrap:
+    get:
+      operationId: bootstrap_retrieve
+      description: Enabled languages, currencies and countries plus the resolved viewer
+        locale (docs/05 §2.1).
+      tags:
+      - bootstrap
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BootstrapOut'
+          description: ''
   /api/v1/health/live:
     get:
       operationId: health_live_retrieve
@@ -55,6 +72,71 @@ paths:
           description: ''
 components:
   schemas:
+    BootstrapOut:
+      type: object
+      properties:
+        languages:
+          type: array
+          items:
+            $ref: '#/components/schemas/LanguageOut'
+        currencies:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrencyOut'
+        countries:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountryOut'
+        default_language:
+          type: string
+        default_currency:
+          type: string
+        viewer:
+          $ref: '#/components/schemas/ViewerOut'
+      required:
+      - countries
+      - currencies
+      - default_currency
+      - default_language
+      - languages
+      - viewer
+    CountryOut:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        default_language:
+          type: string
+          nullable: true
+        default_currency:
+          type: string
+          nullable: true
+      required:
+      - code
+      - default_currency
+      - default_language
+      - name
+    CurrencyOut:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        symbol:
+          type: string
+        minor_units:
+          type: integer
+        symbol_position:
+          type: string
+      required:
+      - code
+      - minor_units
+      - name
+      - symbol
+      - symbol_position
     ErrorEnvelope:
       type: object
       required:
@@ -86,6 +168,22 @@ components:
               type: string
             details:
               type: object
+    LanguageOut:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        native_name:
+          type: string
+        direction:
+          type: string
+      required:
+      - code
+      - direction
+      - name
+      - native_name
     Liveness:
       type: object
       properties:
@@ -120,3 +218,22 @@ components:
       required:
       - checks
       - status
+    ViewerOut:
+      type: object
+      properties:
+        language:
+          type: string
+        currency:
+          type: string
+        country:
+          type: string
+          nullable: true
+      required:
+      - country
+      - currency
+      - language
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

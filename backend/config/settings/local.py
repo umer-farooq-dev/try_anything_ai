@@ -6,9 +6,9 @@ import environ
 # .env wins over the fallbacks below.
 environ.Env.read_env(Path(__file__).resolve().parents[3] / ".env")
 
-# Local development only: insecure key and SQLite unless DATABASE_URL points at the compose PostgreSQL.
+# Local development only: insecure key; PostgreSQL is required (ArrayField, citext, FTS — ADR-006).
 os.environ.setdefault("SECRET_KEY", "local-development-only-not-a-secret")
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{(Path(__file__).resolve().parents[2] / 'db.sqlite3').as_posix()}")
+os.environ.setdefault("DATABASE_URL", "postgres://tryanything:tryanything@localhost:5432/tryanything")
 # Local MinIO from infra/docker/compose.yml.
 os.environ.setdefault("STORAGE_ENDPOINT_URL", "http://localhost:9000")
 os.environ.setdefault("STORAGE_ACCESS_KEY", "minio-local")

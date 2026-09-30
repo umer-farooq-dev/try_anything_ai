@@ -1,8 +1,12 @@
 import os
+from pathlib import Path
 
-# Tests use DATABASE_URL when set (CI: PostgreSQL service); otherwise in-memory SQLite.
+import environ
+
+# Tests run on PostgreSQL (ADR-006): DATABASE_URL from the environment/.env, else the local default.
+environ.Env.read_env(Path(__file__).resolve().parents[3] / ".env")
 os.environ.setdefault("SECRET_KEY", "test-only-secret")
-os.environ.setdefault("DATABASE_URL", "sqlite://:memory:")
+os.environ.setdefault("DATABASE_URL", "postgres://tryanything:tryanything@localhost:5432/tryanything")
 os.environ.setdefault("STORAGE_ACCESS_KEY", "test")
 os.environ.setdefault("STORAGE_SECRET_KEY", "test")
 os.environ.setdefault("STORAGE_BUCKET_PREFIX", "test")

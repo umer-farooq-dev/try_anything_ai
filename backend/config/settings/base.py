@@ -23,6 +23,7 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+AUTH_USER_MODEL = "accounts.User"
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -36,6 +37,8 @@ INSTALLED_APPS = [
     "django_prometheus",
     "waffle",
     "apps.core",
+    "apps.accounts",
+    "apps.localization",
 ]
 
 MIDDLEWARE = [
@@ -47,6 +50,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.localization.middleware.LocalizationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "waffle.middleware.WaffleMiddleware",
@@ -186,6 +190,14 @@ LOGGING = configure_logging(env("LOG_LEVEL", default="INFO"))
 if SENTRY_DSN := env("SENTRY_DSN", default=""):
     sentry_sdk.init(dsn=SENTRY_DSN, send_default_pii=False, traces_sample_rate=0.0)
 MIN_WEB_VERSION = env("MIN_WEB_VERSION", default="1.0.0")
+ERROR_MESSAGE_RESOLVER = "apps.localization.selectors.error_message"
+
+# Localization (ADR-025): Django's full language list feeds the i18n engine; the DB decides what is live.
+from django.conf.global_settings import LANGUAGES as DJANGO_LANGUAGES  # noqa: E402
+
+LANGUAGES = DJANGO_LANGUAGES
+GEO_COUNTRY_HEADER = env("GEO_COUNTRY_HEADER", default="")
+GEO_COUNTRY_HEADER_META = "HTTP_" + GEO_COUNTRY_HEADER.upper().replace("-", "_") if GEO_COUNTRY_HEADER else ""
 
 # Feature flags (django-waffle, docs/13 §8): unknown names are off.
 WAFFLE_SWITCH_DEFAULT = False

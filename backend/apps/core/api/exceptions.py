@@ -1,13 +1,15 @@
 """The one error envelope for every non-2xx API response (docs/05 §1.3)."""
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.http import Http404, JsonResponse
+from django.utils.module_loading import import_string
 from rest_framework import exceptions as drf
 from rest_framework.response import Response
 
 from ..exceptions import ERROR_CODES, RETRYABLE_CODES, DomainError
 
-# ponytail: English defaults until P1-T13; they become the source text of translation keys `errors.<code>`.
+# English source text of translation keys `errors.<code lowercase>` (ADR-029); staff translate/override them.
 MESSAGES = {
     "VALIDATION_ERROR": "Some fields are invalid.",
     "INVALID_STATE_TRANSITION": "This action is not allowed in the current state.",
@@ -37,11 +39,27 @@ _DRF_CODES = [
 ]
 
 
+def default_message(code: str) -> str:
+    return MESSAGES.get(code, code.replace("_", " ").capitalize() + ".")
+
+
+def _message(request, code: str) -> str:
+    """Translated via settings.ERROR_MESSAGE_RESOLVER (localization); English if it is unset or fails."""
+    default = default_message(code)
+    resolver = getattr(settings, "ERROR_MESSAGE_RESOLVER", "")
+    if not resolver:
+        return default
+    try:
+        return import_string(resolver)(request, code, default)
+    except Exception:  # noqa: BLE001 - an error response must never fail because translation lookup failed
+        return default
+
+
 def error_body(request, code: str, *, fields: dict | None = None, details: dict | None = None) -> dict:
     return {
         "error": {
             "code": code,
-            "message": MESSAGES.get(code, code.replace("_", " ").capitalize() + "."),
+            "message": _message(request, code),
             "fields": fields or {},
             "retryable": code in RETRYABLE_CODES,
             "trace_id": getattr(request, "trace_id", "") or getattr(request, "request_id", ""),
@@ -60,9 +78,9 @@ def error_response(request, code: str, *, fields=None, details=None) -> Response
     return _mark(Response(error_body(request, code, fields=fields, details=details), status=ERROR_CODES[code]))
 
 
-def json_error_response(request, code: str) -> JsonResponse:
-    """For responses produced outside DRF (Django 404/500 on /api/ paths)."""
-    return _mark(JsonResponse(error_body(request, code), status=ERROR_CODES[code]))
+def json_error_response(request, code: str, *, fields=None) -> JsonResponse:
+    """For responses produced outside DRF views (middleware, Django 404/500 on /api/ paths)."""
+    return _mark(JsonResponse(error_body(request, code, fields=fields), status=ERROR_CODES[code]))
 
 
 def handler(exc, context):
