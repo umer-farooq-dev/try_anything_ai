@@ -1,0 +1,38 @@
+"""Console sidebar. Modules appear here in the phase that builds them (docs/08 §7)."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Item:
+    label: str  # translation key
+    icon: str
+    url_name: str
+    perm: str | None = None
+
+
+@dataclass(frozen=True)
+class Group:
+    label: str
+    items: tuple[Item, ...]
+
+
+NAV = (
+    Group("control.nav.workspace", (Item("control.nav.dashboard", "iconoir-home-simple", "control:dashboard"),)),
+    Group(
+        "control.nav.system",
+        (
+            Item("control.nav.status", "iconoir-shield-check", "control:status"),
+            Item("control.nav.activity", "iconoir-list", "control:activity", "core.view_auditevent"),
+        ),
+    ),
+)
+
+
+def visible_nav(user) -> list[Group]:
+    groups = []
+    for group in NAV:
+        items = tuple(item for item in group.items if item.perm is None or user.has_perm(item.perm))
+        if items:
+            groups.append(Group(group.label, items))
+    return groups

@@ -1,0 +1,22 @@
+{% load localization %}
+<header class="site-header mo-left header style-1 header-transparent">
+    <div class="sticky-header main-bar-wraper navbar-expand-lg"><div class="main-bar clearfix"><div class="container-fluid clearfix d-lg-flex d-block">
+        <div class="logo-header logo-dark me-md-5"><a class="brand-wordmark" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>{% t 'site.name' %}</span></a></div>
+        <button class="navbar-toggler collapsed navicon justify-content-end" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="{% t 'site.nav.toggle' %}"><span></span><span></span><span></span></button>
+        <nav class="header-nav w3menu navbar-collapse collapse justify-content-start" id="mainNavigation" aria-label="{% t 'site.nav.main' %}">
+            <ul class="nav navbar-nav"><li class="active"><a href="{% url 'website:home' %}"><span>{% t 'site.nav.home' %}</span></a></li></ul>
+        </nav>
+        <ul class="extra-nav d-flex align-items-center gap-3">
+            <li>{% locale_options as options %}
+                <form class="locale-switcher" method="post" action="{% url 'set-locale' %}">{% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <select name="lang" aria-label="{% t 'locale.language' %}">{% for lang in options.languages %}<option value="{{ lang.code }}"{% if lang.code == request.locale.language.code %} selected{% endif %}>{{ lang.native_name }}</option>{% endfor %}</select>
+                    <select name="currency" aria-label="{% t 'locale.currency' %}">{% for cur in options.currencies %}<option value="{{ cur.code }}"{% if cur.code == request.locale.currency.code %} selected{% endif %}>{{ cur.code }} {{ cur.symbol }}</option>{% endfor %}</select>
+                    <select name="country" aria-label="{% t 'locale.country' %}"><option value="">{% t 'locale.country' %}</option>{% for c in options.countries %}<option value="{{ c.code }}"{% if c.code == request.locale.country.code %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+                    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">{% t 'site.locale.apply' %}</button></noscript>
+                </form>
+            </li>
+            {% if request.user.is_staff %}<li><a class="btn btn-secondary btnhover20" href="{% url 'control:dashboard' %}">{% t 'site.nav.dashboard' %}</a></li>{% endif %}
+        </ul>
+    </div></div></div>
+</header>

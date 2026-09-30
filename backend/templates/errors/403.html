@@ -1,0 +1,10 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{% t 'site.error.403_title' %} | {% t 'site.name' %}{% endblock %}
+{% block content %}
+<section class="error-page"><div class="container text-center">
+    <h1 class="title">{% t 'site.error.403_title' %}</h1>
+    <p class="fs-5">{% t 'site.error.403_text' %}</p>
+    <a class="btn btn-secondary mt-3" href="{% url 'website:home' %}">{% t 'site.error.back_home' %}</a>
+</div></section>
+{% endblock %}

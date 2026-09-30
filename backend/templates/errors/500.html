@@ -1,0 +1,9 @@
+{% load static localization %}<!doctype html>
+{# Standalone on purpose: must render even when the database is down (the t tag falls back to source text). #}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% t 'site.error.500_title' %}</title>
+<link rel="stylesheet" href="{% static 'storefront/css/style.css' %}"><link rel="stylesheet" href="{% static 'storefront/css/tryanything.css' %}">
+</head><body><section class="error-page"><div class="container text-center">
+    <h1 class="title">{% t 'site.error.500_title' %}</h1><p class="fs-5">{% t 'site.error.500_text' %}</p>
+    <a class="btn btn-secondary mt-3" href="/">{% t 'site.error.back_home' %}</a>
+</div></section></body></html>

@@ -15,6 +15,7 @@ env = environ.Env()
 environ.Env.read_env(REPO_DIR / ".env")
 
 SECRET_KEY = env("SECRET_KEY")
+ENVIRONMENT = env("ENVIRONMENT", default="local")  # shown as the control console banner
 DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
@@ -24,6 +25,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "control:login"
+LOGIN_REDIRECT_URL = "control:dashboard"
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -39,6 +42,8 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.localization",
+    "apps.website",
+    "apps.control",
 ]
 
 MIDDLEWARE = [

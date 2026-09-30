@@ -1,0 +1,13 @@
+/* TryAnything additions on top of the Pixio theme (logical properties: RTL-ready). */
+.brand-wordmark{color:#111;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;white-space:nowrap}
+.brand-mark{width:34px;height:34px;border:9px solid #111;border-inline-end-color:#f6c6b8;border-radius:50%;display:inline-block}
+.site-footer .brand-wordmark{color:#fff}.site-footer .brand-mark{border-color:#fff;border-inline-end-color:#f6c6b8}
+.phase-badge{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.main-slider.style-1 .banner-content{min-height:690px}
+.main-slider.style-1 .swiper-content{display:flex;align-items:center;height:100%}
+.main-slider.style-1 .banner-media .img-preview img{width:100%;height:auto}
+.locale-switcher{display:flex;gap:6px;align-items:center}
+.locale-switcher select{border:1px solid rgba(0,0,0,.15);border-radius:6px;padding:4px 6px;font-size:13px;background:#fff;max-width:9rem}
+.site-footer .footer-note{max-width:520px;color:rgba(255,255,255,.72)}
+.error-page{min-height:60vh;display:flex;align-items:center;padding-block:120px 60px}
+@media(max-width:991px){.main-slider.style-1 .banner-content{min-height:auto;padding-top:150px}.main-slider.style-1 .swiper-content{padding:40px 0 20px}}

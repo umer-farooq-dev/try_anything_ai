@@ -1,0 +1,21 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.activity.title' %}{% endblock %}
+{% block page_title %}{% t 'control.activity.title' %}{% endblock %}
+{% block page_content %}
+<div class="card"><div class="card-body"><div class="table-responsive">
+    <table class="table mb-0">
+        <thead class="table-light"><tr><th scope="col">{% t 'control.activity.time' %}</th><th scope="col">{% t 'control.activity.actor' %}</th><th scope="col">{% t 'control.activity.action' %}</th><th scope="col">{% t 'control.activity.target' %}</th></tr></thead>
+        <tbody>{% for event in events %}
+            <tr><td class="text-nowrap">{{ event.created_at|date:"Y-m-d H:i:s" }}</td><td>{{ event.actor_type }}{% if event.actor_id %} #{{ event.actor_id }}{% endif %}</td><td>{{ event.action }}<small class="d-block text-muted text-break">{{ event.trace_id }}</small></td><td class="text-break">{{ event.target_type }} {{ event.target_public_id }}</td></tr>
+        {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-4">{% t 'control.activity.empty' %}</td></tr>
+        {% endfor %}</tbody>
+    </table>
+    </div>
+    <nav class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted">{% t 'control.activity.page' number=events.number total=events.paginator.num_pages %}</span>
+        <div class="btn-group">{% if events.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ events.previous_page_number }}">{% t 'control.activity.previous' %}</a>{% endif %}{% if events.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ events.next_page_number }}">{% t 'control.activity.next' %}</a>{% endif %}</div>
+    </nav>
+</div></div>
+{% endblock %}

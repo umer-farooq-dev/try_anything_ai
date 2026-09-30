@@ -1,0 +1,12 @@
+from django.urls import path
+
+from . import views
+
+app_name = "control"
+urlpatterns = [
+    path("", views.dashboard, name="dashboard"),
+    path("login/", views.ControlLoginView.as_view(), name="login"),
+    path("logout/", views.ControlLogoutView.as_view(), name="logout"),
+    path("status/", views.status, name="status"),
+    path("activity/", views.activity, name="activity"),
+]

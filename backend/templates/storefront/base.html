@@ -1,0 +1,24 @@
+{% load static localization %}<!doctype html>
+<html lang="{{ request.locale.language.code|default:'en' }}" dir="{{ request.locale.language.direction|default:'LTR'|lower }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{% block description %}{% t 'site.tagline' %}{% endblock %}">
+    <title>{% block title %}{% t 'site.name' %}{% endblock %}</title>
+    {% alternate_links %}
+    <link rel="icon" type="image/png" href="{% static 'storefront/images/favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'storefront/css/tryanything.css' %}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+<div class="page-wraper">
+    {% include 'storefront/partials/header.html' %}
+    <main class="page-content bg-light">{% block content %}{% endblock %}</main>
+    {% include 'storefront/partials/footer.html' %}
+</div>
+<script src="{% static 'storefront/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'storefront/js/locale.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

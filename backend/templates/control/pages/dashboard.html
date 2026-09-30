@@ -1,0 +1,22 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.dashboard' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.dashboard' %}{% endblock %}
+{% block page_content %}
+<div class="row">
+    {% t 'control.dashboard.languages' as label %}{% include 'control/partials/stat.html' with label=label value=summary.languages icon='iconoir-language' %}
+    {% t 'control.dashboard.currencies' as label %}{% include 'control/partials/stat.html' with label=label value=summary.currencies icon='iconoir-dollar-circle' %}
+    {% t 'control.dashboard.countries' as label %}{% include 'control/partials/stat.html' with label=label value=summary.countries icon='iconoir-globe' %}
+    {% t 'control.dashboard.text_keys' as label %}{% include 'control/partials/stat.html' with label=label value=summary.translation_keys icon='iconoir-list' %}
+</div>
+<div class="row"><div class="col-lg-8"><div class="card">
+    <div class="card-header"><h4 class="card-title">{% t 'control.dashboard.defaults_title' %}</h4></div>
+    <div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0">
+        <thead class="table-light"><tr><th scope="col">{% t 'control.dashboard.setting' %}</th><th scope="col">{% t 'control.dashboard.value' %}</th></tr></thead>
+        <tbody>
+            <tr><td>{% t 'control.dashboard.default_language' %}</td><td>{{ summary.default_language.native_name }} ({{ summary.default_language.code }})</td></tr>
+            <tr><td>{% t 'control.dashboard.default_currency' %}</td><td>{{ summary.default_currency.code }} ({{ summary.default_currency.symbol }})</td></tr>
+        </tbody>
+    </table></div></div>
+</div></div></div>
+{% endblock %}

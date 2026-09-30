@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Q
-from django.utils import timezone, translation
+from django.utils import timezone
 from django.utils.translation.trans_real import parse_accept_lang_header
 
 from .enums import TranslationStatus
@@ -126,7 +126,9 @@ def _from_accept_language(header: str, enabled: dict) -> str | None:
 
 
 def resolve(request) -> ActiveLocale:
-    """Resolve language, display currency and viewer country (ADR-025 §resolution, ADR-027, docs/05 §1.2).
+    """Resolve the viewer's preferred language, display currency and country (ADR-025, ADR-027, docs/05 §1.2).
+
+    The URL language prefix of website pages is applied by LocalizationMiddleware on top of this preference.
 
     Explicit `?lang/?currency/?country` query params are validated (InvalidLocaleParam); cookies, headers
     and profile values that are not enabled are ignored.
@@ -162,11 +164,9 @@ def resolve(request) -> ActiveLocale:
     )
     country = ctrys.get(country_code) if country_code else None
 
-    path_lang = translation.get_language_from_path(request.path_info)
     lang_code = first(
         [
             params.get("lang", "").lower(),
-            path_lang,
             getattr(user, "locale", ""),
             request.COOKIES.get("ta_lang", "").lower(),
             _from_accept_language(request.headers.get("Accept-Language", ""), langs),
@@ -188,3 +188,16 @@ def resolve(request) -> ActiveLocale:
         enabled_currencies,
     )
     return ActiveLocale(langs[lang_code], currs[currency_code], country)
+
+
+def summary() -> dict:
+    """Live counts for the control dashboard."""
+    default_language, default_currency = defaults()
+    return {
+        "languages": Language.objects.filter(enabled=True).count(),
+        "currencies": Currency.objects.filter(enabled=True).count(),
+        "countries": Country.objects.filter(enabled=True).count(),
+        "translation_keys": TranslationKey.objects.count(),
+        "default_language": languages()[default_language],
+        "default_currency": currencies()[default_currency],
+    }

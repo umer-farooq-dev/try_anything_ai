@@ -1,0 +1,12 @@
+{% extends 'storefront/base.html' %}
+{% load static localization %}
+{% block content %}
+<section class="main-slider style-1" aria-labelledby="hero-title"><div class="container-fluid"><div class="banner-content"><div class="row align-items-center">
+    <div class="col-lg-6 col-md-12"><div class="swiper-content"><div class="content-info">
+        <span class="phase-badge">{% t 'site.hero.badge' %}</span>
+        <h1 id="hero-title" class="title">{% t 'site.hero.title' %}</h1>
+        <p class="fs-5 mt-3">{% t 'site.hero.subtitle' %}</p>
+    </div></div></div>
+    <div class="col-lg-6 col-md-12"><div class="banner-media"><div class="img-preview"><img src="{% static 'storefront/images/banner/banner-media.png' %}" alt="{% t 'site.hero.image_alt' %}"></div></div></div>
+</div></div></div></section>
+{% endblock %}

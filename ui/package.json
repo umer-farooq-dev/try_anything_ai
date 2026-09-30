@@ -2,7 +2,14 @@
   "name": "tryanything-theme-build",
   "private": true,
   "scripts": {
-    "build": "sass --quiet-deps --no-source-map --style=compressed rizz/static/scss/bootstrap.scss:../static/control/css/bootstrap.min.css rizz/static/scss/app.scss:../static/control/css/app.min.css rizz/static/scss/icons.scss:../static/control/css/icons.min.css && node build-vendors.mjs"
+    "build": "sass --quiet-deps --no-source-map --style=compressed rizz/static/scss/bootstrap.scss:../backend/static/control/css/bootstrap.min.css rizz/static/scss/app.scss:../backend/static/control/css/app.min.css rizz/static/scss/icons.scss:../backend/static/control/css/icons.min.css && node build-vendors.mjs",
+    "test": "vitest run"
   },
-  "devDependencies": {"sass": "1.77.8", "bootstrap": "5.3.3", "apexcharts": "3.49.1", "simplebar": "6.2.7", "jsvectormap": "1.6.0"}
+  "devDependencies": {
+    "sass": "1.77.8",
+    "bootstrap": "5.3.3",
+    "simplebar": "6.2.7",
+    "vitest": "3.2.4",
+    "jsdom": "26.1.0"
+  }
 }

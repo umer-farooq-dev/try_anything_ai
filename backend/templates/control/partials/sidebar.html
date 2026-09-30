@@ -1,0 +1,17 @@
+{% load static localization control %}
+<div class="startbar d-print-none">
+    <div class="brand"><a href="{% url 'control:dashboard' %}" class="logo"><img src="{% static 'control/images/tryanything-mark.svg' %}" class="logo-sm" alt=""><span class="logo-lg fw-bold fs-18 text-body">{% t 'control.brand' %}</span></a></div>
+    <div class="startbar-menu"><div class="startbar-collapse" id="startbarCollapse" data-simplebar><div class="d-flex align-items-start flex-column w-100">
+        <ul class="navbar-nav mb-auto w-100">
+            {% control_nav as groups %}
+            {% for group in groups %}
+                <li class="menu-label{% if forloop.first %} pt-0 mt-0{% endif %}"><span>{% t group.label %}</span></li>
+                {% for item in group.items %}
+                    {% url item.url_name as item_url %}
+                    <li class="nav-item"><a class="nav-link{% if request.path == item_url %} active{% endif %}" href="{{ item_url }}"{% if request.path == item_url %} aria-current="page"{% endif %}><i class="{{ item.icon }} menu-icon"></i><span>{% t item.label %}</span></a></li>
+                {% endfor %}
+            {% endfor %}
+        </ul>
+    </div></div></div>
+</div>
+<div class="startbar-overlay d-print-none"></div>

@@ -1,0 +1,8 @@
+{% load localization %}
+<footer class="site-footer style-1">
+    <div class="footer-top"><div class="container"><div class="row align-items-center"><div class="col-lg-8"><div class="widget widget_about mb-lg-0">
+        <a class="brand-wordmark mb-3" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>{% t 'site.name' %}</span></a>
+        <p class="footer-note mb-0">{% t 'site.footer.note' %}</p>
+    </div></div></div></div></div>
+    <div class="footer-bottom"><div class="container"><div class="row fb-inner"><div class="col-md-7"><p class="copyright-text">&copy; {% now 'Y' %} {% t 'site.name' %}. {% t 'site.footer.rights' %}</p></div></div></div></div>
+</footer>

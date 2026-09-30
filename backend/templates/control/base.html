@@ -1,0 +1,22 @@
+{% load static localization %}<!doctype html>
+<html lang="{{ request.locale.language.code|default:'en' }}" dir="{{ request.locale.language.direction|default:'LTR'|lower }}" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}{% endblock %} | {% t 'control.brand' %} {% t 'control.title_suffix' %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'control/images/tryanything-mark.svg' %}">
+    <link rel="stylesheet" href="{% static 'control/vendor/simplebar/simplebar.min.css' %}">
+    <link rel="stylesheet" href="{% static 'control/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'control/css/icons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'control/css/app.min.css' %}">
+    <link rel="stylesheet" href="{% static 'control/css/tryanything-admin.css' %}">
+</head>
+<body>
+{% block body %}{% endblock %}
+<script src="{% static 'control/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'control/vendor/simplebar/simplebar.min.js' %}"></script>
+<script src="{% static 'control/js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
