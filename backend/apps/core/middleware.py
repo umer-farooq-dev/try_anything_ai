@@ -1,38 +1,62 @@
-import logging
 import re
 import secrets
+import time
+
+import structlog
 
 from .api.exceptions import json_error_response
+from .observability import current_trace_id
+from .subjects import get_subject
 
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
 _STATUS_CODES = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 403: "PERMISSION_DENIED"}
+logger = structlog.get_logger("http")
 
 
 class RequestIDMiddleware:
-    """Accept a safe X-Request-ID or generate one; echo it; API responses get X-API-Version (docs/05 §1.1).
+    """Request/trace IDs, one structured log line per request, and error envelopes on /api/ (docs/05 §1.1).
 
-    Django-level errors on /api/ paths (unrouted 404, CSRF 403, unhandled 500) are turned into the error envelope.
+    Accepts a safe X-Request-ID or generates one and echoes it. The trace ID is the OpenTelemetry trace when
+    tracing is on, otherwise the request ID. Django's HTML error pages on /api/ paths (unrouted 404, CSRF 403,
+    unhandled 500) are turned into the error envelope; JSON responses such as readiness 503 pass through.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
+        started = time.perf_counter()
         incoming = request.headers.get("X-Request-ID", "")
         request.request_id = incoming if REQUEST_ID_RE.fullmatch(incoming) else secrets.token_hex(16)
+        request.trace_id = current_trace_id() or request.request_id
+        structlog.contextvars.clear_contextvars()
+        structlog.contextvars.bind_contextvars(request_id=request.request_id, trace_id=request.trace_id)
+
         response = self.get_response(request)
+
         is_api = request.path.startswith("/api/")
-        if is_api and response.status_code >= 400 and not getattr(response, "is_error_envelope", False):
+        is_django_error_page = response.get("Content-Type", "").startswith("text/html")
+        if is_api and response.status_code >= 400 and is_django_error_page:
             code = _STATUS_CODES.get(response.status_code, "INTERNAL_ERROR" if response.status_code >= 500 else None)
             if code:
                 response = json_error_response(request, code)
         response["X-Request-ID"] = request.request_id
         if is_api:
             response["X-API-Version"] = "1"
+        subject = get_subject(request)
+        logger.info(
+            "http.request",
+            request_id=request.request_id,
+            route=getattr(request.resolver_match, "route", None),
+            method=request.method,
+            status=response.status_code,
+            duration_ms=round((time.perf_counter() - started) * 1000, 1),
+            subject_type=subject.type if subject else None,
+        )
         return response
 
     def process_exception(self, request, exception):
         if request.path.startswith("/api/"):
-            logging.getLogger("django.request").error("unhandled_api_exception", exc_info=exception)
+            logger.error("http.unhandled_exception", exc_info=exception)
             return json_error_response(request, "INTERNAL_ERROR")
         return None

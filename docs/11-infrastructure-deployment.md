@@ -50,7 +50,7 @@ rollback = redeploy previous tag (migrations are backward compatible — expand/
 ## 6. Observability
 - Logs: JSON to stdout → platform log sink. Fields: `ts, level, msg, trace_id, request_id, route, status,
   duration_ms, subject_type, task_name`.
-- Metrics (Prometheus): HTTP latency/error by route, Celery queue depth & task duration by queue, usage
+- Metrics (Prometheus, `/metrics` on the api container; blocked at the CDN/WAF, scraped only from the private network): HTTP latency/error by route, Celery queue depth & task duration by queue, usage
   reservations open, VTON jobs by status, GPU seconds & cost, ingestion counts & 403/429 ratio, asset review backlog.
 - Dashboards: API, Queues, Try-on quality (from events), VTON/GPU cost, Ingestion health, Billing/webhooks,
   Funnel.

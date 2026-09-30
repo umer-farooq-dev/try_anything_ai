@@ -44,7 +44,7 @@ def error_body(request, code: str, *, fields: dict | None = None, details: dict 
             "message": MESSAGES.get(code, code.replace("_", " ").capitalize() + "."),
             "fields": fields or {},
             "retryable": code in RETRYABLE_CODES,
-            "trace_id": getattr(request, "request_id", ""),
+            "trace_id": getattr(request, "trace_id", "") or getattr(request, "request_id", ""),
             "details": details or {},
         }
     }

@@ -3,7 +3,10 @@
 from pathlib import Path
 
 import environ
+import sentry_sdk
 from kombu import Queue
+
+from apps.core.logging import configure as configure_logging
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # backend/
 REPO_DIR = BASE_DIR.parent
@@ -30,10 +33,13 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "django_celery_beat",
+    "django_prometheus",
+    "waffle",
     "apps.core",
 ]
 
 MIDDLEWARE = [
+    "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "apps.core.middleware.RequestIDMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -43,6 +49,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "waffle.middleware.WaffleMiddleware",
+    "django_prometheus.middleware.PrometheusAfterMiddleware",
 ]
 
 TEMPLATES = [
@@ -147,3 +155,15 @@ CELERY_TASK_ROUTES = {
     "content.send_email": {"queue": "notifications"},
 }
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+
+# Observability (ADR-020, docs/11 §6)
+LOGGING = configure_logging(env("LOG_LEVEL", default="INFO"))
+if SENTRY_DSN := env("SENTRY_DSN", default=""):
+    sentry_sdk.init(dsn=SENTRY_DSN, send_default_pii=False, traces_sample_rate=0.0)
+MIN_WEB_VERSION = env("MIN_WEB_VERSION", default="1.0.0")
+
+# Feature flags (django-waffle, docs/13 §8): unknown names are off.
+WAFFLE_SWITCH_DEFAULT = False
+WAFFLE_FLAG_DEFAULT = False
+WAFFLE_CREATE_MISSING_SWITCHES = False
+WAFFLE_CREATE_MISSING_FLAGS = False

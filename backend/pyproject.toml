@@ -16,6 +16,15 @@ dependencies = [
     "django-celery-beat>=2.8,<3",
     "redis>=6,<8",
     "boto3>=1.35,<2",
+    "structlog>=25,<26",
+    "sentry-sdk>=2.20,<3",
+    "django-prometheus>=2.3,<3",
+    "django-waffle>=4.2,<6",
+    "opentelemetry-api>=1.30,<2",
+    "opentelemetry-sdk>=1.30,<2",
+    "opentelemetry-exporter-otlp-proto-http>=1.30,<2",
+    "opentelemetry-instrumentation-django>=0.51b0,<1",
+    "opentelemetry-instrumentation-celery>=0.51b0,<1",
 ]
 
 [dependency-groups]
