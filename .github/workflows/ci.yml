@@ -122,6 +122,10 @@ jobs:
           exit-code: "1"
       - name: Stack logs
         if: failure()
-        run: docker compose -f infra/docker/compose.yml logs --no-color
+        run: |
+          for c in $(docker compose -f infra/docker/compose.yml ps -aq); do
+            docker inspect --format '{{.Name}} {{.State.Status}} {{json .State.Health}}' "$c"
+          done
+          docker compose -f infra/docker/compose.yml logs --no-color
       - if: always()
         run: docker compose -f infra/docker/compose.yml down -v
