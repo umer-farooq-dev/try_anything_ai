@@ -54,7 +54,7 @@ services:
       retries: 20
 
   minio:
-    image: minio/minio:latest
+    image: quay.io/minio/minio:latest
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: minio-local
@@ -67,7 +67,7 @@ services:
       retries: 20
 
   minio-init:
-    image: minio/mc:latest
+    image: quay.io/minio/mc:latest
     entrypoint: ["/bin/sh", "/init.sh"]
     environment:
       STORAGE_ENDPOINT_URL: http://minio:9000
