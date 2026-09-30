@@ -11,4 +11,5 @@ urlpatterns = [
     path("activity/", views.activity, name="activity"),
     path("settings/login-providers/", views.login_providers, name="login_providers"),
     path("settings/consent-policies/", views.consent_policies, name="consent_policies"),
+    path("settings/bot-protection/", views.bot_protection, name="bot_protection"),
 ]

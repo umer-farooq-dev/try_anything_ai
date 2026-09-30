@@ -100,7 +100,7 @@ Legend — Auth: P public, S subject (user or guest), U user, V verified user, A
 ### 2.2 Guest
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| POST | `/guest/session` | P | Creates or refreshes guest; sets `ta_guest`. 200 `{id, expires_at}` |
+| POST | `/guest/session` | P | Creates or refreshes guest; sets `ta_guest`. 200 `{id, expires_at}`. Body `{captcha_token?}`: a risky new guest (switch `guest_captcha`) gets 400 VALIDATION_ERROR `fields.captcha_token` + `details.captcha {provider: "turnstile", site_key}`, then retries with the Turnstile token |
 | GET | `/guest/entitlements` | S(guest) | same shape as `/me/entitlements` |
 
 ### 2.3 Auth (django-allauth)

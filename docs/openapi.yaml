@@ -29,6 +29,17 @@ paths:
         one (ADR-005).
       tags:
       - guest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestSessionIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GuestSessionIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GuestSessionIn'
       security:
       - cookieAuth: []
       - {}
@@ -39,6 +50,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/GuestSessionOut'
           description: ''
+        '400':
+          description: VALIDATION_ERROR; details.captcha = {provider, site_key} when
+            required
         '429':
           description: RATE_LIMITED
   /api/v1/health/live:
@@ -275,6 +289,13 @@ components:
               type: string
             details:
               type: object
+    GuestSessionIn:
+      type: object
+      properties:
+        captcha_token:
+          type: string
+          default: ''
+          maxLength: 2048
     GuestSessionOut:
       type: object
       properties:

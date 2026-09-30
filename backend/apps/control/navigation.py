@@ -41,6 +41,12 @@ NAV = (
                 "control:consent_policies",
                 "accounts.change_consentpolicy",
             ),
+            Item(
+                "control.nav.bot_protection",
+                "iconoir-shield",
+                "control:bot_protection",
+                "accounts.change_captchaconfig",
+            ),
         ),
     ),
 )

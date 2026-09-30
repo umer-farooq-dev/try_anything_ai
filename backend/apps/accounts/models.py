@@ -149,3 +149,22 @@ class ConsentRecord(BaseModel, ImmutableModel):
 
     def __str__(self):
         return f"{self.subject_type}:{self.subject_id}:{self.purpose}={self.granted}"
+
+
+class CaptchaConfig(BaseModel):
+    """Singleton (pk=1): Cloudflare Turnstile keys and the guest risk threshold (OQ-5, ADR-031).
+
+    On/off is the `guest_captcha` waffle switch, flipped from the same console screen.
+    """
+
+    site_key = models.CharField(max_length=255, blank=True)
+    secret_encrypted = models.TextField(blank=True)  # core.crypto token; never displayed
+    risk_threshold = models.PositiveSmallIntegerField(default=70)  # 0-100; guests at or above it must pass
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    def __str__(self):
+        return f"captcha(threshold={self.risk_threshold})"
+
+    @property
+    def has_secret(self) -> bool:
+        return bool(self.secret_encrypted)

@@ -1,10 +1,17 @@
 from datetime import timedelta
 
+import waffle
 from django.conf import settings
 from django.utils import timezone
 
 from .enums import ConsentPurpose, LoginProvider
-from .models import ConsentPolicy, ConsentRecord, LoginProviderConfig, UserSessionMeta
+from .models import CaptchaConfig, ConsentPolicy, ConsentRecord, LoginProviderConfig, UserSessionMeta
+
+
+def captcha_settings() -> dict:
+    """Console view of the Turnstile setup; the secret itself is never returned."""
+    config = CaptchaConfig.objects.filter(pk=1).first() or CaptchaConfig()
+    return {"config": config, "enabled": waffle.switch_is_active("guest_captcha")}
 
 
 def current_consent(subject, purpose: str) -> ConsentRecord | None:

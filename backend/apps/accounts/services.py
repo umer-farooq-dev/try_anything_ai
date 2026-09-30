@@ -2,11 +2,13 @@ import hashlib
 from dataclasses import dataclass
 from datetime import timedelta
 
+import waffle
 from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from waffle.models import Switch
 
 from apps.core import crypto
 from apps.core.enums import SubjectType
@@ -15,9 +17,10 @@ from apps.core.models import new_public_id
 from apps.core.services import ip_prefix, record_audit
 from apps.core.subjects import Subject, transfer_subject
 
+from . import captcha
 from .devices import device_class, device_label
-from .enums import ConsentPurpose
-from .models import ConsentPolicy, ConsentRecord, GuestSession, LoginProviderConfig, UserSessionMeta
+from .enums import ConsentPurpose, DeviceClass
+from .models import CaptchaConfig, ConsentPolicy, ConsentRecord, GuestSession, LoginProviderConfig, UserSessionMeta
 
 GUEST_COOKIE = "ta_guest"
 GUEST_TTL = timedelta(days=30)  # ADR-005 / docs/04: sliding on use...
@@ -47,13 +50,59 @@ def guest_cookie_value(guest: GuestSession) -> str:
     return signing.Signer(salt=_GUEST_SALT).sign(guest.public_id)
 
 
-def create_guest_session(*, request) -> GuestSession:
+_AUTOMATION_UA = ("bot", "crawl", "spider", "curl", "wget", "python", "headless", "httpclient", "java/")
+
+
+def guest_risk_score(request) -> int:
+    """0-100 from IP prefix + UA family only (ADR-005: no invasive fingerprinting).
+
+    ponytail: fixed heuristic weights; the admin-set threshold decides when it matters. Tune from real abuse data.
+    """
     user_agent = request.META.get("HTTP_USER_AGENT", "")
+    score = 0
+    if not user_agent:
+        score += 40
+    elif any(token in user_agent.lower() for token in _AUTOMATION_UA):
+        score += 60
+    elif device_class(user_agent) == DeviceClass.UNKNOWN:
+        score += 20
+    prefix = ip_prefix(request.META.get("REMOTE_ADDR"))
+    if prefix:
+        recent = GuestSession.objects.filter(ip_prefix=prefix, created_at__gte=timezone.now() - timedelta(hours=1))
+        score += min(recent.count() * 10, 50)  # many new guests from one network in the last hour
+    return min(score, 100)
+
+
+def _require_captcha(request, risk: int, token: str) -> None:
+    """Behind the `guest_captcha` switch: guests at/above the console threshold must pass Turnstile (OQ-5)."""
+    if not waffle.switch_is_active("guest_captcha"):
+        return
+    config = CaptchaConfig.objects.filter(pk=1).first()
+    if config is None or not (config.site_key and config.has_secret) or risk < config.risk_threshold:
+        return
+    details = {"captcha": {"provider": "turnstile", "site_key": config.site_key}}
+    if not token:
+        raise DomainError("VALIDATION_ERROR", fields={"captcha_token": ["required"]}, details=details)
+    try:
+        passed = captcha.verify(
+            secret=crypto.decrypt(config.secret_encrypted), token=token, remote_ip=request.META.get("REMOTE_ADDR")
+        )
+    except captcha.CaptchaUnavailable as exc:
+        raise DomainError("SERVICE_UNAVAILABLE") from exc  # fail closed, only for risky guests
+    if not passed:
+        raise DomainError("VALIDATION_ERROR", fields={"captcha_token": ["invalid"]}, details=details)
+
+
+def create_guest_session(*, request, captcha_token: str = "") -> GuestSession:
+    user_agent = request.META.get("HTTP_USER_AGENT", "")
+    risk = guest_risk_score(request)
+    _require_captcha(request, risk, captcha_token)
     guest = GuestSession(
         public_id=new_public_id(GuestSession.PUBLIC_ID_PREFIX),
         device_class=device_class(user_agent),
         ip_prefix=ip_prefix(request.META.get("REMOTE_ADDR")) or "",
         ua_family=device_label(user_agent)[:60],
+        risk_score=risk,
         expires_at=timezone.now() + GUEST_TTL,
     )
     guest.token_hash = _token_hash(guest_cookie_value(guest))
@@ -234,3 +283,40 @@ def set_consent_policy(*, purpose: str, version: str, actor, request=None) -> Co
         request=request,
     )
     return policy
+
+
+@transaction.atomic
+def save_captcha_config(*, enabled: bool, site_key: str, secret: str, risk_threshold: int, actor, request=None):
+    """Console save (OQ-5, ADR-031): blank secret keeps the stored one; cannot switch on without both keys."""
+    config, _ = CaptchaConfig.objects.select_for_update().get_or_create(pk=1)
+    site_key, secret = site_key.strip(), secret.strip()
+    if not 0 <= risk_threshold <= 100:
+        raise ValidationError({"risk_threshold": "invalid"})
+    if enabled and not (site_key and (secret or config.has_secret)):
+        raise ValidationError({"enabled": "missing_credentials"})
+    switch, _ = Switch.objects.get_or_create(name="guest_captcha")
+    before = {"enabled": switch.active, "site_key": config.site_key, "risk_threshold": config.risk_threshold}
+    config.site_key = site_key
+    if secret:
+        config.secret_encrypted = crypto.encrypt(secret)
+    config.risk_threshold = risk_threshold
+    config.updated_by = actor
+    config.save()
+    switch.active = enabled
+    switch.save()
+    after = {
+        "enabled": enabled,
+        "site_key": site_key,
+        "risk_threshold": risk_threshold,
+        "credentials_changed": bool(secret),
+    }
+    record_audit(
+        action="captcha.updated",
+        target_type="accounts.captchaconfig",
+        target_public_id="turnstile",
+        actor=actor,
+        before=before,
+        after=after,
+        request=request,
+    )
+    return config

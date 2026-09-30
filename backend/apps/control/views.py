@@ -14,7 +14,7 @@ from apps.core.selectors import audit_events
 from apps.localization import selectors as l10n
 
 from .access import staff_required
-from .forms import ConsentPolicyForm, LoginProviderForm
+from .forms import CaptchaForm, ConsentPolicyForm, LoginProviderForm
 
 
 class ControlLoginView(LoginView):
@@ -83,6 +83,28 @@ def login_providers(request):
         for config in accounts_selectors.login_providers()
     ]
     return render(request, "control/pages/login_providers.html", {"providers": providers})
+
+
+@staff_required("accounts.change_captchaconfig")
+def bot_protection(request):
+    """System settings → Cloudflare Turnstile for risky guests (OQ-5, ADR-031)."""
+    error = None
+    if request.method == "POST":
+        form = CaptchaForm(request.POST)
+        if form.is_valid():
+            try:
+                accounts_services.save_captcha_config(**form.cleaned_data, actor=request.user, request=request)
+            except ValidationError:
+                error = "control.bot_protection.missing_credentials"
+            else:
+                saved = l10n.t("control.bot_protection.saved", language=request.locale.language.code)
+                messages.success(request, saved)
+                return redirect("control:bot_protection")
+        else:
+            error = "control.bot_protection.invalid"
+    return render(
+        request, "control/pages/bot_protection.html", {**accounts_selectors.captcha_settings(), "error": error}
+    )
 
 
 @staff_required("accounts.change_consentpolicy")

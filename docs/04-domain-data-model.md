@@ -149,6 +149,12 @@ Index: `(ip_prefix, created_at)`.
 | source | enum WEB, ADMIN, API | |
 Current state = latest record per (subject, purpose). Selector: `consents.current(subject, purpose)`.
 
+### CaptchaConfig (singleton, P2-T08, OQ-5)
+`site_key CharField(255) blank, secret_encrypted Text blank (ADR-031, never displayed), risk_threshold
+PositiveSmallInteger default 70 (0–100), updated_by FK User null`. On/off = waffle switch `guest_captcha`, set from
+the same console screen (System settings → Bot protection, audited). A new guest whose `risk_score` (IP-prefix
+guest count in the last hour + UA family; no fingerprinting) is ≥ threshold must pass Cloudflare Turnstile.
+
 ### ConsentPolicy (P2-T07)
 `purpose enum (as above) unique, version CharField(20), updated_by FK User null`. The version each purpose is
 granted against, set in the control console (System settings → Consent policies, audited). A grant must name
@@ -294,7 +300,7 @@ CASE_THICKNESS_MM, LUG_WIDTH_MM, STRAP_WIDTH_MM, EARRING_DROP_MM), value_mm Deci
 source enum SOURCE, MANUAL, PARTNER`. Unique `(product, key)`.
 
 ### SiteSetting (singleton)
-`new_arrival_days=30, publish_min_quality=70, guest_captcha_risk_threshold=70, past_due_grace_days=3,
+`new_arrival_days=30, publish_min_quality=70, past_due_grace_days=3,
 refund_approval_threshold (money, default 100.00 USD), homepage_config JSON`. Edited only by Super Admin (audited).
 
 ---

@@ -1,0 +1,37 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.bot_protection' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.bot_protection' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.bot_protection.intro' %}</p>
+<div class="row"><div class="col-lg-6"><div class="card">
+    <div class="card-header"><div class="row align-items-center">
+        <div class="col"><h4 class="card-title">Cloudflare Turnstile</h4></div>
+        <div class="col-auto">{% if enabled %}<span class="badge bg-success-subtle text-success">{% t 'control.login_providers.on' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.login_providers.off' %}</span>{% endif %}</div>
+    </div></div>
+    <div class="card-body pt-0">
+        <form method="post" autocomplete="off">{% csrf_token %}
+            {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+            <div class="mb-3">
+                <label class="form-label" for="site-key">{% t 'control.bot_protection.site_key' %}</label>
+                <input class="form-control" id="site-key" name="site_key" maxlength="255" value="{{ config.site_key }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="secret">{% t 'control.bot_protection.secret' %}</label>
+                <input class="form-control" id="secret" name="secret" type="password" maxlength="500" autocomplete="new-password">
+                <div class="form-text">{% if config.has_secret %}{% t 'control.login_providers.secret_saved' %}{% else %}{% t 'control.login_providers.secret_missing' %}{% endif %}</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="risk-threshold">{% t 'control.bot_protection.threshold' %}</label>
+                <input class="form-control" id="risk-threshold" name="risk_threshold" type="number" min="0" max="100" required value="{{ config.risk_threshold }}">
+                <div class="form-text">{% t 'control.bot_protection.threshold_help' %}</div>
+            </div>
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled"{% if enabled %} checked{% endif %}>
+                <label class="form-check-label" for="enabled">{% t 'control.bot_protection.enable' %}</label>
+            </div>
+            <button class="btn btn-primary" type="submit">{% t 'control.bot_protection.save' %}</button>
+        </form>
+    </div>
+</div></div></div>
+{% endblock %}

@@ -69,6 +69,18 @@ KEYS = {
     "control.login_providers.saved": "Sign-in settings saved.",
     "control.login_providers.missing_credentials": "Enter the client ID and secret before turning this provider on.",
     "control.login_providers.invalid": "Please check the values and try again.",
+    "control.nav.bot_protection": "Bot protection",
+    "control.bot_protection.intro": "Cloudflare Turnstile checks guests whose risk score (network and browser "
+    "signals, 0–100) reaches the threshold. Low-risk visitors never see it.",
+    "control.bot_protection.enable": "Check risky guests with Cloudflare Turnstile",
+    "control.bot_protection.site_key": "Site key",
+    "control.bot_protection.secret": "Secret key",
+    "control.bot_protection.threshold": "Risk threshold (0–100)",
+    "control.bot_protection.threshold_help": "Guests at or above this score must pass the check. Lower = stricter.",
+    "control.bot_protection.save": "Save",
+    "control.bot_protection.saved": "Bot protection settings saved.",
+    "control.bot_protection.missing_credentials": "Enter the site key and secret key before turning this on.",
+    "control.bot_protection.invalid": "Please check the values and try again.",
     "control.nav.consent_policies": "Consent policies",
     "control.consent_policies.intro": "Each consent is recorded against the policy version in force. "
     "Publishing a new version asks people to agree again.",

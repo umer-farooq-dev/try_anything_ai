@@ -18,6 +18,11 @@ class GuestSessionOut(serializers.Serializer):
     expires_at = serializers.DateTimeField()
 
 
+class GuestSessionIn(serializers.Serializer):
+    # Only when a previous call answered VALIDATION_ERROR with details.captcha (risky guest, OQ-5).
+    captcha_token = serializers.CharField(max_length=2048, required=False, default="", allow_blank=True)
+
+
 class GuestCreateThrottle(SimpleRateThrottle):
     """docs/05 §1.9: 10 guest-session creations per hour per IP prefix (refreshes are not counted)."""
 
@@ -32,7 +37,14 @@ class GuestSessionView(APIView):
 
     permission_classes = [AllowAny]
 
-    @extend_schema(request=None, responses={200: GuestSessionOut, 429: OpenApiResponse(description="RATE_LIMITED")})
+    @extend_schema(
+        request=GuestSessionIn,
+        responses={
+            200: GuestSessionOut,
+            400: OpenApiResponse(description="VALIDATION_ERROR; details.captcha = {provider, site_key} when required"),
+            429: OpenApiResponse(description="RATE_LIMITED"),
+        },
+    )
     def post(self, request):
         guest = services.guest_from_cookie(request.COOKIES.get(services.GUEST_COOKIE))
         if guest is not None:
@@ -41,7 +53,9 @@ class GuestSessionView(APIView):
             throttle = GuestCreateThrottle()
             if not throttle.allow_request(request, self):
                 self.throttled(request, throttle.wait() or 0.0)
-            guest = services.create_guest_session(request=request)
+            data = GuestSessionIn(data=request.data)
+            data.is_valid(raise_exception=True)
+            guest = services.create_guest_session(request=request, captcha_token=data.validated_data["captcha_token"])
         response = Response(GuestSessionOut(guest).data)
         response.set_cookie(
             services.GUEST_COOKIE,

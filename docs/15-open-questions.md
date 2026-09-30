@@ -34,7 +34,8 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
 - Blocking: Phase 8. Decided by Phase 0 Spike B scores, latency, cost, licence. Status: OPEN.
 
 ### OQ-5: CAPTCHA vendor (Turnstile vs hCaptcha)
-- Blocking: Phase 2 task P2-T08. Status: OPEN.
+- Blocking: Phase 2 task P2-T08. Status: **RESOLVED 2026-10-01 — Cloudflare Turnstile** (founder). Keys, risk
+  threshold and on/off (`guest_captcha` switch) are set in the control console (ADR-031).
 
 ### OQ-6: Transactional email provider
 - Blocking: Phase 2 (verification emails in staging). Status: OPEN.

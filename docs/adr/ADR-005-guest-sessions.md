@@ -14,7 +14,7 @@ Guests must try the product without signup; usage must be limited and mergeable 
 - Guest plan = `Plan(audience=GUEST)` published version; defaults: 3 live try-ons / rolling 24h, 0 photo try-on
   (admin configurable).
 - Abuse: rate limit guest session creation per IP prefix (10/hour); risk score from IP prefix + UA family
-  (no invasive fingerprinting); CAPTCHA (Cloudflare Turnstile or hCaptcha — chosen in Phase 2) only when risk ≥ threshold.
+  (no invasive fingerprinting); CAPTCHA (Cloudflare Turnstile — OQ-5 resolved) only when risk ≥ threshold.
 - On signup/login, `merge_guest_into_user()` moves favorites, looks, try-on history; idempotent; guest marked merged.
 
 ## Consequences
