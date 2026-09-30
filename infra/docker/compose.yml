@@ -84,6 +84,7 @@ services:
     command: ["celery", "-A", "config", "worker", "-Q", "default,notifications,billing,analytics,ingestion,assets,gpu-vton,gpu-3d", "-c", "2", "--prefetch-multiplier", "1"]
     healthcheck:
       test: ["CMD", "celery", "-A", "config", "inspect", "ping", "--timeout", "5"]
+      timeout: 20s  # ping waits its full --timeout for replies; the image default (3s) is too short
       interval: 15s
       retries: 10
 
