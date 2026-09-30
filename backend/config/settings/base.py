@@ -62,6 +62,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "apps.accounts.middleware.SessionMetaMiddleware",
+    "apps.accounts.middleware.GuestMiddleware",
     "apps.localization.middleware.LocalizationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -160,6 +161,8 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.api.exceptions.handler",
     "DEFAULT_PAGINATION_CLASS": "apps.core.api.pagination.CursorPagination",
+    # docs/05 §1.9; counted in the cache (Redis in deployments).
+    "DEFAULT_THROTTLE_RATES": {"guest_session_create": "10/hour"},
 }
 
 # OpenAPI contract (docs/05, ADR-010). docs/openapi.yaml is committed; tests fail when code drifts from it.

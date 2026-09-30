@@ -4,7 +4,7 @@ from django.db.models.functions import Lower
 
 from apps.core.models import BaseModel, PublicIdMixin
 
-from .enums import LoginProvider, UserStatus
+from .enums import DeviceClass, LoginProvider, UserStatus
 
 
 class UserManager(BaseUserManager["User"]):
@@ -92,3 +92,24 @@ class UserSessionMeta(BaseModel):
 
     def __str__(self):
         return f"{self.user_id}:{self.device_label}"
+
+
+class GuestSession(PublicIdMixin, BaseModel):
+    """ADR-005: a guest subject. The `ta_guest` cookie carries the signed public_id; only its hash is stored."""
+
+    PUBLIC_ID_PREFIX = "gst"
+
+    token_hash = models.CharField(max_length=64, unique=True)
+    device_class = models.CharField(max_length=10, choices=DeviceClass.choices, default=DeviceClass.UNKNOWN)
+    ip_prefix = models.CharField(max_length=45, blank=True)
+    ua_family = models.CharField(max_length=60, blank=True)
+    risk_score = models.SmallIntegerField(default=0)  # 0-100, computed in P2-T08
+    expires_at = models.DateTimeField()
+    merged_into = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    merged_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["ip_prefix", "created_at"], name="accounts_guest_ip_created")]
+
+    def __str__(self):
+        return self.public_id

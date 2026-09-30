@@ -1,16 +1,63 @@
 import hashlib
 from datetime import timedelta
 
+from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
 from apps.core import crypto
+from apps.core.models import new_public_id
 from apps.core.services import ip_prefix, record_audit
 
-from .devices import device_label
-from .models import LoginProviderConfig, UserSessionMeta
+from .devices import device_class, device_label
+from .models import GuestSession, LoginProviderConfig, UserSessionMeta
+
+GUEST_COOKIE = "ta_guest"
+GUEST_TTL = timedelta(days=30)  # ADR-005 / docs/04: sliding on use...
+GUEST_MAX_AGE = timedelta(days=90)  # ...never beyond 90 days from creation
+_GUEST_SALT = "accounts.guest"
+
+
+def _token_hash(cookie_value: str) -> str:
+    return hashlib.sha256(cookie_value.encode()).hexdigest()
+
+
+def guest_from_cookie(cookie_value: str | None) -> GuestSession | None:
+    """A live guest for a validly signed `ta_guest` value; tampered, expired or merged → None."""
+    if not cookie_value:
+        return None
+    try:
+        signing.Signer(salt=_GUEST_SALT).unsign(cookie_value)
+    except signing.BadSignature:
+        return None
+    return GuestSession.objects.filter(
+        token_hash=_token_hash(cookie_value), expires_at__gt=timezone.now(), merged_into__isnull=True
+    ).first()
+
+
+def create_guest(request) -> tuple[GuestSession, str]:
+    """New guest + the signed cookie value to set (the value itself is never stored)."""
+    user_agent = request.META.get("HTTP_USER_AGENT", "")
+    guest = GuestSession(
+        device_class=device_class(user_agent),
+        ip_prefix=ip_prefix(request.META.get("REMOTE_ADDR")) or "",
+        ua_family=device_label(user_agent)[:60],
+        expires_at=timezone.now() + GUEST_TTL,
+    )
+    guest.public_id = new_public_id(GuestSession.PUBLIC_ID_PREFIX)
+    cookie_value = signing.Signer(salt=_GUEST_SALT).sign(guest.public_id)
+    guest.token_hash = _token_hash(cookie_value)
+    guest.save()
+    return guest, cookie_value
+
+
+def refresh_guest(guest: GuestSession) -> GuestSession:
+    guest.expires_at = min(timezone.now() + GUEST_TTL, guest.created_at + GUEST_MAX_AGE)
+    guest.save(update_fields=["expires_at", "updated_at"])
+    return guest
+
 
 SESSION_TOUCH_INTERVAL = timedelta(minutes=5)  # docs/04 §2: last_seen_at updated at most every 5 min
 _FRESH, _REVOKED = "fresh", "revoked"

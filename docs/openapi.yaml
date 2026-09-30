@@ -22,6 +22,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BootstrapOut'
           description: ''
+  /api/v1/guest/session:
+    post:
+      operationId: guest_session_create
+      description: POST /guest/session — create a guest, or refresh the caller's live
+        one (ADR-005).
+      tags:
+      - guest
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSessionOut'
+          description: ''
+        '429':
+          description: RATE_LIMITED
   /api/v1/health/live:
     get:
       operationId: health_live_retrieve
@@ -168,6 +187,17 @@ components:
               type: string
             details:
               type: object
+    GuestSessionOut:
+      type: object
+      properties:
+        id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - expires_at
+      - id
     LanguageOut:
       type: object
       properties:

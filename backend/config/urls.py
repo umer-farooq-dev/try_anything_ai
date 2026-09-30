@@ -6,6 +6,7 @@ from apps.website.views import set_locale
 urlpatterns = [
     path("api/v1/", include("apps.core.api.urls")),
     path("api/v1/", include("apps.localization.api.urls")),
+    path("api/v1/", include("apps.accounts.api.urls")),
     path("control/", include("apps.control.urls")),
     path("locale/", set_locale, name="set-locale"),
     # Sign-in: allauth's server-rendered views (ADR-004/024), Pixio styling in P2-T11. Unprefixed (ADR-031).
