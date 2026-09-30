@@ -90,8 +90,12 @@ services:
   beat:
     <<: *app
     command: ["celery", "-A", "config", "beat", "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler"]
+    depends_on:
+      api: { condition: service_healthy }  # api runs the migrations beat's scheduler tables need
     healthcheck:
-      disable: true
+      # Beat has no probe endpoint; overrides the image's HTTP check. A running container is its health signal.
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 15s
 
 volumes:
   db-data:
