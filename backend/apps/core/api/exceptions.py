@@ -98,10 +98,11 @@ def handler(exc, context):
         fields, details = {}, {}
         if isinstance(exc, drf.ValidationError):
             fields = exc.detail if isinstance(exc.detail, dict) else {"non_field_errors": exc.detail}
-        if isinstance(exc, drf.Throttled) and exc.wait is not None:
-            details = {"retry_after": int(exc.wait)}
+        wait = getattr(exc, "wait", None)  # set on Throttled
+        if wait is not None:
+            details = {"retry_after": int(wait)}
         response = error_response(request, code, fields=fields, details=details)
-        if getattr(exc, "wait", None):
-            response["Retry-After"] = str(int(exc.wait))
+        if wait:
+            response["Retry-After"] = str(int(wait))
         return response
     return None

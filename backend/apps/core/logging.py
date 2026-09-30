@@ -3,6 +3,7 @@
 import hashlib
 
 import structlog
+from structlog.typing import Processor
 
 _SECRET_WORDS = ("password", "token", "secret", "authorization", "cookie")
 
@@ -18,7 +19,7 @@ def redact_processor(_logger, _method, event_dict):
     return event_dict
 
 
-SHARED_PROCESSORS = [
+SHARED_PROCESSORS: list[Processor] = [
     structlog.contextvars.merge_contextvars,
     structlog.stdlib.add_log_level,
     structlog.stdlib.add_logger_name,

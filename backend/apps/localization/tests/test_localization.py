@@ -96,7 +96,7 @@ def test_P1_T13_placeholder_mismatch_blocks_publish(french):
 def test_P1_T13_translated_value_is_escaped_in_templates(french):
     _publish("locale.language", french, "<script>alert(1)</script>")
     request = RequestFactory().get("/", {"lang": "fr"})
-    request.locale = selectors.resolve(request)
+    setattr(request, "locale", selectors.resolve(request))  # noqa: B010 - WSGIRequest has no declared attribute
     html = Template('{% load localization %}{% t "locale.language" %}').render(Context({"request": request}))
     assert "<script>" not in html
     assert "&lt;script&gt;" in html

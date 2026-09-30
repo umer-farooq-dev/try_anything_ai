@@ -1,0 +1,42 @@
+# App boundaries (docs/01 §5, ADR-001). `lint-imports` from backend/ fails CI on a violation.
+[importlinter]
+root_packages =
+    apps
+    config
+
+[importlinter:contract:core-is-independent]
+name = core imports no other app
+type = forbidden
+source_modules = apps.core
+forbidden_modules =
+    apps.accounts
+    apps.localization
+    apps.website
+    apps.control
+
+[importlinter:contract:localization-depends-only-on-core]
+name = localization imports only core
+type = forbidden
+source_modules = apps.localization
+forbidden_modules =
+    apps.accounts
+    apps.website
+    apps.control
+
+[importlinter:contract:nobody-imports-the-ui-apps]
+name = domain apps never import website or control
+type = forbidden
+source_modules =
+    apps.core
+    apps.accounts
+    apps.localization
+forbidden_modules =
+    apps.website
+    apps.control
+
+[importlinter:contract:ui-apps-are-independent]
+name = website and control do not import each other
+type = independence
+modules =
+    apps.website
+    apps.control

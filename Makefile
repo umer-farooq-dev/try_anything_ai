@@ -22,6 +22,8 @@ e2e:
 
 lint:
 	$(BACKEND) ruff check .
+	$(BACKEND) ruff format --check .
+	$(BACKEND) lint-imports
 	cd ui && npm run lint --if-present
 
 typecheck:

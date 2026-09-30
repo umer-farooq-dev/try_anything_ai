@@ -66,6 +66,7 @@ def test_P1_T06_all_docs_feature_flags_are_seeded_off():
 def _rendered(caplog, event):
     """Render captured records through the real JSON formatter configured in settings.LOGGING."""
     formatter = logging.getLogger().handlers[0].formatter
+    assert formatter is not None
     records = [r for r in caplog.records if isinstance(r.msg, dict) and r.msg.get("event") == event]
     return [json.loads(formatter.format(r)) for r in records]
 

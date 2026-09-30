@@ -1,5 +1,7 @@
 // Display-only money formatting that mirrors localization.services.format_amount (ADR-025). Never used for math.
 
+const NBSP = ' ';
+
 /**
  * @typedef {{symbol: string, minor_units: number, symbol_position: 'BEFORE' | 'AFTER'}} CurrencyInfo
  * @param {{amount: string, currency: string}} money  API money shape
@@ -13,5 +15,5 @@ export function formatMoney(money, { locale, currencies }) {
     minimumFractionDigits: currency.minor_units,
     maximumFractionDigits: currency.minor_units,
   }).format(Number(money.amount));
-  return currency.symbol_position === 'BEFORE' ? `${currency.symbol}${number}` : `${number} ${currency.symbol}`;
+  return currency.symbol_position === 'BEFORE' ? `${currency.symbol}${number}` : `${number}${NBSP}${currency.symbol}`;
 }

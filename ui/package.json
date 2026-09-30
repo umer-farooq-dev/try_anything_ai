@@ -3,13 +3,17 @@
   "private": true,
   "scripts": {
     "build": "sass --quiet-deps --no-source-map --style=compressed rizz/static/scss/bootstrap.scss:../backend/static/control/css/bootstrap.min.css rizz/static/scss/app.scss:../backend/static/control/css/app.min.css rizz/static/scss/icons.scss:../backend/static/control/css/icons.min.css && node build-vendors.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "cd .. && eslint -c ui/eslint.config.mjs backend/static/storefront/js ui/tests"
   },
   "devDependencies": {
-    "sass": "1.77.8",
+    "@eslint/js": "^9.39.5",
     "bootstrap": "5.3.3",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "jsdom": "26.1.0",
+    "sass": "1.77.8",
     "simplebar": "6.2.7",
-    "vitest": "3.2.4",
-    "jsdom": "26.1.0"
+    "vitest": "3.2.4"
   }
 }

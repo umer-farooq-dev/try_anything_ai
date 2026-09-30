@@ -15,7 +15,7 @@ VERSION_KEY = "l10n:version"
 
 
 def _version() -> int:
-    return cache.get_or_set(VERSION_KEY, 1, None)
+    return cache.get_or_set(VERSION_KEY, 1, None) or 1
 
 
 def _cached(name: str, build):
@@ -170,7 +170,7 @@ def resolve(request) -> ActiveLocale:
             getattr(user, "locale", ""),
             request.COOKIES.get("ta_lang", "").lower(),
             _from_accept_language(request.headers.get("Accept-Language", ""), langs),
-            country.default_language.code if country and country.default_language_id else None,
+            country.default_language.code if country and country.default_language else None,
             default_lang,
         ],
         langs,
@@ -182,7 +182,7 @@ def resolve(request) -> ActiveLocale:
             params.get("currency", "").upper(),
             getattr(user, "display_currency", ""),
             request.COOKIES.get("ta_currency", "").upper(),
-            country.default_currency.code if country and country.default_currency_id else None,
+            country.default_currency.code if country and country.default_currency else None,
             default_curr,
         ],
         enabled_currencies,

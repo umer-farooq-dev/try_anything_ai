@@ -61,8 +61,8 @@ class BootstrapView(APIView):
                 {
                     "code": c.code,
                     "name": selectors.t(f"country.{c.code}", language=language, default=c.name),
-                    "default_language": c.default_language.code if c.default_language_id else None,
-                    "default_currency": c.default_currency.code if c.default_currency_id else None,
+                    "default_language": c.default_language.code if c.default_language else None,
+                    "default_currency": c.default_currency.code if c.default_currency else None,
                 }
                 for c in selectors.countries().values()
             ],

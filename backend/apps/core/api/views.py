@@ -54,6 +54,6 @@ class MetaView(PublicAPIView):
         )
     )
     def get(self, request):
-        features = {name: switch_is_active(name) for name in PUBLIC_SWITCHES}
-        features |= {name: flag_is_active(request, name) for name in PUBLIC_FLAGS}
+        features = {name: bool(switch_is_active(name)) for name in PUBLIC_SWITCHES}
+        features |= {name: bool(flag_is_active(request, name)) for name in PUBLIC_FLAGS}
         return Response({"api_version": "1", "min_web_version": settings.MIN_WEB_VERSION, "features": features})

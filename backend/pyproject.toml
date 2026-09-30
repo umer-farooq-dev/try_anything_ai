@@ -29,8 +29,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "django-stubs[compatible-mypy]>=5.2,<6",
+    "djangorestframework-stubs>=3.16,<4",
     "factory-boy>=3.3,<4",
+    "import-linter>=2.3,<3",
     "moto[s3]>=5.1,<6",
+    "mypy>=1.15,<2",
+    "pip-audit>=2.9,<3",
     "pytest>=8.3,<10",
     "pytest-django>=4.11,<5",
     "ruff>=0.12,<1",
@@ -56,3 +61,14 @@ ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "*/tests/*" = ["S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+check_untyped_defs = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+exclude = ['/migrations/']
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"

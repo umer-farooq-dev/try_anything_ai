@@ -1,0 +1,127 @@
+# CI per docs/11 §5. Every job must pass before a PR merges; never weaken a check to make it green (CLAUDE.md #13).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      ui: ${{ steps.filter.outputs.ui }}
+      image: ${{ steps.filter.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend: ['backend/**', 'docs/openapi.yaml', '.github/workflows/ci.yml']
+            ui: ['ui/**', 'backend/static/**', '.github/workflows/ci.yml']
+            image: ['backend/**', 'ui/**', 'infra/**', '.dockerignore', '.github/workflows/ci.yml']
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: tryanything
+          POSTGRES_USER: tryanything
+          POSTGRES_PASSWORD: tryanything
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tryanything" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://tryanything:tryanything@localhost:5432/tryanything
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.28"
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy .
+      - name: App boundaries
+        run: uv run lint-imports
+      - name: Migrations are complete
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Tests (includes the OpenAPI contract drift test)
+        run: uv run pytest -q
+      - name: Dependency audit
+        run: uv run pip-audit --strict
+
+  ui:
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  image:
+    needs: [changes, backend, ui]
+    if: always() && needs.changes.outputs.image == 'true' && !contains(needs.*.result, 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the local stack
+        run: docker compose -f infra/docker/compose.yml up --build --wait --wait-timeout 300
+      - name: Smoke — web → API → DB → queue → storage
+        run: |
+          docker compose -f infra/docker/compose.yml exec -T api python manage.py check_services --roundtrip
+          curl --fail --silent http://127.0.0.1:8017/ > /dev/null
+          curl --fail --silent http://127.0.0.1:8017/api/v1/health/ready
+          curl --fail --silent http://127.0.0.1:8017/api/v1/bootstrap > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8017/admin/)" = "404"
+      - name: Scan the image (critical, fixable)
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: tryanything/api:local
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Stack logs
+        if: failure()
+        run: docker compose -f infra/docker/compose.yml logs --no-color
+      - if: always()
+        run: docker compose -f infra/docker/compose.yml down -v

@@ -14,7 +14,7 @@ const currencies = {
 describe('money', () => {
   it('P1-T08 formats like the server: symbol position and minor units', () => {
     expect(formatMoney({ amount: '1299.9', currency: 'USD' }, { locale: 'en', currencies })).toBe('$1,299.90');
-    expect(formatMoney({ amount: '10', currency: 'EUR' }, { locale: 'en', currencies })).toBe('10.00 €');
+    expect(formatMoney({ amount: '10', currency: 'EUR' }, { locale: 'en', currencies })).toBe('10.00\u00a0€');
     expect(formatMoney({ amount: '1234.5', currency: 'JPY' }, { locale: 'en', currencies })).toBe('¥1,235');
   });
 });
