@@ -1,0 +1,34 @@
+# Architecture Decision Records
+
+Format: Context / Decision / Consequences / Alternatives. New ADRs use the next number. An ADR is changed only by a new ADR that supersedes it.
+
+| ADR | Title | Status |
+|---|---|---|
+| [ADR-001](ADR-001-modular-monolith.md) | Modular monolith on Django 5.2 LTS + DRF | ACCEPTED |
+| [ADR-002](ADR-002-monorepo-layout.md) | Monorepo layout | ACCEPTED (amended by ADR-024) |
+| [ADR-003](ADR-003-frontend-nextjs.md) | Frontend: Next.js on the same parent domain | SUPERSEDED by ADR-024 |
+| [ADR-004](ADR-004-auth.md) | Authentication: django-allauth, cookie sessions, staff MFA | ACCEPTED (amended by ADR-024) |
+| [ADR-005](ADR-005-guest-sessions.md) | Guest sessions via signed HttpOnly cookie | ACCEPTED |
+| [ADR-006](ADR-006-database-search.md) | PostgreSQL as system of record and search | ACCEPTED |
+| [ADR-007](ADR-007-jobs-queues.md) | Celery + Redis + Beat; queue topology; no cron | ACCEPTED |
+| [ADR-008](ADR-008-storage.md) | Object storage buckets, CDN and signed URLs | ACCEPTED |
+| [ADR-009](ADR-009-public-ids.md) | Prefixed ULID public identifiers | ACCEPTED |
+| [ADR-010](ADR-010-api-conventions.md) | API conventions | ACCEPTED |
+| [ADR-011](ADR-011-ingestion.md) | Allowed-source ingestion with Scrapy; polite schedules | ACCEPTED |
+| [ADR-012](ADR-012-live-ar.md) | Live AR runs entirely in the browser | ACCEPTED |
+| [ADR-013](ADR-013-asset-factory.md) | AI 3D Asset Factory with mandatory human approval | ACCEPTED |
+| [ADR-014](ADR-014-dress-vton.md) | Dress try-on: front-view photo VTON, provider-neutral | ACCEPTED |
+| [ADR-015](ADR-015-gpu-boundary.md) | GPU inference service boundary | ACCEPTED |
+| [ADR-016](ADR-016-plans-entitlements.md) | Versioned plans, server-side entitlements, atomic usage | ACCEPTED |
+| [ADR-017](ADR-017-billing.md) | Provider-neutral billing and webhook inbox | ACCEPTED (provider OPEN: D-06) |
+| [ADR-018](ADR-018-color-variants.md) | Color variants via material swap | ACCEPTED |
+| [ADR-019](ADR-019-localization.md) | English UI, RTL-ready, PKR default | SUPERSEDED by ADR-025 |
+| [ADR-020](ADR-020-observability.md) | Observability stack | ACCEPTED |
+| [ADR-021](ADR-021-pilot-category-order.md) | Pilot category order (D-01) | PROPOSED — OPEN |
+| ADR-022 | Cloud provider & region | To be written at Phase 0 gate |
+| [ADR-023](ADR-023-custom-control-console.md) | Custom control console (Rizz) replaces Django admin | ACCEPTED |
+| [ADR-024](ADR-024-website-django-templates.md) | Website: server-rendered Django templates on the Pixio design | ACCEPTED |
+| [ADR-025](ADR-025-global-localization.md) | Global, admin-managed languages and currencies (English/USD default) | ACCEPTED |
+| [ADR-026](ADR-026-content-translation.md) | The whole website is translated — UI, catalog and content | ACCEPTED (MT provider OPEN: OQ-11) |
+| [ADR-027](ADR-027-country-availability.md) | Country availability — products are shown only where they ship | ACCEPTED |
+| [ADR-028](ADR-028-catalog-governance.md) | Catalog governance — last-good rollback, duplicate merge, catalog alerts | ACCEPTED |

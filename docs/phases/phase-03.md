@@ -1,0 +1,60 @@
+# Phase 3 — Catalog, ingestion & data quality
+
+| Field | Value |
+|---|---|
+| Release | R1 |
+| Effort | 3–4 weeks |
+| Depends on | Phase 2 |
+| Docs to read | 04 §3–4, 05 §2.5, 06 (product, source), 07 F5/F10, ADR-006/011 |
+
+## Goal
+Allowed sources import repeatably and politely into a clean catalog; only quality-approved products become public.
+
+## Out of scope
+- Web UI (Phase 4). - 3D generation (Phase 6). - Partner API migration (Phase 11).
+
+## Tasks
+| ID | Task |
+|---|---|
+| P3-T01 | Catalog models + control screens (Brand, Category tree, BrandCategory, Product, Variant, Offer, ProductMedia, ProductDimension, SiteSetting) |
+| P3-T02 | Ingestion models + control screens (MerchantSource, SourcePolicy, ImportRun, SourceProductRecord, DeadLetterRecord, CategoryMapping) |
+| P3-T03 | `RawProductItem`/`NormalizedProduct` schemas; normalizers: category map, color family, size, currency, dimensions (mm parsing from text like "52□18-145") |
+| P3-T04 | Scrapy project `backend/scrapers` with mandatory settings (ADR-011), JSONL pipeline, extruct JSON-LD extractor base spider, Playwright opt-in by URL pattern |
+| P3-T05 | Feed adapter interface (`ingestion/adapters/base.py`) + one CSV/XML affiliate feed adapter |
+| P3-T06 | `ingestion.sync_source` task: lock, policy check, run spider/adapter, store records (hash dedupe), upsert transactionally, dead-letter, counts, http_stats |
+| P3-T07 | Beat schedules generated from `MerchantSource.schedule` (min 15 min validation) |
+| P3-T08 | Auto-pause (403/429 ratio ≥ 20% or 3 failed runs) + alert; stale-offer task; product state transitions + quality score |
+| P3-T09 | Image classifier v1 (rules, CPU): person detected by MediaPipe Python PoseLandmarker (`num_poses=2`) → ON_MODEL (or MULTI_ITEM if >1 product region); else border-pixel uniformity ≥ 0.9 → CLEAN_PRODUCT; min side < 800 px → DETAIL/UNKNOWN. Store result in `image_class`; admin can override |
+| P3-T10 | Search vector maintenance + `/products` filters + `/brands`, `/brands/{slug}`, `/brands/{slug}/new-arrivals`, `/categories`, `/products/{slug}`, `/home`, `/search/suggest` |
+| P3-T11 | Takedown workflow (F10) |
+| P3-T12 | Control: brands, categories, products (edit, publish/archive via state machine), sources + policy approval (Super Admin + re-auth), import runs, dead-letter queue, source health (yield, errors, 403/429, last run), dead-letter queue |
+| P3-T13 | 2 sample spiders against saved fixtures + 1 real allowed source (when OQ-7 resolved) |
+| P3-T14 | Catalog translations: BrandTranslation, CategoryTranslation, ProductTranslation; translation tab per item in the control console; `translate_content` triggered on import when source text changes; search vector includes published translations |
+| P3-T16 | ImportSnapshot after each SUCCEEDED run + `rollback_to_snapshot` + control action (ADR-028) |
+| P3-T17 | DuplicateCandidate detection (import + nightly) + control merge/dismiss + `merged_into` redirects (ADR-028) |
+| P3-T18 | CatalogAlert rules (price spike, catalog drop, paused, stale) + per-source thresholds + acknowledge in control (ADR-028) |
+| P3-T15 | Shipping: `MerchantSource.content_language/ship_scope/ship_countries`, `Offer.ship_countries`; `catalog.selectors.available_in`; every catalog endpoint filtered by viewer country; brand counts per country |
+
+## Acceptance criteria (Given / When / Then → automated test per line unless marked MANUAL)
+- Given the same fixture crawled twice, then counts.created=0 on second run and no duplicate Product/Variant/Offer/Media.
+- Given a record missing price, then DeadLetterRecord MISSING_PRICE and run status PARTIAL (others imported).
+- Given source without approved policy, when sync triggered, then task exits without HTTP requests.
+- Given schedule price_minutes=5, then validation error.
+- Given fixture with 25% 429 responses, then source PAUSED and alert emitted.
+- Given offer checked_at older than stale_after_hours, then offer is_stale and product not listed.
+- Given quality below threshold, then product REVIEW with reasons.
+- Given "52□18-145" text, then LENS_WIDTH_MM=52, BRIDGE_MM=18, TEMPLE_MM=145.
+- Given TAKEN_DOWN source, then all its products ARCHIVED within the task run.
+- Given `/brands/{slug}/new-arrivals`, then only PUBLISHED products with first_seen_at within window, newest first.
+- `/products` list executes ≤ 6 queries (assert_max_num_queries).
+- Given a product whose only offer ships to [US] and viewer country DE, then it is absent from `/products`, search and suggest, and `/products/{slug}` returns 404; brand is still listed.
+- Given viewer country unknown, then no country filtering is applied.
+- Given a bad run after a good one, when rollback to the last snapshot, then product statuses and offers equal the snapshot and an AuditEvent exists.
+- Given two products with the same GTIN, then one OPEN DuplicateCandidate; after merge, favorites point to the primary and the old slug 301s.
+- Given an offer price change above the source threshold, then a PRICE_SPIKE alert and the offer is held until acknowledged.
+- Given an offer with `ship_countries=[DE]` on a LISTED source for [US], then the offer override wins.
+- Given `?lang=fr` and a PUBLISHED French ProductTranslation, then title is French; with only a DRAFT, the default-language/source title is returned.
+- Given a French query matching only a published French title, then search returns the product.
+
+## Exit gate
+30–50 pilot products (fixtures or real allowed source) import idempotently; totals reconcile; last-good rollback demonstrated.

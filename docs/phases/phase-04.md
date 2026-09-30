@@ -1,0 +1,47 @@
+# Phase 4 — Brand-first website/PWA, affiliate journey & legal pages
+
+| Field | Value |
+|---|---|
+| Release | R1 |
+| Effort | 3–4 weeks |
+| Depends on | Phase 3 |
+| Docs to read | 05 §2.5/2.11/2.12, 07 F1/F8, 08, 09 §4, ADR-003/019 |
+
+## Goal
+Guests on mobile/desktop browse Brand → Category → New arrivals → PDP (with colors) and leave via a safe tracked link.
+
+## Out of scope
+- Try-on engine (Phase 7/8) — only CTA placeholders driven by `tryon.mode`. - Plans UI (Phase 5).
+
+## Tasks
+| ID | Task |
+|---|---|
+| P4-T01 | Pixio layout and navigation for all pages in `08` §3; dark/light if Pixio supports it; `dir` from active language |
+| P4-T02 | Home, Brands A–Z, Brand page, brand-category listing (`?view=new`), cross-brand category listing, search |
+| P4-T03 | Filters/sort in URL, cursor infinite scroll, skeletons |
+| P4-T04 | PDP: gallery, color swatches (switch gallery + variant), sizes, price + checked-at + notice, try-on CTA per mode (disabled placeholder), Buy button, affiliate disclosure |
+| P4-T05 | Affiliate: token minting in PDP serializer, `GET /r/{token}`, AffiliateClick, redirect-error page |
+| P4-T06 | Analytics queue + `POST /events/batch` + Event model + allowlists |
+| P4-T07 | Content pages (legal, info, `/bot`) rendered from ContentPage in the viewer language; cookie/analytics consent banner |
+| P4-T08 | PWA manifest, SEO metadata, canonical, sitemap (brands, categories, products), robots |
+| P4-T09 | Control: homepage merchandising (SiteSetting.homepage_config); affiliate click report |
+| P4-T11 | Money display on every card/PDP: original currency + optional "approx." estimate in display currency (ADR-025) |
+| P4-T12 | Language URL prefixes (`/<lang>/...`), language switcher keeps the page, `hreflang` + canonical, sitemap per language (ADR-026) |
+| P4-T13 | Country switcher, "choose your country" banner, `not-available` 404 page, brand page empty-state per country (ADR-027) |
+| P4-T10 | k6 catalog load script; Playwright suite |
+
+## Acceptance criteria (Given / When / Then → automated test per line unless marked MANUAL)
+- E2E (mobile + desktop): home → brand → category → new arrivals → PDP → select color → gallery changes → Buy → redirected to allowlisted domain; AffiliateClick recorded.
+- Given tampered or expired token, then redirect to /redirect-error and no click stored.
+- Given offer URL domain not in source.allowed_domains, then redirect refused.
+- Given no analytics consent, then only essential events sent.
+- Given PDP load, then camera is never requested.
+- Given display currency EUR and an offer in USD with a fresh USD→EUR rate, then PDP shows the USD price and an "approx." EUR estimate; with a stale rate, only the USD price.
+- Given the same page in two languages/currencies/countries, then cached responses never mix.
+- Given `/fr/p/<slug>/`, then all UI, product and page text is French where published (fallback otherwise), `<html lang="fr">`, and `hreflang` links list every enabled language.
+- E2E: switch country to one where a product does not ship → it disappears from listings; its PDP shows "not available in your country" (404); the brand page still opens.
+- Lighthouse mobile: accessibility ≥ 95, SEO ≥ 95; no critical axe violations.
+- k6: catalog p95 < 500 ms at 50 RPS on staging dataset.
+
+## Exit gate
+Journey passes on supported browser matrix; legal pages live; affiliate attribution correct.
