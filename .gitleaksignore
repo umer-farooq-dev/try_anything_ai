@@ -1,0 +1,4 @@
+# Reviewed false positives: fake test-only passwords in history (removed from the file since).
+c1f94846b6749ae2c607807ad43c3bcf286fae6e:backend/apps/control/tests/test_control.py:generic-api-key:14
+c1f94846b6749ae2c607807ad43c3bcf286fae6e:backend/apps/control/tests/test_control.py:generic-api-key:30
+c1f94846b6749ae2c607807ad43c3bcf286fae6e:backend/apps/control/tests/test_control.py:generic-api-key:37

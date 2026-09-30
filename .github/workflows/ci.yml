@@ -114,7 +114,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:8017/api/v1/bootstrap > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8017/admin/)" = "404"
       - name: Scan the image (critical, fixable)
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: tryanything/api:local
           severity: CRITICAL
