@@ -116,10 +116,35 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "apps.core.api.pagination.CursorPagination",
 }
 
+# OpenAPI contract (docs/05, ADR-010). docs/openapi.yaml is committed; tests fail when code drifts from it.
 SPECTACULAR_SETTINGS = {
     "TITLE": "TryAnything AI API",
+    "DESCRIPTION": "Contract for the website and the future Flutter app. Every non-2xx response uses ErrorEnvelope.",
     "VERSION": "1",
     "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": "/api/v1",
+    "APPEND_COMPONENTS": {
+        "schemas": {
+            "ErrorEnvelope": {
+                "type": "object",
+                "required": ["error"],
+                "properties": {
+                    "error": {
+                        "type": "object",
+                        "required": ["code", "message", "fields", "retryable", "trace_id", "details"],
+                        "properties": {
+                            "code": {"type": "string", "description": "One of the docs/05 §1.3 registry codes"},
+                            "message": {"type": "string"},
+                            "fields": {"type": "object", "additionalProperties": {"type": "array", "items": {}}},
+                            "retryable": {"type": "boolean"},
+                            "trace_id": {"type": "string"},
+                            "details": {"type": "object"},
+                        },
+                    }
+                },
+            }
+        }
+    },
 }
 
 # Celery (ADR-007, docs/11 §2). Payloads carry public IDs only; every task is idempotent.

@@ -25,16 +25,13 @@ class LivenessView(PublicAPIView):
         return Response({"status": "ok"})
 
 
+READINESS = inline_serializer(
+    "Readiness", {"status": serializers.CharField(), "checks": serializers.DictField(child=serializers.CharField())}
+)
+
+
 class ReadinessView(PublicAPIView):
-    @extend_schema(
-        responses={
-            200: inline_serializer(
-                "Readiness",
-                {"status": serializers.CharField(), "checks": serializers.DictField(child=serializers.CharField())},
-            ),
-            503: None,
-        }
-    )
+    @extend_schema(responses={200: READINESS, 503: READINESS})
     def get(self, request):
         checks = readiness()
         ready = all(value == "ok" for value in checks.values())

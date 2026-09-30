@@ -1,293 +1,15 @@
 openapi: 3.0.3
 info:
   title: TryAnything AI API
-  version: 1.0.0
-  description: Versioned API for the website, admin tools, and future mobile clients.
+  version: '1'
+  description: Contract for the website and the future Flutter app. Every non-2xx
+    response uses ErrorEnvelope.
 paths:
-  /api/v1/account/consents/:
+  /api/v1/health/live:
     get:
-      operationId: v1_account_consents_list
+      operationId: health_live_retrieve
       tags:
-      - v1
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ConsentRecord'
-          description: ''
-    post:
-      operationId: v1_account_consents_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ConsentRecord'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ConsentRecord'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ConsentRecord'
-        required: true
-      security:
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConsentRecord'
-          description: ''
-  /api/v1/account/deletion/:
-    get:
-      operationId: v1_account_deletion_list
-      tags:
-      - v1
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AccountDeletionRequest'
-          description: ''
-    post:
-      operationId: v1_account_deletion_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AccountDeletionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AccountDeletionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AccountDeletionRequest'
-      security:
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountDeletionRequest'
-          description: ''
-    delete:
-      operationId: v1_account_deletion_destroy
-      tags:
-      - v1
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountDeletionRequest'
-          description: ''
-  /api/v1/account/export/:
-    get:
-      operationId: v1_account_export_retrieve
-      tags:
-      - v1
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountDataExport'
-          description: ''
-  /api/v1/account/preferences/:
-    get:
-      operationId: v1_account_preferences_retrieve
-      tags:
-      - v1
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountPreferences'
-          description: ''
-    patch:
-      operationId: v1_account_preferences_partial_update
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAccountPreferences'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAccountPreferences'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedAccountPreferences'
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountPreferences'
-          description: ''
-  /api/v1/bootstrap/:
-    get:
-      operationId: v1_bootstrap_retrieve
-      tags:
-      - v1
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Configuration'
-          description: ''
-        '503':
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-          description: ''
-  /api/v1/catalog/brands/:
-    get:
-      operationId: v1_catalog_brands_list
-      tags:
-      - v1
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Brand'
-          description: ''
-  /api/v1/catalog/categories/:
-    get:
-      operationId: v1_catalog_categories_list
-      tags:
-      - v1
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Category'
-          description: ''
-  /api/v1/catalog/products/:
-    get:
-      operationId: v1_catalog_products_list
-      parameters:
-      - name: cursor
-        required: false
-        in: query
-        description: The pagination cursor value.
-        schema:
-          type: string
-      - name: page_size
-        required: false
-        in: query
-        description: Number of results to return per page.
-        schema:
-          type: integer
-      tags:
-      - v1
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedProductListList'
-          description: ''
-  /api/v1/catalog/products/{slug}/:
-    get:
-      operationId: v1_catalog_products_retrieve
-      parameters:
-      - in: path
-        name: slug
-        schema:
-          type: string
-        required: true
-      tags:
-      - v1
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProductDetail'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-          description: ''
-  /api/v1/catalog/products/{slug}/try-on-config/:
-    get:
-      operationId: v1_catalog_products_try_on_config_list
-      parameters:
-      - in: path
-        name: slug
-        schema:
-          type: string
-        required: true
-      tags:
-      - v1
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TryOnConfig'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-          description: ''
-  /api/v1/health/live/:
-    get:
-      operationId: v1_health_live_retrieve
-      tags:
-      - v1
+      - health
       security:
       - {}
       responses:
@@ -297,11 +19,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Liveness'
           description: ''
-  /api/v1/health/ready/:
+  /api/v1/health/ready:
     get:
-      operationId: v1_health_ready_retrieve
+      operationId: health_ready_retrieve
       tags:
-      - v1
+      - health
       security:
       - {}
       responses:
@@ -313,15 +35,15 @@ paths:
           description: ''
         '503':
           content:
-            application/problem+json:
+            application/json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: '#/components/schemas/Readiness'
           description: ''
-  /api/v1/meta/:
+  /api/v1/meta:
     get:
-      operationId: v1_meta_retrieve
+      operationId: meta_retrieve
       tags:
-      - v1
+      - meta
       security:
       - {}
       responses:
@@ -333,521 +55,68 @@ paths:
           description: ''
 components:
   schemas:
-    AccountDataExport:
+    ErrorEnvelope:
       type: object
+      required:
+      - error
       properties:
-        exported_at:
-          type: string
-          format: date-time
-        profile:
+        error:
           type: object
-          additionalProperties: {}
-        consents:
-          type: array
-          items:
-            $ref: '#/components/schemas/ConsentRecord'
-        roles:
-          type: array
-          items:
-            type: string
-      required:
-      - consents
-      - exported_at
-      - profile
-      - roles
-    AccountDeletionRequest:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        status:
-          allOf:
-          - $ref: '#/components/schemas/StatusEnum'
-          readOnly: true
-        requested_at:
-          type: string
-          format: date-time
-          readOnly: true
-        scheduled_for:
-          type: string
-          format: date-time
-          readOnly: true
-        cancelled_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-      required:
-      - cancelled_at
-      - id
-      - requested_at
-      - scheduled_for
-      - status
-    AccountPreferences:
-      type: object
-      properties:
-        preferred_language:
-          type: string
-          nullable: true
-        timezone:
-          type: string
-          maxLength: 64
-    Brand:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        name:
-          type: string
-          maxLength: 160
-        slug:
-          type: string
-          maxLength: 180
-          pattern: ^[-a-zA-Z0-9_]+$
-      required:
-      - id
-      - name
-      - slug
-    Category:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        name:
-          type: string
-          maxLength: 120
-        slug:
-          type: string
-          maxLength: 140
-          pattern: ^[-a-zA-Z0-9_]+$
-        parent_id:
-          type: integer
-          nullable: true
-          readOnly: true
-      required:
-      - id
-      - name
-      - parent_id
-      - slug
-    Configuration:
-      type: object
-      properties:
-        default_language:
-          type: string
-        default_currency:
-          type: string
-        active_language:
-          type: string
-        direction:
-          $ref: '#/components/schemas/ConfigurationDirectionEnum'
-        languages:
-          type: array
-          items:
-            $ref: '#/components/schemas/Language'
-        currencies:
-          type: array
-          items:
-            $ref: '#/components/schemas/Currency'
-        rates:
-          type: array
-          items:
-            $ref: '#/components/schemas/CurrencyRate'
-      required:
-      - active_language
-      - currencies
-      - default_currency
-      - default_language
-      - direction
-      - languages
-      - rates
-    ConfigurationDirectionEnum:
-      enum:
-      - ltr
-      - rtl
-      type: string
-      description: |-
-        * `ltr` - ltr
-        * `rtl` - rtl
-    ConsentRecord:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        kind:
-          $ref: '#/components/schemas/KindEnum'
-        granted:
-          type: boolean
-        policy_version:
-          type: string
-          maxLength: 30
-        recorded_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - granted
-      - id
-      - kind
-      - policy_version
-      - recorded_at
-    Currency:
-      type: object
-      properties:
-        code:
-          type: string
-          pattern: ^[A-Z]{3}$
-          maxLength: 3
-        name:
-          type: string
-          maxLength: 80
-        symbol:
-          type: string
-          maxLength: 8
-        minor_units:
-          type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
-        symbol_position:
-          $ref: '#/components/schemas/SymbolPositionEnum'
-      required:
-      - code
-      - name
-      - symbol
-    CurrencyRate:
-      type: object
-      properties:
-        base_currency:
-          type: string
-        quote_currency:
-          type: string
-        rate:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,12}(?:\.\d{0,8})?$
-        source:
-          type: string
-          maxLength: 80
-        effective_at:
-          type: string
-          format: date-time
-        expires_at:
-          type: string
-          format: date-time
-          nullable: true
-      required:
-      - base_currency
-      - quote_currency
-      - rate
-    KindEnum:
-      enum:
-      - terms
-      - privacy
-      - marketing
-      type: string
-      description: |-
-        * `terms` - Terms of service
-        * `privacy` - Privacy policy
-        * `marketing` - Marketing communication
-    Language:
-      type: object
-      properties:
-        code:
-          type: string
-          pattern: ^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$
-          maxLength: 35
-        name:
-          type: string
-          maxLength: 80
-        native_name:
-          type: string
-          maxLength: 80
-        direction:
-          $ref: '#/components/schemas/LanguageDirectionEnum'
-      required:
-      - code
-      - name
-      - native_name
-    LanguageDirectionEnum:
-      enum:
-      - ltr
-      - rtl
-      type: string
-      description: |-
-        * `ltr` - LTR
-        * `rtl` - RTL
+          required:
+          - code
+          - message
+          - fields
+          - retryable
+          - trace_id
+          - details
+          properties:
+            code:
+              type: string
+              description: One of the docs/05 §1.3 registry codes
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: array
+                items: {}
+            retryable:
+              type: boolean
+            trace_id:
+              type: string
+            details:
+              type: object
     Liveness:
       type: object
       properties:
         status:
           type: string
-        service:
-          type: string
       required:
-      - service
       - status
     Meta:
       type: object
       properties:
         api_version:
           type: string
-        service:
+        min_web_version:
           type: string
-        request_id_header:
-          type: string
+        features:
+          type: object
+          additionalProperties:
+            type: boolean
       required:
       - api_version
-      - request_id_header
-      - service
-    Offer:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        original_price:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-        currency:
-          type: string
-        affiliate_url:
-          type: string
-          format: uri
-          maxLength: 1000
-        in_stock:
-          type: boolean
-        last_seen_at:
-          type: string
-          format: date-time
-        is_stale:
-          type: boolean
-          readOnly: true
-      required:
-      - affiliate_url
-      - currency
-      - id
-      - is_stale
-      - original_price
-    PaginatedProductListList:
-      type: object
-      required:
-      - results
-      properties:
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/ProductList'
-    PatchedAccountPreferences:
-      type: object
-      properties:
-        preferred_language:
-          type: string
-          nullable: true
-        timezone:
-          type: string
-          maxLength: 64
-    Problem:
-      type: object
-      properties:
-        type:
-          type: string
-        status:
-          type: integer
-        code:
-          type: string
-        message:
-          type: string
-        field_errors:
-          type: object
-          additionalProperties: {}
-        trace_id:
-          type: string
-        retryable:
-          type: boolean
-      required:
-      - code
-      - field_errors
-      - message
-      - retryable
-      - status
-      - trace_id
-      - type
-    ProductDetail:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        slug:
-          type: string
-          maxLength: 220
-          pattern: ^[-a-zA-Z0-9_]+$
-        name:
-          type: string
-          maxLength: 255
-        brand:
-          $ref: '#/components/schemas/Brand'
-        category:
-          $ref: '#/components/schemas/Category'
-        quality_score:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-        description:
-          type: string
-        variants:
-          type: array
-          items:
-            $ref: '#/components/schemas/Variant'
-      required:
-      - brand
-      - category
-      - id
-      - name
-      - slug
-      - updated_at
-      - variants
-    ProductList:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        slug:
-          type: string
-          maxLength: 220
-          pattern: ^[-a-zA-Z0-9_]+$
-        name:
-          type: string
-          maxLength: 255
-        brand:
-          $ref: '#/components/schemas/Brand'
-        category:
-          $ref: '#/components/schemas/Category'
-        quality_score:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - brand
-      - category
-      - id
-      - name
-      - slug
-      - updated_at
+      - features
+      - min_web_version
     Readiness:
       type: object
       properties:
         status:
           type: string
-        database:
-          type: string
-        cache:
-          type: string
-        broker:
-          type: string
-        storage:
-          type: string
+        checks:
+          type: object
+          additionalProperties:
+            type: string
       required:
-      - broker
-      - cache
-      - database
+      - checks
       - status
-      - storage
-    StatusEnum:
-      enum:
-      - scheduled
-      - cancelled
-      - completed
-      type: string
-      description: |-
-        * `scheduled` - Scheduled
-        * `cancelled` - Cancelled
-        * `completed` - Completed
-    SymbolPositionEnum:
-      enum:
-      - before
-      - after
-      type: string
-      description: |-
-        * `before` - Before
-        * `after` - After
-    TryOnConfig:
-      type: object
-      properties:
-        asset_id:
-          type: integer
-          readOnly: true
-        version:
-          type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
-        file_url:
-          type: string
-          format: uri
-          maxLength: 1000
-        content_hash:
-          type: string
-          maxLength: 64
-        metadata: {}
-      required:
-      - asset_id
-      - content_hash
-      - file_url
-      - version
-    Variant:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        source_sku:
-          type: string
-          maxLength: 255
-        name:
-          type: string
-          maxLength: 255
-        color:
-          type: string
-          maxLength: 80
-        size:
-          type: string
-          maxLength: 80
-        attributes: {}
-        offers:
-          type: array
-          items:
-            $ref: '#/components/schemas/Offer'
-      required:
-      - id
-      - offers
-      - source_sku
-  securitySchemes:
-    cookieAuth:
-      type: apiKey
-      in: cookie
-      name: sessionid
