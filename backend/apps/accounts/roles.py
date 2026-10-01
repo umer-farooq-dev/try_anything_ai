@@ -1,0 +1,52 @@
+"""Staff roles = Django groups seeded from the docs/09 §3 matrix (P2-T10).
+
+Each role lists `app_label.codename` permissions. Rows for apps that do not exist yet (catalog, assets, billing …)
+are added in the phase that builds them; permissions whose model does not exist yet are skipped by the sync.
+"""
+
+SUPPORT = "Support"
+PRODUCT_ADMIN = "Product Admin"
+ASSET_REVIEWER = "Asset Reviewer"
+BILLING_OPERATOR = "Billing Operator"
+PARTNER_MANAGER = "Partner Manager"
+SUPER_ADMIN = "Super Admin"
+
+# Matrix rows (docs/09 §3) → permissions
+VIEW_PEOPLE = ["accounts.view_user", "accounts.view_consentrecord", "accounts.view_usersessionmeta"]
+MANAGE_USERS = ["accounts.change_user", "accounts.change_usersessionmeta"]  # suspend + revoke sessions (P2-T13)
+LANGUAGES_AND_TRANSLATIONS = [
+    f"localization.{action}_{model}"
+    for model in ("language", "translationkey", "translation")
+    for action in ("view", "add", "change")
+]
+COUNTRIES = ["localization.view_country", "localization.change_country"]
+CURRENCIES_AND_RATES = [
+    "localization.view_currency",
+    "localization.add_currency",
+    "localization.change_currency",
+    "localization.view_currencyrate",
+    "localization.add_currencyrate",
+]
+DEFAULTS = ["localization.change_localizationsettings"]  # +re-auth
+SITE_SETTINGS = [  # +re-auth
+    "accounts.change_loginproviderconfig",
+    "accounts.change_captchaconfig",
+    "accounts.change_consentpolicy",
+    "waffle.change_switch",
+    "core.view_auditevent",
+]
+
+ROLES: dict[str, list[str]] = {
+    SUPPORT: VIEW_PEOPLE + MANAGE_USERS,
+    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES,
+    ASSET_REVIEWER: [],
+    BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES,
+    PARTNER_MANAGER: [],
+    SUPER_ADMIN: VIEW_PEOPLE
+    + MANAGE_USERS
+    + LANGUAGES_AND_TRANSLATIONS
+    + COUNTRIES
+    + CURRENCIES_AND_RATES
+    + DEFAULTS
+    + SITE_SETTINGS,
+}

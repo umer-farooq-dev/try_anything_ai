@@ -53,6 +53,7 @@ provider (DPA required, provider must not retain > 24 h).
 |---|---|---|---|---|---|---|
 | View users, consents, sessions | ✔ | – | – | ✔ (billing fields) | – | ✔ |
 | Revoke user sessions | ✔ | – | – | – | – | ✔ |
+| Suspend / reactivate users (Active ⇄ Banned, P2-T13) | ✔ | – | – | – | – | ✔ |
 | Brands/categories/products edit | – | ✔ | – | – | – | ✔ |
 | Sources: create/run/pause | – | ✔ | – | – | view | ✔ |
 | Source policy approve | – | – | – | – | – | ✔ (+reauth) |
@@ -74,7 +75,10 @@ provider (DPA required, provider must not retain > 24 h).
 | Default language / default currency | – | – | – | – | – | ✔ (+reauth) |
 | Site settings, feature switches | – | – | – | – | – | ✔ (+reauth) |
 | View VTON photos/results | ✘ never by default | ✘ | ✘ | ✘ | ✘ | ✘ (only with user-granted support ticket consent, audited) |
-Implement as permissions `app.action_model` + group seeds in a data migration. Tests assert the full matrix.
+Implement as permissions `app.action_model` + group seeds (`accounts/roles.py`, synced on every `migrate` by a
+`post_migrate` seed because permissions of later apps only exist then). Tests assert the full matrix.
+Staff must enrol TOTP and hold an MFA-verified session before any `/control/` page; "+reauth" writes need a
+sign-in within 10 minutes (the parked POST is replayed after re-authentication).
 
 ## 4. Security headers & config
 - CSP (web, single origin — ADR-024): `default-src 'self'; img-src 'self' data: blob: https://cdn.<domain>;

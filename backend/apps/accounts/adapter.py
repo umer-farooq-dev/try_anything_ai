@@ -3,6 +3,7 @@
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core import ratelimit
 from allauth.core.exceptions import ImmediateHttpResponse
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -27,6 +28,8 @@ class AccountAdapter(DefaultAccountAdapter):
     def post_login(self, request, user, **kwargs):
         # docs/07 F4: a guest who signs up or signs in keeps what they did as a guest.
         response = super().post_login(request, user, **kwargs)
+        if user.is_staff:
+            request.session.set_expiry(settings.STAFF_SESSION_AGE)  # docs/09 §4: staff sessions last 12 h
         guest = services.guest_from_cookie(request.COOKIES.get(services.GUEST_COOKIE))
         if guest is not None:
             services.merge_guest_into_user(user=user, guest=guest)

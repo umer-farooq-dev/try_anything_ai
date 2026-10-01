@@ -8,6 +8,7 @@ from apps.core.enums import SubjectType
 from apps.core.exceptions import DomainError, ImmutableRecordError
 from apps.core.models import AuditEvent
 from apps.core.subjects import Subject
+from conftest import sign_in_staff
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()
@@ -88,7 +89,7 @@ def test_P2_T07_consent_records_are_immutable(ops, camera_policy):
 
 
 def test_P2_T07_console_sets_policy_versions(client, ops):
-    client.force_login(ops)
+    sign_in_staff(client, ops)
     assert "Consent policies" in client.get("/control/").content.decode()
     response = client.post("/control/settings/consent-policies/", {"purpose": "TERMS", "version": "2026-10-01"})
     assert response.status_code == 302
@@ -99,5 +100,5 @@ def test_P2_T07_console_sets_policy_versions(client, ops):
 
 def test_P2_T07_console_page_needs_permission(client):
     staff = User.objects.create_user("staff@example.com", password=PASSWORD, is_staff=True)
-    client.force_login(staff)
+    sign_in_staff(client, staff)
     assert client.get("/control/settings/consent-policies/").status_code == 403

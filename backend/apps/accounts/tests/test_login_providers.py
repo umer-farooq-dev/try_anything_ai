@@ -12,6 +12,7 @@ from django.test import RequestFactory
 from apps.accounts import services
 from apps.accounts.models import LoginProviderConfig
 from apps.core.models import AuditEvent
+from conftest import sign_in_staff
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()
@@ -62,7 +63,7 @@ def test_P2_T03_changes_are_audited_without_the_secret(admin_user):
 
 
 def test_P2_T03_console_page_saves_and_never_shows_the_secret(client, admin_user):
-    client.force_login(admin_user)
+    sign_in_staff(client, admin_user)
     page = client.get("/control/settings/login-providers/")
     assert page.status_code == 200 and "/accounts/google/login/callback/" in page.content.decode()
     data = {"provider": "google", "enabled": "on", "client_id": "cid.apps", "secret": SECRET}
@@ -75,7 +76,7 @@ def test_P2_T03_console_page_saves_and_never_shows_the_secret(client, admin_user
 
 def test_P2_T03_console_page_requires_permission(client):
     staff = User.objects.create_user("staff@example.com", password=PASSWORD, is_staff=True)
-    client.force_login(staff)
+    sign_in_staff(client, staff)
     assert client.get("/control/settings/login-providers/").status_code == 403
     assert "/control/settings/login-providers/" not in client.get("/control/").content.decode()
 

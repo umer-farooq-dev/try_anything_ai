@@ -1,9 +1,10 @@
+from allauth.account.views import LoginView as AllauthLoginView
 from django.contrib import messages
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LogoutView
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import formats, timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -16,15 +17,15 @@ from apps.core.exceptions import DomainError
 from apps.core.selectors import audit_events
 from apps.localization import selectors as l10n
 
-from .access import staff_required
+from .access import reauth_required, staff_required
 from .forms import CaptchaForm, ConsentPolicyForm, LoginProviderForm
 
 
-class ControlLoginView(LoginView):
-    # ponytail: plain Django password login for staff until allauth + mandatory TOTP land in P2-T10.
+class ControlLoginView(AllauthLoginView):
+    """Staff sign-in on the Rizz page, through allauth: login rate limits and the TOTP stage apply (ADR-004)."""
+
     template_name = "control/auth/login.html"
-    redirect_authenticated_user = True
-    next_page = "control:dashboard"
+    success_url = reverse_lazy("control:dashboard")
 
 
 class ControlLogoutView(LogoutView):
@@ -53,6 +54,7 @@ def activity(request):
 
 
 @staff_required("accounts.change_loginproviderconfig")
+@reauth_required
 def login_providers(request):
     """System settings → third-party sign-in (ADR-031). ponytail: re-auth before saving arrives with P2-T10."""
     errors: dict[str, str] = {}
@@ -114,6 +116,7 @@ def user_status(request, public_id):
 
 
 @staff_required("accounts.change_captchaconfig")
+@reauth_required
 def bot_protection(request):
     """System settings → Cloudflare Turnstile for risky guests (OQ-5, ADR-031)."""
     error = None
@@ -136,6 +139,7 @@ def bot_protection(request):
 
 
 @staff_required("accounts.change_consentpolicy")
+@reauth_required
 def consent_policies(request):
     """System settings → the policy version each consent purpose is granted against (P2-T07)."""
     error_purpose = None

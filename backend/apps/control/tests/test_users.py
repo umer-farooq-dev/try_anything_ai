@@ -5,6 +5,7 @@ from django.test import Client
 
 from apps.accounts.models import UserSessionMeta
 from apps.core.models import AuditEvent
+from conftest import sign_in_staff
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()
@@ -28,7 +29,7 @@ def _status_url(user):
 
 
 def test_P2_T13_users_list_and_search(client, support, ada):
-    client.force_login(support)
+    sign_in_staff(client, support)
     page = client.get("/control/users/").content.decode()
     assert "ada@example.com" in page and "support@example.com" in page
     found = client.get("/control/users/?q=ADA").content.decode()
@@ -41,7 +42,7 @@ def test_P2_T13_ban_signs_the_user_out_everywhere_and_blocks_sign_in(client, sup
     ada_browser.get("/")  # session meta recorded
     assert ada_browser.get("/accounts/email/").status_code == 200
 
-    client.force_login(support)
+    sign_in_staff(client, support)
     assert client.post(_status_url(ada), {}).status_code == 302  # unchecked toggle = ban
     ada.refresh_from_db()
     assert (ada.status, ada.is_active) == ("SUSPENDED", False)
@@ -60,7 +61,7 @@ def test_P2_T13_ban_signs_the_user_out_everywhere_and_blocks_sign_in(client, sup
 
 def test_P2_T13_staff_cannot_ban_themselves_or_a_superuser(client, support):
     root = User.objects.create_superuser("root@example.com", password=PASSWORD)
-    client.force_login(support)
+    sign_in_staff(client, support)
     client.post(_status_url(support), {})
     client.post(_status_url(root), {})
     support.refresh_from_db()
@@ -71,9 +72,9 @@ def test_P2_T13_staff_cannot_ban_themselves_or_a_superuser(client, support):
 def test_P2_T13_users_screen_needs_permissions(client, ada):
     viewer = User.objects.create_user("viewer@example.com", password=PASSWORD, is_staff=True)
     viewer.user_permissions.add(Permission.objects.get(codename="view_user"))
-    client.force_login(User.objects.get(pk=viewer.pk))
+    sign_in_staff(client, User.objects.get(pk=viewer.pk))
     assert client.get("/control/users/").status_code == 200
     assert client.post(_status_url(ada), {}).status_code == 403  # view-only staff cannot ban
     nobody = User.objects.create_user("staff@example.com", password=PASSWORD, is_staff=True)
-    client.force_login(nobody)
+    sign_in_staff(client, nobody)
     assert client.get("/control/users/").status_code == 403

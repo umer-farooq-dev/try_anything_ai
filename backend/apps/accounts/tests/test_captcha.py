@@ -7,6 +7,7 @@ from waffle.testutils import override_switch
 from apps.accounts import captcha, services
 from apps.accounts.models import CaptchaConfig, GuestSession
 from apps.core.models import AuditEvent
+from conftest import sign_in_staff
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()
@@ -82,7 +83,7 @@ def test_P2_T08_switch_off_means_no_captcha(client, turnstile):
 
 
 def test_P2_T08_console_saves_keys_threshold_and_switch(client, ops, django_capture_on_commit_callbacks):
-    client.force_login(ops)
+    sign_in_staff(client, ops)
     page = client.get("/control/settings/bot-protection/")
     assert page.status_code == 200
     data = {"enabled": "on", "site_key": "0x4AAA", "secret": SECRET, "risk_threshold": "55"}
@@ -98,7 +99,7 @@ def test_P2_T08_console_saves_keys_threshold_and_switch(client, ops, django_capt
 
 
 def test_P2_T08_cannot_switch_on_without_keys(client, ops):
-    client.force_login(ops)
+    sign_in_staff(client, ops)
     response = client.post("/control/settings/bot-protection/", {"enabled": "on", "risk_threshold": "70"})
     assert response.status_code == 200 and not CaptchaConfig.objects.exists()
 

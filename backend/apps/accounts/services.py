@@ -7,6 +7,7 @@ from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from waffle.models import Switch
 
@@ -356,3 +357,18 @@ def set_user_status(*, user, status: str, actor, request=None):
         request=request,
     )
     return user
+
+
+def sync_roles() -> None:
+    """Make each staff group hold exactly its docs/09 §3 permissions (those whose model exists yet)."""
+    from django.contrib.auth.models import Group, Permission
+
+    from .roles import ROLES
+
+    for name, perms in ROLES.items():
+        group, _ = Group.objects.get_or_create(name=name)
+        wanted = Q()
+        for perm in perms:
+            app_label, codename = perm.split(".")
+            wanted |= Q(content_type__app_label=app_label, codename=codename)
+        group.permissions.set(Permission.objects.filter(wanted) if perms else [])

@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.google",
+    "allauth.mfa",
     "apps.core",
     "apps.accounts",
     "apps.localization",
@@ -124,7 +125,11 @@ SOCIALACCOUNT_PROVIDERS = {"google": {"SCOPE": ["openid", "email", "profile"]}}
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False  # no silent merge with a password account (ADR-004)
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
 SESSION_COOKIE_NAME = "ta_session"  # docs/05 §1.2
-SESSION_COOKIE_AGE = 14 * 24 * 60 * 60  # users 14 d; staff 12 h (docs/09 §4) arrives with P2-T10
+SESSION_COOKIE_AGE = 14 * 24 * 60 * 60  # users 14 d (docs/09 §4)
+STAFF_SESSION_AGE = 12 * 60 * 60  # staff 12 h, set at sign-in by AccountAdapter.post_login
+# Staff MFA (ADR-004/023): TOTP + recovery codes, mandatory before any /control/ page; re-auth window 10 min.
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+ACCOUNT_REAUTHENTICATION_TIMEOUT = 10 * 60
 
 # Languages, currencies and countries are data (ADR-025); these are Django's engine defaults only.
 LANGUAGE_CODE = "en"
