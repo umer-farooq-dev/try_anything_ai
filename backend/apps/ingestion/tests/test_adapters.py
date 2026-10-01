@@ -124,6 +124,7 @@ def test_P3_T05_download_uses_the_secret_conditional_get_and_gzip(source, monkey
     assert calls[0][1]["User-Agent"].startswith("TryAnythingBot/1.0")
 
     source.last_cursor = cursor
+
     def not_modified(url, **kwargs):
         calls.append((url, kwargs["headers"]))
         return _Response(304)
