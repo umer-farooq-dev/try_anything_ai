@@ -154,6 +154,7 @@ EMAIL_CONFIG = env.email("EMAIL_URL", default="consolemail://")
 vars().update(EMAIL_CONFIG)
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024  # docs/09 §4
+MESSAGE_TAGS = {40: "danger"}  # messages.ERROR → Bootstrap's alert-danger (console + website)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],

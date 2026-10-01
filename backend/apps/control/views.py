@@ -2,14 +2,17 @@ from django.contrib import messages
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import formats, timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from apps.accounts import selectors as accounts_selectors
 from apps.accounts import services as accounts_services
-from apps.accounts.enums import ConsentPurpose
+from apps.accounts.enums import ConsentPurpose, UserStatus
 from apps.core import health
+from apps.core.exceptions import DomainError
 from apps.core.selectors import audit_events
 from apps.localization import selectors as l10n
 
@@ -83,6 +86,31 @@ def login_providers(request):
         for config in accounts_selectors.login_providers()
     ]
     return render(request, "control/pages/login_providers.html", {"providers": providers})
+
+
+@staff_required("accounts.view_user")
+def users(request):
+    """People → Users: everyone with an account; Active ⇄ Suspended toggle (P2-T13; self-service deletion is OQ-12)."""
+    search = request.GET.get("q", "")
+    page = Paginator(accounts_selectors.users(search), 25).get_page(request.GET.get("page"))
+    return render(request, "control/pages/users.html", {"users": page, "search": search})
+
+
+@staff_required("accounts.change_user")
+@require_POST
+def user_status(request, public_id):
+    target = get_object_or_404(accounts_selectors.users(), public_id=public_id)
+    status = UserStatus.ACTIVE if request.POST.get("active") else UserStatus.SUSPENDED
+    try:
+        accounts_services.set_user_status(user=target, status=status, actor=request.user, request=request)
+    except DomainError:
+        messages.error(request, l10n.t("control.users.not_allowed", language=request.locale.language.code))
+    else:
+        key = "control.users.activated" if status == UserStatus.ACTIVE else "control.users.suspended"
+        messages.success(request, l10n.t(key, language=request.locale.language.code, email=target.email))
+    next_url = request.POST.get("next", "")
+    safe = url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure())
+    return redirect(next_url if safe and next_url else "control:users")
 
 
 @staff_required("accounts.change_captchaconfig")

@@ -2,10 +2,19 @@ from datetime import timedelta
 
 import waffle
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from .enums import ConsentPurpose, LoginProvider
-from .models import CaptchaConfig, ConsentPolicy, ConsentRecord, LoginProviderConfig, UserSessionMeta
+from .models import CaptchaConfig, ConsentPolicy, ConsentRecord, LoginProviderConfig, User, UserSessionMeta
+
+
+def users(search: str = ""):
+    """Console users list, newest first; `search` matches email or display name."""
+    rows = User.objects.order_by("-created_at", "-id")
+    if search := search.strip():
+        rows = rows.filter(Q(email__icontains=search) | Q(display_name__icontains=search))
+    return rows
 
 
 def captcha_settings() -> dict:

@@ -19,6 +19,7 @@ class Group:
 
 NAV = (
     Group("control.nav.workspace", (Item("control.nav.dashboard", "iconoir-home-simple", "control:dashboard"),)),
+    Group("control.nav.people", (Item("control.nav.users", "iconoir-group", "control:users", "accounts.view_user"),)),
     Group(
         "control.nav.system",
         (

@@ -19,8 +19,16 @@ from apps.core.subjects import Subject, transfer_subject
 
 from . import captcha
 from .devices import device_class, device_label
-from .enums import ConsentPurpose, DeviceClass
-from .models import CaptchaConfig, ConsentPolicy, ConsentRecord, GuestSession, LoginProviderConfig, UserSessionMeta
+from .enums import ConsentPurpose, DeviceClass, UserStatus
+from .models import (
+    CaptchaConfig,
+    ConsentPolicy,
+    ConsentRecord,
+    GuestSession,
+    LoginProviderConfig,
+    User,
+    UserSessionMeta,
+)
 
 GUEST_COOKIE = "ta_guest"
 GUEST_TTL = timedelta(days=30)  # ADR-005 / docs/04: sliding on use...
@@ -320,3 +328,31 @@ def save_captcha_config(*, enabled: bool, site_key: str, secret: str, risk_thres
         request=request,
     )
     return config
+
+
+@transaction.atomic
+def set_user_status(*, user, status: str, actor, request=None):
+    """Staff Active ⇄ Suspended (P2-T13). Suspended users cannot sign in and lose every session at once."""
+    if status not in (UserStatus.ACTIVE, UserStatus.SUSPENDED):
+        raise DomainError("VALIDATION_ERROR", fields={"status": ["invalid_choice"]})
+    if user.pk == actor.pk or (user.is_superuser and not actor.is_superuser):
+        raise DomainError("PERMISSION_DENIED")
+    user = User.objects.select_for_update().get(pk=user.pk)
+    before = {"status": user.status}
+    if user.status == status:
+        return user
+    user.status = status
+    user.is_active = status == UserStatus.ACTIVE  # Django/allauth refuse sign-in and drop sessions when inactive
+    user.save(update_fields=["status", "is_active", "updated_at"])
+    if status == UserStatus.SUSPENDED:
+        _revoke(UserSessionMeta.objects.filter(user=user), actor=actor, request=request)
+    record_audit(
+        action="user.status_changed",
+        target_type="accounts.user",
+        target_public_id=user.public_id,
+        actor=actor,
+        before=before,
+        after={"status": status},
+        request=request,
+    )
+    return user

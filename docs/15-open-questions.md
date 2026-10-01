@@ -56,6 +56,12 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
   the brand stays visible.
 - Resolved in: ADR-027     - Status: RESOLVED
 
+### OQ-12: Self-service data export and account deletion (P2-T09)
+- Raised by: founder - Date: 2026-10-01 - Phase/task: P2-T09
+- Decision for now: deferred. Users cannot export or delete their account themselves; staff set Active /
+  Suspended in the control users screen. Status: OPEN — revisit before launching where privacy law requires
+  self-service export/deletion (docs/09 §5).
+
 ### OQ-11: Machine-translation provider
 - Raised by: Claude Code - Date: 2026-09-30 - Phase/task: P2-T16
 - Blocking: automatic translation only (manual translation and the Fake provider work without it).

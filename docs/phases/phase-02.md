@@ -24,11 +24,11 @@ Guests can use the site safely with limits; users can sign up, sign in (email or
 | P2-T06 | `merge_guest_into_user` + allauth adapter hook (F4) |
 | P2-T07 | ConsentRecord + `/me/consents` + policy version setting |
 | P2-T08 | Guest risk score + CAPTCHA integration behind `guest_captcha` (OQ-5) |
-| P2-T09 | DataRequest export/deletion (F9) with re-auth |
+| P2-T09 | **DEFERRED (founder, 2026-10-01).** DataRequest export/deletion (F9) with re-auth. For now users cannot export data or delete their account themselves; account status is managed by staff (P2-T13 users screen: Active / Suspended). Revisit before launch in markets that require it |
 | P2-T10 | Staff groups + permissions seed (matrix `09` §3); allauth MFA mandatory for staff before any `/control/` page; control env banner; re-auth decorator |
 | P2-T11 | Website (Pixio): allauth templates for login, signup, verify, reset, Google callback, MFA, reauth; account/security, account/privacy pages; consent sheet JS module |
 | P2-T12 | Purge tasks: expired guests, revoked session meta (`09` §1) |
-| P2-T13 | Control: users & sessions (view, suspend, revoke), consents/data requests (view), roles matrix (read-only) |
+| P2-T13 | Control: users & sessions (view, suspend, revoke), consents/data requests (view), roles matrix (read-only). *Users list + search + Active/Suspended toggle done early (founder, 2026-10-01).* |
 | P2-T14 | Control: languages (add/edit/enable), translation keys, translations (draft/publish, CSV import/export, coverage per language), currencies, currency rates, countries, default language/currency (Super Admin + re-auth) — all audited |
 | P2-T15 | `content` app: ContentPage, EmailTemplate + translations, safe markdown rendering, control screens; all account emails (verify, reset, security notices) sent from EmailTemplate in the recipient's language |
 | P2-T16 | `TranslationProvider` interface + FakeTranslationProvider; `localization.translate_content` task (F11); control translation review queue (DRAFT/outdated rows per language); real provider once OQ-11 is resolved |
@@ -43,7 +43,8 @@ Guests can use the site safely with limits; users can sign up, sign in (email or
 - Given staff user without MFA, when accessing any `/control/` page, then MFA enrollment enforced.
 - Given each role, when calling every staff action, then allowed exactly per matrix (parametrized test).
 - Given consent revoked, then latest ConsentRecord granted=false and earlier records unchanged.
-- Given deletion request verified, then user anonymised, sessions revoked, evidence recorded.
+- ~~Given deletion request verified, then user anonymised, sessions revoked, evidence recorded.~~ (P2-T09 deferred)
+- Given staff suspends a user, then status SUSPENDED, the user cannot sign in, all sessions are revoked, audited.
 - Given a translation whose placeholders differ from the key, then publish is rejected.
 - Given a translation value containing `<script>`, then pages render it escaped.
 - Given the default language/currency, then it cannot be disabled or deleted.

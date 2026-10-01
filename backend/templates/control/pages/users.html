@@ -1,0 +1,53 @@
+{% extends 'control/layout.html' %}
+{% load static localization %}
+{% block title %}{% t 'control.nav.users' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.users' %}{% endblock %}
+{% block page_content %}
+<div class="card mt-3">
+    <div class="card-header">
+        <form class="d-flex gap-2" method="get" role="search">
+            <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="{% t 'control.users.search' %}" aria-label="{% t 'control.users.search' %}">
+            <button class="btn btn-primary" type="submit">{% t 'control.users.search_button' %}</button>
+        </form>
+    </div>
+    <div class="card-body pt-0"><div class="table-responsive">
+        <table class="table mb-0 align-middle">
+            <thead class="table-light"><tr>
+                <th scope="col">{% t 'control.users.email' %}</th>
+                <th scope="col">{% t 'control.users.name' %}</th>
+                <th scope="col">{% t 'control.users.role' %}</th>
+                <th scope="col">{% t 'control.users.joined' %}</th>
+                <th scope="col">{% t 'control.users.last_login' %}</th>
+                <th scope="col">{% t 'control.users.status' %}</th>
+            </tr></thead>
+            <tbody>{% for user in users %}
+                <tr>
+                    <td class="text-break">{{ user.email }}{% if user.email_verified_at %} <span class="badge bg-info-subtle text-info">{% t 'control.users.verified' %}</span>{% endif %}</td>
+                    <td>{{ user.display_name }}</td>
+                    <td>{% if user.is_staff %}{% t 'control.users.staff' %}{% else %}{% t 'control.users.customer' %}{% endif %}</td>
+                    <td class="text-nowrap">{{ user.created_at|date:"Y-m-d" }}</td>
+                    <td class="text-nowrap">{% if user.last_login %}{{ user.last_login|date:"Y-m-d H:i" }}{% else %}<span class="text-muted">{% t 'control.users.never' %}</span>{% endif %}</td>
+                    <td>
+                        <form class="d-flex align-items-center gap-2" method="post" action="{% url 'control:user_status' user.public_id %}">{% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" name="active" id="active-{{ user.public_id }}" data-autosubmit{% if user.status == 'ACTIVE' %} checked{% endif %}{% if user.pk == request.user.pk %} disabled{% endif %} aria-label="{% t 'control.users.toggle' %}">
+                            </div>
+                            {% if user.status == 'ACTIVE' %}<span class="badge bg-success-subtle text-success">{% t 'control.users.active' %}</span>{% else %}<span class="badge bg-danger-subtle text-danger">{% t 'control.users.banned' %}</span>{% endif %}
+                            <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.users.apply' %}</button></noscript>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">{% t 'control.users.empty' %}</td></tr>
+            {% endfor %}</tbody>
+        </table>
+    </div>
+    <nav class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted">{% t 'control.activity.page' number=users.number total=users.paginator.num_pages %}</span>
+        <div class="btn-group">{% if users.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ search|urlencode }}&amp;page={{ users.previous_page_number }}">{% t 'control.activity.previous' %}</a>{% endif %}{% if users.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ search|urlencode }}&amp;page={{ users.next_page_number }}">{% t 'control.activity.next' %}</a>{% endif %}</div>
+    </nav>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'control/js/autosubmit.js' %}"></script>{% endblock %}
