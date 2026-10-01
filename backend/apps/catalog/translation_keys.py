@@ -23,3 +23,8 @@ KEYS = {
     for name, choices in _ENUMS.items()
     for value, label in choices.choices
 }
+
+KEYS |= {
+    "catalog.price_notice": "Price and availability come from the shop and were checked at the time shown; "
+    "they may have changed since.",
+}

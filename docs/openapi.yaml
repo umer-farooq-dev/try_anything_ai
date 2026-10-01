@@ -22,6 +22,194 @@ paths:
               schema:
                 $ref: '#/components/schemas/BootstrapOut'
           description: ''
+  /api/v1/brands:
+    get:
+      operationId: brands_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: letter
+        schema:
+          type: string
+          pattern: ^[A-Za-z]$
+          minLength: 1
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: tier
+        schema:
+          enum:
+          - LUXURY
+          - PREMIUM
+          - HIGH_STREET
+          - LOCAL
+          type: string
+          minLength: 1
+        description: |-
+          * `LUXURY` - Luxury
+          * `PREMIUM` - Premium
+          * `HIGH_STREET` - High Street
+          * `LOCAL` - Local
+      tags:
+      - brands
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBrandItemList'
+          description: ''
+  /api/v1/brands/{slug}:
+    get:
+      operationId: brands_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - brands
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrandDetail'
+          description: ''
+  /api/v1/brands/{slug}/new-arrivals:
+    get:
+      operationId: brands_new_arrivals_list
+      description: A cursor-paginated product list; `?sort=` decides the cursor order.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: color
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: currency
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: gender
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: in_stock
+        schema:
+          type: boolean
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: new_arrivals
+        schema:
+          type: boolean
+      - in: query
+        name: price_max
+        schema:
+          type: string
+      - in: query
+        name: price_min
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: size
+        schema:
+          type: array
+          items:
+            type: string
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: sort
+        schema:
+          type: string
+      - in: query
+        name: tryon_mode
+        schema:
+          type: array
+          items:
+            type: string
+      tags:
+      - brands
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductListItemList'
+          description: ''
+  /api/v1/categories:
+    get:
+      operationId: categories_list
+      tags:
+      - categories
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryNode'
+          description: ''
   /api/v1/guest/session:
     post:
       operationId: guest_session_create
@@ -89,6 +277,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/Readiness'
           description: ''
+  /api/v1/home:
+    get:
+      operationId: home_retrieve
+      tags:
+      - home
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeOut'
+          description: ''
   /api/v1/me/consents:
     get:
       operationId: me_consents_list
@@ -150,6 +353,141 @@ paths:
               schema:
                 $ref: '#/components/schemas/Meta'
           description: ''
+  /api/v1/products:
+    get:
+      operationId: products_list
+      description: A cursor-paginated product list; `?sort=` decides the cursor order.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: color
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: currency
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: gender
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: in_stock
+        schema:
+          type: boolean
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: new_arrivals
+        schema:
+          type: boolean
+      - in: query
+        name: price_max
+        schema:
+          type: string
+      - in: query
+        name: price_min
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: size
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: sort
+        schema:
+          type: string
+      - in: query
+        name: tryon_mode
+        schema:
+          type: array
+          items:
+            type: string
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductListItemList'
+          description: ''
+  /api/v1/products/{slug}:
+    get:
+      operationId: products_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/v1/search/suggest:
+    get:
+      operationId: search_suggest_retrieve
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 2
+        required: true
+      tags:
+      - search
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestOut'
+          description: ''
 components:
   schemas:
     BootstrapOut:
@@ -180,6 +518,195 @@ components:
       - default_language
       - languages
       - viewer
+    BrandCategoryOut:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        path:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - id
+      - kind
+      - name
+      - path
+      - slug
+    BrandDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        tier:
+          type: string
+        country:
+          type: string
+        is_featured:
+          type: boolean
+        logo:
+          allOf:
+          - $ref: '#/components/schemas/MediaOut'
+          nullable: true
+        description:
+          type: string
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrandCategoryOut'
+          readOnly: true
+      required:
+      - categories
+      - country
+      - description
+      - id
+      - is_featured
+      - logo
+      - name
+      - slug
+      - tier
+    BrandItem:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        tier:
+          type: string
+        country:
+          type: string
+        is_featured:
+          type: boolean
+        logo:
+          allOf:
+          - $ref: '#/components/schemas/MediaOut'
+          nullable: true
+      required:
+      - country
+      - id
+      - is_featured
+      - logo
+      - name
+      - slug
+      - tier
+    BrandRef:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
+      - slug
+    BuyOut:
+      type: object
+      properties:
+        redirect_url:
+          type: string
+          nullable: true
+          description: Signed /r/ link (P4-T05); null until then
+        merchant_domain:
+          type: string
+          nullable: true
+      required:
+      - merchant_domain
+      - redirect_url
+    CategoryNode:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        path:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+        children:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: CategoryNode items
+      required:
+      - children
+      - id
+      - kind
+      - name
+      - path
+      - slug
+    CategoryRef:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        path:
+          type: string
+        kind:
+          type: string
+      required:
+      - id
+      - kind
+      - path
+      - slug
+    ColorsEnum:
+      enum:
+      - BLACK
+      - WHITE
+      - GREY
+      - BROWN
+      - BEIGE
+      - RED
+      - PINK
+      - ORANGE
+      - YELLOW
+      - GREEN
+      - BLUE
+      - PURPLE
+      - GOLD
+      - SILVER
+      - MULTI
+      - OTHER
+      type: string
+      description: |-
+        * `BLACK` - Black
+        * `WHITE` - White
+        * `GREY` - Grey
+        * `BROWN` - Brown
+        * `BEIGE` - Beige
+        * `RED` - Red
+        * `PINK` - Pink
+        * `ORANGE` - Orange
+        * `YELLOW` - Yellow
+        * `GREEN` - Green
+        * `BLUE` - Blue
+        * `PURPLE` - Purple
+        * `GOLD` - Gold
+        * `SILVER` - Silver
+        * `MULTI` - Multi
+        * `OTHER` - Other
     ConsentIn:
       type: object
       properties:
@@ -289,6 +816,18 @@ components:
               type: string
             details:
               type: object
+    GenderEnum:
+      enum:
+      - WOMEN
+      - MEN
+      - UNISEX
+      - KIDS
+      type: string
+      description: |-
+        * `WOMEN` - Women
+        * `MEN` - Men
+        * `UNISEX` - Unisex
+        * `KIDS` - Kids
     GuestSessionIn:
       type: object
       properties:
@@ -307,6 +846,31 @@ components:
       required:
       - expires_at
       - id
+    HomeOut:
+      type: object
+      properties:
+        featured_brands:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrandItem'
+        new_arrivals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductListItem'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryNode'
+        banners:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - banners
+      - categories
+      - featured_brands
+      - new_arrivals
     LanguageOut:
       type: object
       properties:
@@ -330,6 +894,26 @@ components:
           type: string
       required:
       - status
+    MediaOut:
+      type: object
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+          readOnly: true
+        width:
+          type: integer
+        height:
+          type: integer
+        role:
+          type: string
+      required:
+      - height
+      - id
+      - role
+      - url
+      - width
     Meta:
       type: object
       properties:
@@ -345,6 +929,211 @@ components:
       - api_version
       - features
       - min_web_version
+    MoneyOut:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+      required:
+      - amount
+      - currency
+    PaginatedBrandItemList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      - has_more
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrandItem'
+        next_cursor:
+          type: string
+          nullable: true
+        has_more:
+          type: boolean
+    PaginatedProductListItemList:
+      type: object
+      required:
+      - results
+      - next_cursor
+      - has_more
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductListItem'
+        next_cursor:
+          type: string
+          nullable: true
+        has_more:
+          type: boolean
+    PdpTryOnOut:
+      type: object
+      properties:
+        mode:
+          type: string
+        beta:
+          type: boolean
+        instructions_key:
+          type: string
+        requires_consent:
+          type: array
+          items:
+            type: string
+      required:
+      - beta
+      - instructions_key
+      - mode
+      - requires_consent
+    ProductDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        brand:
+          $ref: '#/components/schemas/BrandRef'
+        category:
+          $ref: '#/components/schemas/CategoryRef'
+        price:
+          allOf:
+          - $ref: '#/components/schemas/MoneyOut'
+          nullable: true
+          readOnly: true
+        compare_at:
+          allOf:
+          - $ref: '#/components/schemas/MoneyOut'
+          nullable: true
+          readOnly: true
+        in_stock:
+          type: boolean
+          readOnly: true
+        image:
+          allOf:
+          - $ref: '#/components/schemas/MediaOut'
+          nullable: true
+        tryon:
+          allOf:
+          - $ref: '#/components/schemas/PdpTryOnOut'
+          readOnly: true
+        is_new:
+          type: boolean
+          readOnly: true
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColorsEnum'
+          readOnly: true
+        description:
+          type: string
+        gender:
+          $ref: '#/components/schemas/GenderEnum'
+        attributes:
+          type: object
+          additionalProperties: {}
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaOut'
+          readOnly: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantOut'
+          readOnly: true
+        offers_checked_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        price_notice:
+          type: string
+          readOnly: true
+        buy:
+          allOf:
+          - $ref: '#/components/schemas/BuyOut'
+          readOnly: true
+      required:
+      - attributes
+      - brand
+      - buy
+      - category
+      - colors
+      - compare_at
+      - description
+      - gender
+      - id
+      - image
+      - in_stock
+      - is_new
+      - media
+      - offers_checked_at
+      - price
+      - price_notice
+      - slug
+      - title
+      - tryon
+      - variants
+    ProductListItem:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        brand:
+          $ref: '#/components/schemas/BrandRef'
+        category:
+          $ref: '#/components/schemas/CategoryRef'
+        price:
+          allOf:
+          - $ref: '#/components/schemas/MoneyOut'
+          nullable: true
+          readOnly: true
+        compare_at:
+          allOf:
+          - $ref: '#/components/schemas/MoneyOut'
+          nullable: true
+          readOnly: true
+        in_stock:
+          type: boolean
+          readOnly: true
+        image:
+          allOf:
+          - $ref: '#/components/schemas/MediaOut'
+          nullable: true
+        tryon:
+          $ref: '#/components/schemas/TryOnOut'
+        is_new:
+          type: boolean
+          readOnly: true
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColorsEnum'
+          readOnly: true
+      required:
+      - brand
+      - category
+      - colors
+      - compare_at
+      - id
+      - image
+      - in_stock
+      - is_new
+      - price
+      - slug
+      - title
+      - tryon
     PurposeEnum:
       enum:
       - TERMS
@@ -377,6 +1166,86 @@ components:
       required:
       - checks
       - status
+    SuggestOut:
+      type: object
+      properties:
+        brands:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrandRef'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestProduct'
+      required:
+      - brands
+      - products
+    SuggestProduct:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        brand:
+          $ref: '#/components/schemas/BrandRef'
+        image:
+          allOf:
+          - $ref: '#/components/schemas/MediaOut'
+          nullable: true
+      required:
+      - brand
+      - id
+      - image
+      - slug
+      - title
+    TryOnOut:
+      type: object
+      properties:
+        mode:
+          type: string
+        beta:
+          type: boolean
+      required:
+      - beta
+      - mode
+    VariantOut:
+      type: object
+      properties:
+        id:
+          type: string
+        color_name:
+          type: string
+        color_family:
+          type: string
+        color_hex:
+          type: string
+        size_label:
+          type: string
+        in_stock:
+          type: boolean
+          readOnly: true
+        price:
+          allOf:
+          - $ref: '#/components/schemas/MoneyOut'
+          nullable: true
+          readOnly: true
+        media_ids:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - color_family
+      - color_hex
+      - color_name
+      - id
+      - in_stock
+      - media_ids
+      - price
+      - size_label
     ViewerOut:
       type: object
       properties:

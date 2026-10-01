@@ -1,9 +1,15 @@
-"""Read side of the catalog. Public selectors (only PUBLISHED products of ACTIVE brands) arrive with P3-T10."""
+"""Read side of the catalog: console selectors, ingestion lookups and the public catalog (P3-T10)."""
 
-from django.db.models import Count, Q
+from datetime import timedelta
+from typing import Any
 
-from .enums import RightsStatus
-from .models import Brand, Category, Offer, Product, ProductMedia, SiteSetting, Variant
+from django.contrib.postgres.search import SearchQuery, SearchRank, TrigramWordSimilarity
+from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Subquery
+from django.db.models.functions import JSONObject
+from django.utils import timezone
+
+from .enums import BrandStatus, ProductStatus, RightsStatus
+from .models import Brand, BrandCategory, Category, Offer, Product, ProductMedia, SiteSetting, Variant
 
 
 def site_settings() -> SiteSetting:
@@ -83,3 +89,153 @@ def source_media(*, source, pending_only: bool) -> list[ProductMedia]:
     if pending_only:
         media = media.filter(width=0)
     return list(media.select_related("product").distinct().order_by("id"))
+
+
+# --- Public read side (docs/05 §2.5): PUBLISHED products of ACTIVE brands only. Viewer-country filtering
+# (ADR-027 `available_in`) joins these selectors in P3-T15.
+
+TYPO_SIMILARITY = 0.5  # trigram word similarity: the fallback for misspelt queries (ADR-006)
+SUGGEST_LIMIT = 8
+HOME_NEW_ARRIVALS = 12
+
+
+def _fresh_offers():
+    return Offer.objects.filter(variant__product=OuterRef("pk"), variant__is_active=True, is_stale=False)
+
+
+def _listable():
+    """Listable products with their `best` offer (in stock first, then cheapest) as JSON and its `price`."""
+    best = _fresh_offers().order_by("-in_stock", "amount", "id")
+    offer = JSONObject(amount="amount", currency="currency", compare_at="compare_at_amount", in_stock="in_stock")
+    return (
+        Product.objects.filter(status=ProductStatus.PUBLISHED, brand__status=BrandStatus.ACTIVE, merged_into=None)
+        .annotate(best=Subquery(best.values(json=offer)[:1]), price=Subquery(best.values("amount")[:1]))
+        .select_related("brand", "category", "primary_media")
+    )
+
+
+def public_products():
+    return _listable().prefetch_related(Prefetch("variants", queryset=Variant.objects.filter(is_active=True)))
+
+
+def new_arrival_since(now=None):
+    """docs/04: new = first seen within SiteSetting.new_arrival_days."""
+    return (now or timezone.now()) - timedelta(days=site_settings().new_arrival_days)
+
+
+def filter_products(rows, *, filters: dict, since=None):
+    """Apply validated `/products` filters (docs/05 §2.5). → (rows, ordering)."""
+    if brands := filters.get("brand"):
+        rows = rows.filter(brand__slug__in=brands)
+    if path := filters.get("category"):
+        rows = rows.filter(Q(category__path=path) | Q(category__path__startswith=f"{path}/"))
+    for name, field in (("color", "color_family__in"), ("size", "size_label__in")):
+        if values := filters.get(name):
+            variants = Variant.objects.filter(product=OuterRef("pk"), is_active=True, **{field: values})
+            rows = rows.filter(Exists(variants))
+    if genders := filters.get("gender"):
+        rows = rows.filter(gender__in=genders)
+    if modes := filters.get("tryon_mode"):
+        rows = rows.filter(tryon_mode__in=modes)
+    if filters.get("in_stock"):
+        rows = rows.filter(Exists(_fresh_offers().filter(in_stock=True)))
+    if filters.get("new_arrivals"):
+        rows = rows.filter(first_seen_at__gte=since or new_arrival_since())
+    low, high = filters.get("price_min"), filters.get("price_max")
+    if low is not None or high is not None:  # in the offer's own currency: the API never converts (docs/05 §1.8)
+        offers = _fresh_offers().filter(currency=filters["currency"])
+        offers = offers.filter(amount__gte=low) if low is not None else offers
+        offers = offers.filter(amount__lte=high) if high is not None else offers
+        rows = rows.filter(Exists(offers))
+    sort = filters.get("sort") or ("relevance" if filters.get("q") else "newest")
+    orderings: dict[str, tuple[str, ...]] = {"price_asc": ("price", "id"), "price_desc": ("-price", "-id")}
+    ordering = orderings.get(sort, ("-first_seen_at", "-id"))
+    if query := (filters.get("q") or "").strip():
+        search = SearchQuery(query, config="simple", search_type="websearch")
+        rows = rows.annotate(
+            rank=SearchRank(F("search_vector"), search), similarity=TrigramWordSimilarity(query, "title")
+        )
+        rows = rows.filter(Q(search_vector=search) | Q(similarity__gte=TYPO_SIMILARITY))
+        if sort == "relevance":
+            ordering = ("-rank", "-similarity", "-id")
+    return rows, ordering
+
+
+def public_product(slug: str) -> Product | None:
+    fresh = Prefetch("offers", queryset=Offer.objects.filter(is_stale=False).order_by("-in_stock", "amount"))
+    return (
+        _listable()
+        .prefetch_related(
+            Prefetch("variants", queryset=Variant.objects.filter(is_active=True).prefetch_related(fresh)),
+            Prefetch("media", queryset=ProductMedia.objects.filter(rights_status=RightsStatus.APPROVED)),
+        )
+        .filter(slug=slug)
+        .first()
+    )
+
+
+def public_brands(*, search: str = "", tier: str = "", letter: str = ""):
+    rows = Brand.objects.filter(status=BrandStatus.ACTIVE).select_related("logo")
+    if search := search.strip():
+        rows = rows.filter(name__icontains=search)
+    if tier:
+        rows = rows.filter(tier=tier)
+    if letter:
+        rows = rows.filter(name__istartswith=letter)
+    return rows
+
+
+def public_brand(slug: str) -> Brand | None:
+    return public_brands().filter(slug=slug).first()
+
+
+def brand_categories(brand: Brand) -> list[dict]:
+    """Categories the brand has listable products in, with live counts (per viewer country from P3-T15),
+    minus those staff hid; BrandCategory.sort_order first, then path."""
+    hidden = BrandCategory.objects.filter(brand=brand, is_visible=False).values("category_id")
+    order = BrandCategory.objects.filter(brand=brand, category=OuterRef("category_id")).values("sort_order")[:1]
+    return list(
+        Product.objects.filter(pk__in=public_products().filter(brand=brand).values("pk"))
+        .exclude(category_id__in=hidden)
+        .values("category_id")
+        .annotate(count=Count("id"), sort=Subquery(order))
+        .values("count", "category__public_id", "category__slug", "category__path", "category__name", "category__kind")
+        .order_by(F("sort").asc(nulls_last=True), "category__path")
+    )
+
+
+def category_tree() -> list[dict]:
+    """Active categories as a tree; an inactive category hides its whole subtree."""
+    nodes: dict[int, dict[str, Any]] = {
+        row.pk: {"id": row.public_id, "slug": row.slug, "path": row.path, "name": row.name, "kind": row.kind,
+                 "children": [], "parent": row.parent_id}
+        for row in Category.objects.filter(is_active=True).order_by("sort_order", "path")
+    }  # fmt: skip
+    roots = []
+    for node in nodes.values():
+        parent = node.pop("parent")
+        if parent is None:
+            roots.append(node)
+        elif parent in nodes:
+            nodes[parent]["children"].append(node)
+    return roots
+
+
+def suggest(query: str) -> dict:
+    """Top 8: brands whose name starts with the query, then products by search rank."""
+    brands = list(public_brands().filter(name__istartswith=query.strip())[:SUGGEST_LIMIT])
+    rows, ordering = filter_products(public_products(), filters={"q": query})
+    return {"brands": brands, "products": list(rows.order_by(*ordering)[: SUGGEST_LIMIT - len(brands)])}
+
+
+def home() -> dict:
+    """docs/08 Home: featured brands, new arrivals strip, root category tiles, banners (homepage_config)."""
+    since = new_arrival_since()
+    featured = public_brands().filter(is_featured=True).order_by(F("featured_rank").asc(nulls_last=True), "name")
+    arrivals = public_products().filter(first_seen_at__gte=since).order_by("-first_seen_at", "-id")
+    return {
+        "featured_brands": list(featured),
+        "new_arrivals": list(arrivals[:HOME_NEW_ARRIVALS]),
+        "categories": [node | {"children": []} for node in category_tree()],
+        "banners": site_settings().homepage_config.get("banners", []),
+    }

@@ -4,8 +4,9 @@ import hashlib
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
+from typing import Any
 
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import DateTimeField, Exists, ExpressionWrapper, F, OuterRef, Value
 from django.db.models.functions import Concat, Substr
 from django.utils import timezone
@@ -112,6 +113,8 @@ def save_brand(
     brand.is_featured, brand.featured_rank = is_featured, featured_rank if is_featured else None
     brand.description = description.strip()
     brand.save()
+    if before["name"] and before["name"] != name:
+        refresh_search(brand=brand)
     after = {"name": name, "slug": slug, "status": brand.status, "tier": tier}
     _audit("brand.saved", brand, actor, before=before, after=after, request=request)
     return brand
@@ -155,13 +158,40 @@ def save_category(
     category.parent, category.name, category.slug, category.path = parent, name, slug, path
     category.kind, category.garment_type, category.default_tryon_mode = kind, garment_type, default_tryon_mode
     category.sort_order, category.is_active = sort_order, is_active
+    renamed = category.pk is not None and Category.objects.filter(pk=category.pk).exclude(name=name).exists()
     category.save()
+    if renamed:
+        refresh_search(category=category)
     if old_path and old_path != path:
         Category.objects.filter(path__startswith=old_path + "/").update(
             path=Concat(Value(path), Substr("path", len(old_path) + 1))
         )
     _audit("category.saved", category, actor, before={"path": old_path}, after={"path": path}, request=request)
     return category
+
+
+# --- Search (ADR-006): maintained by the services that change the text, not by triggers
+
+_SEARCH_SQL = """
+UPDATE catalog_product p SET search_vector =
+    setweight(to_tsvector('simple', p.title), 'A') || setweight(to_tsvector('simple', b.name), 'B')
+    || setweight(to_tsvector('simple', c.name), 'C') || setweight(to_tsvector('simple', p.description), 'D')
+FROM catalog_brand b, catalog_category c
+WHERE b.id = p.brand_id AND c.id = p.category_id AND {where}
+"""  # ADR-026: `simple` config so every language matches; PUBLISHED translations join in P3-T14
+
+
+def refresh_search(*, product_ids=None, brand: Brand | None = None, category: Category | None = None) -> None:
+    """Rebuild `search_vector` for some products, or all of a brand's / a category's after a rename."""
+    params: list[Any]
+    if brand is not None:
+        where, params = "p.brand_id = %s", [brand.pk]
+    elif category is not None:
+        where, params = "p.category_id = %s", [category.pk]
+    else:
+        where, params = "p.id = ANY(%s)", [list(product_ids or [])]
+    with connection.cursor() as cursor:
+        cursor.execute(_SEARCH_SQL.format(where=where), params)
 
 
 # --- Products
@@ -195,6 +225,7 @@ def save_product_details(
     product.title, product.description, product.gender = title, description.strip(), gender
     product.season, product.category = season.strip()[:20], category
     product.save()
+    refresh_search(product_ids=[product.pk])
     after = {"title": title, "category": category.path, "gender": gender}
     _audit("product.edited", product, actor, before=before, after=after, request=request)
     return product
@@ -336,6 +367,8 @@ def upsert_from_normalized(
         elif existing.source == DimensionSource.SOURCE and existing.value_mm != value:  # staff/partner values win
             existing.value_mm = value
             existing.save(update_fields=["value_mm", "updated_at"])
+    if created or text_changed:
+        refresh_search(product_ids=[product.pk])
     return UpsertResult(product=product, variant=variant, created=created)
 
 

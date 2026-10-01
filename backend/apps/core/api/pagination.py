@@ -12,6 +12,10 @@ class CursorPagination(DRFCursorPagination):
     page_size_query_param = "limit"
     ordering = "-id"
 
+    def get_ordering(self, request, queryset, view):
+        """A view may set `cursor_ordering` per request (e.g. by `?sort=`)."""
+        return getattr(view, "cursor_ordering", None) or super().get_ordering(request, queryset, view)
+
     def get_paginated_response(self, data):
         next_link = self.get_next_link()
         next_cursor = parse_qs(urlparse(next_link).query).get(self.cursor_query_param, [None])[0] if next_link else None

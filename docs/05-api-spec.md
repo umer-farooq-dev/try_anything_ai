@@ -124,13 +124,13 @@ Post-login hook (adapter) calls `accounts.services.merge_guest_into_user(request
 |---|---|---|
 | GET | `/home` | featured brands, new arrivals strip, category tiles, banners (from SiteSetting.homepage_config) |
 | GET | `/brands` | `?q=&tier=&letter=` A–Z; paginated |
-| GET | `/brands/{slug}` | brand + visible categories (`BrandCategory`) with counts |
+| GET | `/brands/{slug}` | brand + categories with listable products and their counts (`categories[{id, slug, path, name, kind, count}]`); staff hide one with `BrandCategory.is_visible=false` |
 | GET | `/brands/{slug}/new-arrivals` | products; filters as `/products` |
 | GET | `/categories` | tree `[{id, slug, path, name, kind, children[]}]` |
 | GET | `/products` | filters: `brand, category (path), q, color, size, gender, price_min, price_max, currency, in_stock, tryon_mode, new_arrivals=true, sort` |
 | GET | `/products/{slug}` | PDP (below) |
 | GET | `/products/{id}/tryon-config` | S; `?variant=var_...&device=MOBILE|DESKTOP` |
-| GET | `/search/suggest` | `?q=` top 8 brands/products |
+| GET | `/search/suggest` | `?q=` (≥ 2 chars) top 8: `{brands:[brand_ref], products:[{id, slug, title, brand, image}]}`, brands whose name starts with q first |
 | GET | `/pages/{slug}` | ContentPage in the resolved language `{slug, title, body_html, policy_version}` |
 
 Country rule (ADR-027): every product-returning endpoint (lists, search, suggest, home, brand new-arrivals,
@@ -150,6 +150,10 @@ Product list item:
 PDP adds: `description, gender, attributes, media[], variants[{id, color_name, color_family, color_hex, size_label,
 in_stock, price, media_ids[]}], offers_checked_at, price_notice, tryon {mode, beta, instructions_key,
 requires_consent: ["CAMERA_LIVE"]|["PHOTO_UPLOAD"]}, buy {redirect_url: "https://<domain>/r/<token>", merchant_domain}`.
+Until P4-T05 mints tokens, `buy.redirect_url` is `null`. List `price` is the product's best fresh offer (in stock first,
+then cheapest); `price_min/price_max` filter offers in `currency` (default: the viewer's display currency).
+`q` uses the search vector (`websearch` syntax) with a trigram word-similarity fallback for typos; `sort` defaults
+to `relevance` with `q`, else `newest`.
 
 tryon-config (LIVE_3D):
 ```json
