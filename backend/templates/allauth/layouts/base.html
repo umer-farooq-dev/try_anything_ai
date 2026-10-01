@@ -1,0 +1,6 @@
+{% extends auth_layout %}
+{% comment %}allauth pages render inside the website (Pixio) or, for staff, the console (Rizz) — see website.context_processors.{% endcomment %}
+{% block auth_title %}{% block head_title %}{% endblock %}{% endblock %}
+{% block auth_head %}{% block extra_head %}{% endblock %}{% endblock %}
+{% block auth_content %}{% block content %}{% endblock %}{% endblock %}
+{% block auth_scripts %}{% block extra_body %}{% endblock %}{% endblock %}

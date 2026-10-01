@@ -16,6 +16,12 @@
                     <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">{% t 'site.locale.apply' %}</button></noscript>
                 </form>
             </li>
+            {% if request.user.is_authenticated %}
+            <li><a class="btn btn-secondary btnhover" href="{% url 'website:account_security' %}">{% t 'site.nav.account' %}</a></li>
+            {% else %}
+            <li><a class="btn btn-outline-secondary btnhover" href="{% url 'account_login' %}">{% t 'site.nav.sign_in' %}</a></li>
+            <li class="d-none d-sm-block"><a class="btn btn-secondary btnhover" href="{% url 'account_signup' %}">{% t 'site.nav.sign_up' %}</a></li>
+            {% endif %}
         </ul>
     </div></div></div>
 </header>

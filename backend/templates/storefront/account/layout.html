@@ -1,0 +1,27 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<div class="content-inner-1 account-page"><div class="container"><div class="row">
+    <aside class="col-xl-3">
+        <div class="sticky-top account-sidebar-wrapper"><div class="account-sidebar" id="accountSidebar">
+            <div class="profile-head">
+                <h5 class="title mb-0">{{ request.user.display_name|default:request.user.email }}</h5>
+                <span class="text text-primary text-break">{{ request.user.email }}</span>
+            </div>
+            <div class="account-nav">
+                <div class="nav-title bg-light">{% t 'site.account.settings' %}</div>
+                <ul class="account-info-list">
+                    <li><a href="{% url 'website:account_security' %}"{% if active == 'security' %} aria-current="page"{% endif %}>{% t 'site.account.security' %}</a></li>
+                    <li><a href="{% url 'website:account_privacy' %}"{% if active == 'privacy' %} aria-current="page"{% endif %}>{% t 'site.account.privacy' %}</a></li>
+                </ul>
+                <form method="post" action="{% url 'account_logout' %}" class="px-3 py-3">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary btnhover w-100">{% t 'site.account.sign_out' %}</button></form>
+            </div>
+        </div></div>
+    </aside>
+    <section class="col-xl-9 account-wrapper">
+        {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>{% endfor %}
+        {% block account_content %}{% endblock %}
+    </section>
+</div></div></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{% block auth_title %}{% endblock %} | {% t 'site.name' %}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% block auth_head %}{% endblock %}{% endblock %}
+{% block main %}
+<section class="auth-page"><div class="container"><div class="row justify-content-center"><div class="col-xl-5 col-lg-6 col-md-8">
+    <div class="login-area">
+        {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>{% endfor %}
+        {% block auth_content %}{% endblock %}
+    </div>
+</div></div></div></section>
+{% endblock %}
+{% block scripts %}{% block auth_scripts %}{% endblock %}{% endblock %}

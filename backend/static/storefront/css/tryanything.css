@@ -11,3 +11,4 @@
 .site-footer .footer-note{max-width:520px;color:rgba(255,255,255,.72)}
 .error-page{min-height:60vh;display:flex;align-items:center;padding-block:120px 60px}
 @media(max-width:991px){.main-slider.style-1 .banner-content{min-height:auto;padding-top:150px}.main-slider.style-1 .swiper-content{padding:40px 0 20px}}
+.auth-page{padding-block:150px 80px}.auth-page .login-area{background:#fff;border-radius:12px;padding:32px;box-shadow:0 10px 40px rgba(0,0,0,.06)}.account-page{padding-top:150px}.account-nav a[aria-current="page"]{font-weight:700}

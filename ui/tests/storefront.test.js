@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { api, ApiError } from '../../backend/static/storefront/js/api.js';
+import { ensureConsent } from '../../backend/static/storefront/js/consent.js';
 import { resetCatalog, t } from '../../backend/static/storefront/js/i18n.js';
 import { formatMoney } from '../../backend/static/storefront/js/money.js';
 
@@ -53,5 +54,42 @@ describe('api', () => {
     const error = await api('/tryon/sessions', { method: 'POST' }).catch((e) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect([error.status, error.code, error.message, error.traceId]).toEqual([429, 'QUOTA_EXCEEDED', 'Limit reached', 't1']);
+  });
+});
+
+describe('consent', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
+  const state = (overrides) => [{ purpose: 'CAMERA_LIVE', current_policy_version: 'v1', up_to_date: false, ...overrides }];
+
+  it('P2-T11 skips the sheet when consent is already up to date', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json(state({ up_to_date: true })));
+    vi.stubGlobal('fetch', fetchMock);
+    const confirm = vi.fn();
+    await expect(ensureConsent('CAMERA_LIVE', { confirm })).resolves.toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('P2-T11 asks, then records the grant against the version in force', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json(state())).mockResolvedValueOnce(json({}, 201));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(ensureConsent('CAMERA_LIVE', { confirm: async () => true })).resolves.toBe(true);
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe('/api/v1/me/consents');
+    expect(JSON.parse(init.body)).toEqual({ purpose: 'CAMERA_LIVE', granted: true, policy_version: 'v1' });
+  });
+
+  it('P2-T11 declining records nothing; a guest subject is created when missing', async () => {
+    const missing = { error: { code: 'SUBJECT_REQUIRED', message: '', fields: {}, retryable: false, trace_id: '', details: {} } };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(missing, 401))
+      .mockResolvedValueOnce(json({ id: 'gst_1' }))
+      .mockResolvedValueOnce(json(state()));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(ensureConsent('CAMERA_LIVE', { confirm: async () => false })).resolves.toBe(false);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/me/consents', '/api/v1/guest/session', '/api/v1/me/consents']);
   });
 });

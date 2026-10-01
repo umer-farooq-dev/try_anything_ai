@@ -1,0 +1,48 @@
+{% extends 'storefront/account/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'site.account.security' %} | {% t 'site.name' %}{% endblock %}
+{% block account_content %}
+<div class="account-card mb-4">
+    <h2 class="h4 mb-4">{% t 'site.account.security' %}</h2>
+    <div class="row g-3">
+        <div class="col-md-6"><div class="border rounded p-3 h-100">
+            <h3 class="h6">{% t 'site.account.email' %}</h3>
+            <p class="mb-2 text-break">{{ request.user.email }} {% if request.user.email_verified_at %}<span class="badge bg-success">{% t 'site.account.verified' %}</span>{% else %}<span class="badge bg-warning text-dark">{% t 'site.account.not_verified' %}</span>{% endif %}</p>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'account_email' %}">{% t 'site.account.manage_email' %}</a>
+        </div></div>
+        <div class="col-md-6"><div class="border rounded p-3 h-100">
+            <h3 class="h6">{% t 'site.account.password' %}</h3>
+            {% if has_password %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'account_change_password' %}">{% t 'site.account.change_password' %}</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'account_set_password' %}">{% t 'site.account.set_password' %}</a>{% endif %}
+        </div></div>
+        <div class="col-md-6"><div class="border rounded p-3 h-100">
+            <h3 class="h6">{% t 'site.account.two_factor' %}</h3>
+            <p class="mb-2">{% if mfa_enabled %}<span class="badge bg-success">{% t 'site.account.on' %}</span>{% else %}<span class="badge bg-secondary">{% t 'site.account.off' %}</span>{% endif %}</p>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'mfa_index' %}">{% t 'site.account.manage_two_factor' %}</a>
+        </div></div>
+        {% if google_available or google_connected %}
+        <div class="col-md-6"><div class="border rounded p-3 h-100">
+            <h3 class="h6">{% t 'site.account.google' %}</h3>
+            <p class="mb-2">{% if google_connected %}<span class="badge bg-success">{% t 'site.account.connected' %}</span>{% else %}<span class="badge bg-secondary">{% t 'site.account.not_connected' %}</span>{% endif %}</p>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'socialaccount_connections' %}">{% t 'site.account.manage_connections' %}</a>
+        </div></div>
+        {% endif %}
+    </div>
+</div>
+<div class="account-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h4 mb-0">{% t 'site.account.sessions' %}</h2>
+        {% if sessions|length > 1 %}<form method="post" action="{% url 'website:account_revoke_others' %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btnhover btn-sm">{% t 'site.account.sign_out_others' %}</button></form>{% endif %}
+    </div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th scope="col">{% t 'site.account.device' %}</th><th scope="col">{% t 'site.account.network' %}</th><th scope="col">{% t 'site.account.last_active' %}</th><th scope="col"><span class="visually-hidden">{% t 'site.account.actions' %}</span></th></tr></thead>
+        <tbody>{% for session in sessions %}
+            <tr>
+                <td>{{ session.device_label|default:'—' }}{% if session.session_key_hash == current_hash %} <span class="badge bg-info text-dark">{% t 'site.account.this_device' %}</span>{% endif %}</td>
+                <td>{{ session.ip_prefix|default:'—' }}</td>
+                <td class="text-nowrap">{{ session.last_seen_at|date:"Y-m-d H:i" }}</td>
+                <td class="text-end">{% if session.session_key_hash != current_hash %}<form method="post" action="{% url 'website:account_revoke_session' session.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">{% t 'site.account.sign_out_device' %}</button></form>{% endif %}</td>
+            </tr>
+        {% endfor %}</tbody>
+    </table></div>
+</div>
+{% endblock %}
