@@ -19,7 +19,9 @@ from apps.core.locks import lock
 from apps.core.services import record_audit
 from apps.core.state import StateMachine
 from apps.localization import selectors as l10n
+from scrapers.middlewares import bucket
 
+from . import media
 from .adapters import ADAPTERS, AdapterError, FeedResult, get_adapter
 from .crawl import run_spider
 from .enums import (
@@ -352,8 +354,9 @@ def run_source(*, source: MerchantSource, kind: str = RunKind.FULL, task_id: str
             source=source, kind=kind, status=RunStatus.RUNNING, started_at=timezone.now(), celery_task_id=task_id
         )
         try:
-            feed = fetch(source, kind)
+            feed = FeedResult() if kind == RunKind.MEDIA_HEALTH else fetch(source, kind)
             _store(run, source, feed)
+            _fetch_media(run, source, every=kind == RunKind.MEDIA_HEALTH)
         except AdapterError as error:
             _finish(run, source, RunStatus.FAILED, error_summary=error.code)
         except RetryableError as error:
@@ -468,6 +471,43 @@ def _store_item(run: ImportRun, source: MerchantSource, raw: RawProductItem, med
     return "created" if result.created else "updated"
 
 
+def _fetch_media(run: ImportRun, source: MerchantSource, *, every: bool) -> None:
+    """Download new images (or, for MEDIA_HEALTH, all of them): size, class and, if the policy allows storing,
+    a re-encoded copy in public-assets. Images gone at the source are removed; products are re-scored."""
+    counts, touched = run.counts, {}
+    for item in catalog_selectors.source_media(source=source, pending_only=not every):
+        try:
+            body, status = media.download(item.source_url, delay_s=float(source.download_delay_s))
+            image = media.read_image(body)
+        except media.MediaError as error:
+            _count_http(run, error.status)
+            if error.code == "gone":
+                catalog_services.drop_media(media=item)
+                counts["media_removed"] += 1
+                touched[item.product_id] = item.product
+            else:
+                counts["media_failed"] += 1
+            continue
+        except RetryableError:  # unreachable: try again on the next run
+            counts["media_failed"] += 1
+            continue
+        _count_http(run, status)
+        key = media.store_copy(item.public_id, image.jpeg) if source.policy.media_store_allowed else ""
+        catalog_services.record_media_file(
+            media=item, sha256=image.sha256, width=image.width, height=image.height,
+            image_class=image.image_class, object_key=key,
+        )  # fmt: skip
+        counts["media_checked"] += 1
+        touched[item.product_id] = item.product
+    for product in touched.values():
+        catalog_services.evaluate_product(product=product, policy_ok=policy_is_valid(source.policy))
+
+
+def _count_http(run: ImportRun, status: int) -> None:
+    if name := bucket(status):
+        run.http_stats[name] = run.http_stats.get(name, 0) + 1
+
+
 def request_run(*, source: MerchantSource, actor, request=None) -> None:
     """Console "Run now": queue a full run after commit (the ingestion queue, docs/11)."""
     if not can_run(source):
@@ -480,10 +520,11 @@ def request_run(*, source: MerchantSource, actor, request=None) -> None:
 
 # --- Beat schedules (P3-T07, ADR-007): one PeriodicTask per source and run kind, on only while the source can run
 
-SCHEDULED_KINDS = {  # run kind → (schedule key, interval unit). MEDIA_HEALTH joins with the media task (P3-T09).
+SCHEDULED_KINDS = {  # run kind → (schedule key, interval unit)
     RunKind.PRICE_DELTA: ("price_minutes", "minutes"),
     RunKind.NEW_ARRIVALS: ("new_arrivals_hours", "hours"),
     RunKind.FULL: ("full_hours", "hours"),
+    RunKind.MEDIA_HEALTH: ("media_days", "days"),
 }
 
 

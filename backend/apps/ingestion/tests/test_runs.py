@@ -51,7 +51,7 @@ def test_P3_T06_the_same_feed_twice_creates_nothing_new(source, feed):
     assert {k: first.counts[k] for k in ("fetched", "parsed", "created", "dead_lettered")} == {
         "fetched": 3, "parsed": 3, "created": 2, "dead_lettered": 1,
     }  # fmt: skip
-    assert first.http_stats["2xx"] == 1
+    assert first.http_stats["2xx"] == 2  # the feed and the one product image
     product = Product.objects.get()  # both variants of RB3025 share one product
     assert (product.status, product.brand, product.variants.count()) == ("PUBLISHED", source.brand, 2)
     assert product.primary_media is not None and ProductDimension.objects.filter(product=product).count() == 3

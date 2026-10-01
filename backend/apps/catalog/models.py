@@ -183,6 +183,7 @@ class ProductMedia(PublicIdMixin, BaseModel):
     variant = models.ForeignKey(Variant, null=True, blank=True, on_delete=models.SET_NULL, related_name="media")
     role = models.CharField(max_length=7, choices=MediaRole.choices, default=MediaRole.GALLERY)
     image_class = models.CharField(max_length=13, choices=ImageClass.choices, default=ImageClass.UNKNOWN)
+    image_class_manual = models.BooleanField(default=False)  # set by staff; the classifier leaves it alone
     source_url = models.URLField(max_length=2000)
     object_key = models.CharField(max_length=300, blank=True)  # stored copy, only if rights allow storing
     sha256 = models.CharField(max_length=64, db_index=True)

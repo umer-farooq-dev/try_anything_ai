@@ -282,9 +282,10 @@ Unique `(variant, source)`. Index `(in_stock, is_stale)`. Stale when `now - chec
 | variant | FK Variant null | color-specific images |
 | role | enum PRIMARY, GALLERY, SWATCH, LOGO | |
 | image_class | enum CLEAN_PRODUCT, ON_MODEL, MULTI_ITEM, DETAIL, UNKNOWN | from classifier |
+| image_class_manual | bool | set by staff in the console; the classifier then leaves `image_class` alone |
 | source_url | URLField(2000) | |
 | object_key | CharField(300) blank | copy in storage (only if rights allow storing) |
-| sha256 | CharField(64) db_index | dedupe |
+| sha256 | CharField(64) db_index | dedupe: of the file once downloaded (of the URL before) |
 | width / height | Integer | |
 | rights_status | enum UNKNOWN, PENDING, APPROVED, RESTRICTED, REVOKED | inherits from source policy |
 | sort_order | SmallInteger | |

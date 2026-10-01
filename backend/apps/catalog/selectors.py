@@ -2,7 +2,8 @@
 
 from django.db.models import Count, Q
 
-from .models import Brand, Category, Offer, Product, SiteSetting, Variant
+from .enums import RightsStatus
+from .models import Brand, Category, Offer, Product, ProductMedia, SiteSetting, Variant
 
 
 def site_settings() -> SiteSetting:
@@ -74,3 +75,11 @@ def product_of_variants(*, source, source_variant_ids: list[str]) -> Product | N
 def offer_urls(*, source) -> list[str]:
     """The merchant pages of a source's current offers (price re-checks visit only these)."""
     return list(Offer.objects.filter(source=source).values_list("product_url", flat=True).distinct())
+
+
+def source_media(*, source, pending_only: bool) -> list[ProductMedia]:
+    """Showable images of a source's products; `pending_only` → not yet downloaded (size unknown)."""
+    media = ProductMedia.objects.filter(product__variants__source=source, rights_status=RightsStatus.APPROVED)
+    if pending_only:
+        media = media.filter(width=0)
+    return list(media.select_related("product").distinct().order_by("id"))

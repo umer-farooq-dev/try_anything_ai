@@ -59,7 +59,11 @@
             <tbody>{% for media in product.media.all %}
                 <tr>
                     <td>{% with key='catalog.media_role.'|add:media.role %}{% t key %}{% endwith %}</td>
-                    <td>{% with key='catalog.image_class.'|add:media.image_class %}{% t key %}{% endwith %}</td>
+                    <td>{% if can_edit %}<form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="image_class"><input type="hidden" name="media" value="{{ media.public_id }}">
+                        <select class="form-select form-select-sm" name="image_class" aria-label="{% t 'control.catalog.image_class' %}">{% for value in image_classes %}{% with key='catalog.image_class.'|add:value %}<option value="{{ value }}"{% if value == media.image_class %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+                        <button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.catalog.set' %}</button></form>
+                        {% else %}{% with key='catalog.image_class.'|add:media.image_class %}{% t key %}{% endwith %}{% endif %}
+                        <div class="text-muted">{% if media.image_class_manual %}{% t 'control.catalog.class_by_staff' %}{% else %}{% t 'control.catalog.class_by_classifier' %}{% endif %}</div></td>
                     <td>{{ media.width }} × {{ media.height }}</td>
                     <td>{% with key='catalog.rights.'|add:media.rights_status %}{% t key %}{% endwith %}</td>
                     <td><a href="{{ media.source_url }}" target="_blank" rel="noopener noreferrer">{% t 'control.catalog.open_source' %}</a></td>

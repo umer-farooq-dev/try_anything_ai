@@ -23,7 +23,10 @@ from .enums import (
 
 
 def default_counts() -> dict:
-    return dict.fromkeys(("fetched", "parsed", "created", "updated", "unchanged", "dead_lettered", "hidden_stale"), 0)
+    return dict.fromkeys((
+        "fetched", "parsed", "created", "updated", "unchanged", "dead_lettered", "hidden_stale",
+        "media_checked", "media_removed", "media_failed",
+    ), 0)  # fmt: skip
 
 
 def default_http_stats() -> dict:

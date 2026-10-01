@@ -81,6 +81,16 @@ def test_P3_T01_product_detail_edit_and_staff_review(client, product_admin):
     product.refresh_from_db()
     assert product.status == "PUBLISHED"
 
+    image = product.media.get()
+    assert "Automatic" in page and "Clean Product" in page  # P3-T09: classifier result, editable by staff
+    client.post(url, {"action": "image_class", "media": image.public_id, "image_class": "ON_MODEL"})
+    image.refresh_from_db()
+    assert (image.image_class, image.image_class_manual) == ("ON_MODEL", True)
+    assert "Set by staff" in client.get(url).content.decode()
+    assert (
+        client.post(url, {"action": "image_class", "media": "med_unknown", "image_class": "DETAIL"}).status_code == 404
+    )
+
 
 def test_P3_T01_site_settings_are_super_admin_only(client, product_admin):
     assert client.get("/control/settings/site/").status_code == 403

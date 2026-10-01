@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 # ta-api image (docs/11 §2): serves website pages, /api/v1 and /control; the same image runs Celery workers and beat.
 # Build context: repository root.
 
@@ -36,10 +37,18 @@ CMD ["gunicorn", "config.wsgi", "-w", "4", "-k", "gthread", "--threads", "4", "-
 
 # ta-worker-ingestion (docs/11 §2): the same app plus Chromium for the JS-rendered pages a source lists (ADR-011).
 # The api image is built with `--target runtime` (compose, CI) so it stays browser-free.
+# It also classifies product images with MediaPipe (P3-T09): GL/GLib runtime libs + the pinned pose model,
+# hash-checked (same hash as apps/ingestion/media.py POSE_MODEL_SHA256).
 FROM runtime AS ingestion
 USER root
-ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright \
+    POSE_MODEL_PATH=/opt/models/pose_landmarker_lite.task
+ADD --checksum=sha256:59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a \
+    https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task \
+    /opt/models/pose_landmarker_lite.task
 RUN playwright install --with-deps chromium \
+ && apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
  && chown -R app /opt/ms-playwright \
+ && chmod 0644 /opt/models/pose_landmarker_lite.task \
  && rm -rf /var/lib/apt/lists/*
 USER app

@@ -80,7 +80,7 @@
             <thead class="table-light"><tr><th scope="col">{% t 'control.sources.kind' %}</th><th scope="col">{% t 'control.sources.every' %}</th><th scope="col">{% t 'control.sources.last_started' %}</th></tr></thead>
             <tbody>{% for row in schedules %}
                 <tr><td>{% with key='ingestion.run_kind.'|add:row.kind %}{% t key %}{% endwith %}</td>
-                    <td>{% if row.period == 'minutes' %}{% t 'control.sources.every_minutes' every=row.every %}{% else %}{% t 'control.sources.every_hours' every=row.every %}{% endif %}</td>
+                    <td>{% if row.period == 'minutes' %}{% t 'control.sources.every_minutes' every=row.every %}{% elif row.period == 'days' %}{% t 'control.sources.every_days' every=row.every %}{% else %}{% t 'control.sources.every_hours' every=row.every %}{% endif %}</td>
                     <td>{{ row.last_run_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>
             {% endfor %}</tbody>
         </table></div>

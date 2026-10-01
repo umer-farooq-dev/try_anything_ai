@@ -12,7 +12,16 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.catalog import selectors as catalog
 from apps.catalog import services as catalog_services
-from apps.catalog.enums import BrandStatus, BrandTier, CategoryKind, GarmentType, Gender, ProductStatus, TryOnMode
+from apps.catalog.enums import (
+    BrandStatus,
+    BrandTier,
+    CategoryKind,
+    GarmentType,
+    Gender,
+    ImageClass,
+    ProductStatus,
+    TryOnMode,
+)
 from apps.core.exceptions import DomainError
 from apps.localization import selectors as l10n
 
@@ -192,7 +201,12 @@ def product_detail(request, public_id):
         if not request.user.has_perm("catalog.change_product"):
             raise PermissionDenied
         try:
-            if request.POST.get("action") == "status":
+            if request.POST.get("action") == "image_class":
+                media = get_object_or_404(product.media, public_id=request.POST.get("media", ""))
+                catalog_services.set_image_class(
+                    media=media, image_class=request.POST.get("image_class", ""), actor=request.user, request=request
+                )
+            elif request.POST.get("action") == "status":
                 catalog_services.staff_transition_product(
                     product=product,
                     to=request.POST.get("to", ""),
@@ -218,6 +232,7 @@ def product_detail(request, public_id):
         "product": product,
         "categories": catalog.console_categories(),
         "genders": Gender.values,
+        "image_classes": ImageClass.values,
         "next_statuses": catalog_services.STAFF_TRANSITIONS.get(product.status, []),
         "can_edit": request.user.has_perm("catalog.change_product"),
     }

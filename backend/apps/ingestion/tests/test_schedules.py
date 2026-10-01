@@ -45,7 +45,12 @@ def _activate(source):
 def test_P3_T07_schedules_follow_the_source_and_switch_with_its_status():
     source, fields = _source()
     tasks = _tasks(source)
-    assert set(tasks) == {"PRICE_DELTA", "NEW_ARRIVALS", "FULL"} and not any(t.enabled for t in tasks.values())
+    assert set(tasks) == {"PRICE_DELTA", "NEW_ARRIVALS", "FULL", "MEDIA_HEALTH"}
+    assert not any(t.enabled for t in tasks.values())
+    assert (tasks["MEDIA_HEALTH"].interval.every, tasks["MEDIA_HEALTH"].interval.period) == (
+        SCHEDULE["media_days"],
+        "days",
+    )
     assert (tasks["PRICE_DELTA"].interval.every, tasks["PRICE_DELTA"].interval.period) == (30, "minutes")
     assert (tasks["FULL"].interval.every, tasks["FULL"].queue, tasks["FULL"].task) == (
         24, "ingestion", "ingestion.sync_source",

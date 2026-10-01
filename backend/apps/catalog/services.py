@@ -25,6 +25,7 @@ from .enums import (
     DimensionSource,
     GarmentType,
     Gender,
+    ImageClass,
     MediaRole,
     ProductStatus,
     RightsStatus,
@@ -344,12 +345,56 @@ def _upsert_media(product: Product, variant: Variant, urls: list[str], media_all
     for order, url in enumerate(urls):
         digest = hashlib.sha256(url.encode()).hexdigest()
         primary = order == 0 and product.primary_media_id is None
-        defaults = {"variant": variant, "source_url": url, "sort_order": order, "rights_status": rights}
+        defaults = {"variant": variant, "sha256": digest, "sort_order": order, "rights_status": rights}
         defaults["role"] = MediaRole.PRIMARY if primary else MediaRole.GALLERY
-        media, _ = ProductMedia.objects.get_or_create(product=product, sha256=digest, defaults=defaults)
+        media, _ = ProductMedia.objects.get_or_create(product=product, source_url=url, defaults=defaults)
         if media.role == MediaRole.PRIMARY and product.primary_media_id is None:
             product.primary_media = media
             product.save(update_fields=["primary_media", "updated_at"])
+
+
+@transaction.atomic
+def record_media_file(
+    *, media: ProductMedia, sha256: str, width: int, height: int, image_class: str, object_key: str = ""
+) -> bool:
+    """What the media task found for one image. → False when the file repeats another image of the same
+    product: that row is dropped (docs/04 ProductMedia `sha256` dedupe). A staff image class stays."""
+    if ProductMedia.objects.filter(product_id=media.product_id, sha256=sha256).exclude(pk=media.pk).exists():
+        drop_media(media=media)
+        return False
+    media.sha256, media.width, media.height = sha256, width, height
+    media.object_key = object_key or media.object_key
+    if not media.image_class_manual:
+        media.image_class = image_class
+    media.save(update_fields=["sha256", "width", "height", "object_key", "image_class", "updated_at"])
+    return True
+
+
+@transaction.atomic
+def drop_media(*, media: ProductMedia) -> None:
+    """An image gone at the source, or a duplicate. The next image takes over as primary."""
+    product = Product.objects.select_for_update().get(pk=media.product_id)
+    was_primary = product.primary_media_id == media.pk
+    media.delete()
+    if was_primary:
+        successor = product.media.order_by("sort_order", "id").first()
+        if successor is not None:
+            successor.role = MediaRole.PRIMARY
+            successor.save(update_fields=["role", "updated_at"])
+        product.primary_media = successor
+        product.save(update_fields=["primary_media", "updated_at"])
+
+
+def set_image_class(*, media: ProductMedia, image_class: str, actor, request=None) -> ProductMedia:
+    """Staff override of the classifier (P3-T09); later checks keep it."""
+    if image_class not in ImageClass.values:
+        raise _invalid("image_class")
+    before = {"image_class": media.image_class, "manual": media.image_class_manual}
+    media.image_class, media.image_class_manual = image_class, True
+    media.save(update_fields=["image_class", "image_class_manual", "updated_at"])
+    _audit("media.image_class_set", media, actor, before=before, after={"image_class": image_class},
+           request=request)  # fmt: skip
+    return media
 
 
 def confirm_offer(*, source, source_variant_id: str) -> Product | None:

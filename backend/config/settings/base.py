@@ -160,6 +160,9 @@ STORAGE_REGION = env("STORAGE_REGION", default="us-east-1")
 STORAGE_BUCKET_PREFIX = env("STORAGE_BUCKET_PREFIX", default="local")
 CDN_BASE_URL = env("CDN_BASE_URL", default="http://localhost:9000")
 
+# MediaPipe pose model for the image classifier (P3-T09); fetched and hash-checked on first use if missing.
+POSE_MODEL_PATH = env("POSE_MODEL_PATH", default=str(BASE_DIR / "var" / "models" / "pose_landmarker_lite.task"))
+
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="TryAnything AI <noreply@localhost>")
 EMAIL_CONFIG = env.email("EMAIL_URL", default="consolemail://")
 vars().update(EMAIL_CONFIG)
