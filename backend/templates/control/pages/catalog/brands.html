@@ -1,0 +1,36 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.brands' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.brands' %}{% endblock %}
+{% block page_content %}
+<div class="card mt-3">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <form class="d-flex flex-wrap gap-2" method="get" role="search">
+            <input class="form-control w-auto" type="search" name="q" value="{{ search }}" placeholder="{% t 'control.catalog.search' %}" aria-label="{% t 'control.catalog.search' %}">
+            <select class="form-select w-auto" name="status" aria-label="{% t 'control.catalog.status' %}"><option value="">{% t 'control.catalog.all_statuses' %}</option>{% for value in statuses %}{% with key='catalog.brand_status.'|add:value %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+            <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+        </form>
+        {% if perms.catalog.add_brand %}<a class="btn btn-primary" href="{% url 'control:catalog_brand_new' %}"><i class="iconoir-plus me-1"></i>{% t 'control.catalog.add_brand' %}</a>{% endif %}
+    </div>
+    <div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle">
+        <thead class="table-light"><tr>
+            <th scope="col">{% t 'control.catalog.name' %}</th>
+            <th scope="col">{% t 'control.catalog.tier' %}</th>
+            <th scope="col">{% t 'control.catalog.country' %}</th>
+            <th scope="col">{% t 'control.catalog.products' %}</th>
+            <th scope="col">{% t 'control.catalog.status' %}</th>
+        </tr></thead>
+        <tbody>{% for brand in brands %}
+            <tr>
+                <td><a href="{% url 'control:catalog_brand_edit' brand.public_id %}" class="fw-medium">{{ brand.name }}</a>{% if brand.is_featured %} <span class="badge bg-info-subtle text-info">{% t 'control.catalog.featured' %}</span>{% endif %}<div><small class="text-muted">{{ brand.slug }}</small></div></td>
+                <td>{% with key='catalog.tier.'|add:brand.tier %}{% t key %}{% endwith %}</td>
+                <td>{{ brand.country|default:"—" }}</td>
+                <td><a href="{% url 'control:catalog_products' %}?brand={{ brand.public_id }}">{{ brand.product_count }}</a></td>
+                <td>{% with key='catalog.brand_status.'|add:brand.status %}<span class="badge {% if brand.status == 'ACTIVE' %}bg-success-subtle text-success{% elif brand.status == 'TAKEN_DOWN' %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-secondary{% endif %}">{% t key %}</span>{% endwith %}</td>
+            </tr>
+        {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">{% t 'control.catalog.empty' %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% include 'control/pages/catalog/_pager.html' with page=brands %}
+    </div>
+</div>
+{% endblock %}

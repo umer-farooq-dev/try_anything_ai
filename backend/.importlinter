@@ -12,6 +12,8 @@ forbidden_modules =
     apps.accounts
     apps.localization
     apps.content
+    apps.catalog
+    apps.ingestion
     apps.website
     apps.control
 
@@ -22,6 +24,8 @@ source_modules = apps.localization
 forbidden_modules =
     apps.accounts
     apps.content
+    apps.catalog
+    apps.ingestion
     apps.website
     apps.control
 
@@ -34,6 +38,27 @@ forbidden_modules =
     apps.website
     apps.control
 
+[importlinter:contract:catalog-depends-on-core-and-localization]
+name = catalog imports only core and localization (ingestion depends on catalog, never the reverse)
+type = forbidden
+source_modules = apps.catalog
+forbidden_modules =
+    apps.accounts
+    apps.content
+    apps.ingestion
+    apps.website
+    apps.control
+
+[importlinter:contract:ingestion-depends-on-core-localization-catalog]
+name = ingestion imports only core, localization and catalog
+type = forbidden
+source_modules = apps.ingestion
+forbidden_modules =
+    apps.accounts
+    apps.content
+    apps.website
+    apps.control
+
 [importlinter:contract:nobody-imports-the-ui-apps]
 name = domain apps never import website or control
 type = forbidden
@@ -42,6 +67,8 @@ source_modules =
     apps.accounts
     apps.localization
     apps.content
+    apps.catalog
+    apps.ingestion
 forbidden_modules =
     apps.website
     apps.control

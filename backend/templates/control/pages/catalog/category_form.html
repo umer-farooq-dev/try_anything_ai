@@ -1,0 +1,24 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% if category %}{{ category.name }}{% else %}{% t 'control.catalog.add_category' %}{% endif %}{% endblock %}
+{% block page_title %}{% if category %}{{ category.name }}{% else %}{% t 'control.catalog.add_category' %}{% endif %}{% endblock %}
+{% block page_content %}
+<div class="pt-3 mb-3"><a href="{% url 'control:catalog_categories' %}"><i class="iconoir-arrow-left me-1"></i>{% t 'control.nav.categories' %}</a></div>
+<div class="row"><div class="col-lg-8"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+        {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+        {% if category %}<p class="text-muted">{% t 'control.catalog.path' %}: <code>{{ category.path }}</code></p>{% endif %}
+        <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="name">{% t 'control.catalog.name' %}</label><input class="form-control" id="name" name="name" maxlength="80" required value="{{ form.name.value|default:'' }}"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="slug">{% t 'control.catalog.slug' %}</label><input class="form-control" id="slug" name="slug" maxlength="80" value="{{ form.slug.value|default:'' }}"><div class="form-text">{% t 'control.catalog.slug_help' %}</div></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="parent">{% t 'control.catalog.parent' %}</label><select class="form-select" id="parent" name="parent"><option value="">{% t 'control.catalog.top_level' %}</option>{% for row in parents %}<option value="{{ row.public_id }}"{% if form.parent.value == row.public_id %} selected{% endif %}>{{ row.path }}</option>{% endfor %}</select></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="kind">{% t 'control.catalog.kind' %}</label><select class="form-select" id="kind" name="kind">{% for value in kinds %}{% with key='catalog.kind.'|add:value %}<option value="{{ value }}"{% if form.kind.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select><div class="form-text">{% t 'control.catalog.kind_help' %}</div></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="garment">{% t 'control.catalog.garment_type' %}</label><select class="form-select" id="garment" name="garment_type">{% for value in garments %}{% with key='catalog.garment.'|add:value %}<option value="{{ value }}"{% if form.garment_type.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="mode">{% t 'control.catalog.tryon_mode' %}</label><select class="form-select" id="mode" name="default_tryon_mode">{% for value in modes %}{% with key='catalog.tryon_mode.'|add:value %}<option value="{{ value }}"{% if form.default_tryon_mode.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="sort">{% t 'control.catalog.sort_order' %}</label><input class="form-control" id="sort" name="sort_order" type="number" required value="{{ form.sort_order.value|default_if_none:0 }}"></div>
+            <div class="col-md-6 mb-3"><div class="form-check form-switch mt-md-4"><input class="form-check-input" type="checkbox" role="switch" id="active" name="is_active"{% if form.is_active.value %} checked{% endif %}><label class="form-check-label" for="active">{% t 'control.catalog.active' %}</label></div></div>
+        </div>
+        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button><a class="btn btn-outline-secondary" href="{% url 'control:catalog_categories' %}">{% t 'control.l10n.cancel' %}</a></div>
+    </form>
+</div></div></div></div>
+{% endblock %}

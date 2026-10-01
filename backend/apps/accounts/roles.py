@@ -36,12 +36,16 @@ CONTENT = [  # INFO pages and email templates (+ their translations)
     "content.change_emailtemplate",
 ]
 LEGAL_PAGES = ["content.manage_legal_pages"]  # +re-auth
+CATALOG = [  # brands, categories, products: edit + publish/archive through the product state machine
+    f"catalog.{action}_{model}" for model in ("brand", "category", "product") for action in ("view", "add", "change")
+]
 SITE_SETTINGS = [  # +re-auth
     "accounts.manage_staff",  # System settings → Admins (add / edit / delete staff accounts)
     "accounts.change_loginproviderconfig",
     "accounts.change_captchaconfig",
     "accounts.change_consentpolicy",
     "localization.change_machinetranslationconfig",
+    "catalog.change_sitesetting",
     "waffle.change_switch",
     "core.view_auditevent",
 ]
@@ -56,12 +60,13 @@ MATRIX: dict[str, list[str]] = {
     "defaults": DEFAULTS,
     "content": CONTENT,
     "legal_pages": LEGAL_PAGES,
+    "catalog": CATALOG,
     "site_settings": SITE_SETTINGS,
 }
 
 ROLES: dict[str, list[str]] = {
     SUPPORT: VIEW_PEOPLE + MANAGE_USERS,
-    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT,
+    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT + CATALOG,
     ASSET_REVIEWER: [],
     BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES,
     PARTNER_MANAGER: [],
@@ -73,5 +78,6 @@ ROLES: dict[str, list[str]] = {
     + DEFAULTS
     + CONTENT
     + LEGAL_PAGES
+    + CATALOG
     + SITE_SETTINGS,
 }

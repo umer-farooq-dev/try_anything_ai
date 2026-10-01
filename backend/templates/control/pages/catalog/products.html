@@ -1,0 +1,39 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.products' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.products' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.catalog.products_intro' %}</p>
+<div class="card">
+    <div class="card-header">
+        <form class="d-flex flex-wrap gap-2" method="get" role="search">
+            <input class="form-control w-auto" type="search" name="q" value="{{ search }}" placeholder="{% t 'control.catalog.search_products' %}" aria-label="{% t 'control.catalog.search_products' %}">
+            <select class="form-select w-auto" name="brand" aria-label="{% t 'control.catalog.brand' %}"><option value="">{% t 'control.catalog.all_brands' %}</option>{% for row in brands %}<option value="{{ row.public_id }}"{% if row.public_id == brand %} selected{% endif %}>{{ row.name }}</option>{% endfor %}</select>
+            <select class="form-select w-auto" name="status" aria-label="{% t 'control.catalog.status' %}"><option value="">{% t 'control.catalog.all_statuses' %}</option>{% for value in statuses %}{% with key='catalog.product_status.'|add:value %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+            <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+        </form>
+    </div>
+    <div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle">
+        <thead class="table-light"><tr>
+            <th scope="col">{% t 'control.catalog.product' %}</th>
+            <th scope="col">{% t 'control.catalog.brand' %}</th>
+            <th scope="col">{% t 'control.catalog.category' %}</th>
+            <th scope="col">{% t 'control.catalog.quality' %}</th>
+            <th scope="col">{% t 'control.catalog.status' %}</th>
+            <th scope="col">{% t 'control.catalog.first_seen' %}</th>
+        </tr></thead>
+        <tbody>{% for product in products %}
+            <tr>
+                <td class="text-break"><a href="{% url 'control:catalog_product' product.public_id %}" class="fw-medium">{{ product.title }}</a><div><small class="text-muted">{{ product.public_id }}</small></div></td>
+                <td>{{ product.brand.name }}</td>
+                <td><small>{{ product.category.path }}</small></td>
+                <td>{{ product.quality_score }}</td>
+                <td>{% include 'control/pages/catalog/_product_status.html' with status=product.status %}</td>
+                <td class="text-nowrap">{{ product.first_seen_at|date:"Y-m-d" }}</td>
+            </tr>
+        {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">{% t 'control.catalog.no_products' %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% include 'control/pages/catalog/_pager.html' with page=products %}
+    </div>
+</div>
+{% endblock %}

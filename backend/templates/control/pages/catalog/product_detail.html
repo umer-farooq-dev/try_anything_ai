@@ -1,0 +1,73 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{{ product.title }}{% endblock %}
+{% block page_title %}{{ product.title }}{% endblock %}
+{% block page_content %}
+<div class="pt-3 mb-3"><a href="{% url 'control:catalog_products' %}"><i class="iconoir-arrow-left me-1"></i>{% t 'control.nav.products' %}</a></div>
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card"><div class="card-body">
+            <dl class="row mb-3">
+                <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.status' %}</dt><dd class="col-7">{% include 'control/pages/catalog/_product_status.html' with status=product.status %}</dd>
+                <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.quality' %}</dt><dd class="col-7">{{ product.quality_score }} / 100</dd>
+                <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.brand' %}</dt><dd class="col-7"><a href="{% url 'control:catalog_brand_edit' product.brand.public_id %}">{{ product.brand.name }}</a></dd>
+                <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.tryon_mode' %}</dt><dd class="col-7">{% with key='catalog.tryon_mode.'|add:product.tryon_mode %}{% t key %}{% endwith %}{% if product.tryon_beta %} <span class="badge bg-info-subtle text-info">{% t 'control.catalog.beta' %}</span>{% endif %}</dd>
+                <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.first_seen' %}</dt><dd class="col-7">{{ product.first_seen_at|date:"Y-m-d H:i" }}</dd>
+                <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.published_at' %}</dt><dd class="col-7">{{ product.published_at|date:"Y-m-d H:i"|default:"—" }}</dd>
+                <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.slug' %}</dt><dd class="col-7 text-break"><small>{{ product.slug }}</small></dd>
+            </dl>
+            {% if product.unpublished_reasons %}<div class="mb-3">{% for reason in product.unpublished_reasons %}{% with key='catalog.unpublished.'|add:reason %}<span class="badge bg-warning-subtle text-warning me-1">{% t key %}</span>{% endwith %}{% endfor %}</div>{% endif %}
+            {% if can_edit and next_statuses %}
+            <form method="post" data-confirm="{% t 'control.catalog.status_confirm' %}">{% csrf_token %}<input type="hidden" name="action" value="status">
+                <label class="form-label" for="reason">{% t 'control.catalog.reason' %}</label>
+                <input class="form-control mb-2" id="reason" name="reason" maxlength="200">
+                <div class="d-flex flex-wrap gap-2">{% for value in next_statuses %}{% with key='control.catalog.move_to.'|add:value %}<button class="btn btn-sm {% if value == 'PUBLISHED' %}btn-success{% elif value == 'ARCHIVED' %}btn-outline-danger{% else %}btn-outline-secondary{% endif %}" type="submit" name="to" value="{{ value }}">{% t key %}</button>{% endwith %}{% endfor %}</div>
+            </form>
+            {% endif %}
+        </div></div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.catalog.details' %}</h4></div><div class="card-body">
+            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="edit">
+                <fieldset{% if not can_edit %} disabled{% endif %}>
+                <div class="mb-3"><label class="form-label" for="title">{% t 'control.catalog.title' %}</label><input class="form-control" id="title" name="title" maxlength="255" required value="{{ product.title }}"></div>
+                <div class="row">
+                    <div class="col-md-6 mb-3"><label class="form-label" for="category">{% t 'control.catalog.category' %}</label><select class="form-select" id="category" name="category">{% for row in categories %}<option value="{{ row.public_id }}"{% if row.pk == product.category_id %} selected{% endif %}>{{ row.path }}</option>{% endfor %}</select></div>
+                    <div class="col-md-3 mb-3"><label class="form-label" for="gender">{% t 'control.catalog.gender' %}</label><select class="form-select" id="gender" name="gender">{% for value in genders %}{% with key='catalog.gender.'|add:value %}<option value="{{ value }}"{% if value == product.gender %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select></div>
+                    <div class="col-md-3 mb-3"><label class="form-label" for="season">{% t 'control.catalog.season' %}</label><input class="form-control" id="season" name="season" maxlength="20" value="{{ product.season }}"></div>
+                </div>
+                <div class="mb-3"><label class="form-label" for="description">{% t 'control.catalog.description' %}</label><textarea class="form-control" id="description" name="description" rows="5">{{ product.description }}</textarea></div>
+                <button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+                </fieldset>
+            </form>
+        </div></div>
+        <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.catalog.variants_offers' %}</h4></div><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+            <thead class="table-light"><tr><th scope="col">{% t 'control.catalog.variant' %}</th><th scope="col">{% t 'control.catalog.color' %}</th><th scope="col">{% t 'control.catalog.size' %}</th><th scope="col">{% t 'control.catalog.price' %}</th><th scope="col">{% t 'control.catalog.stock' %}</th><th scope="col">{% t 'control.catalog.checked' %}</th></tr></thead>
+            <tbody>{% for variant in product.variants.all %}{% for offer in variant.offers.all %}
+                <tr>
+                    <td>{{ variant.sku|default:variant.source_variant_id }}{% if variant.gtin %}<div class="text-muted">GTIN {{ variant.gtin }}</div>{% endif %}</td>
+                    <td>{{ variant.color_name|default:"—" }}{% with key='catalog.color.'|add:variant.color_family %} <span class="text-muted">({% t key %})</span>{% endwith %}</td>
+                    <td>{{ variant.size_label|default:"—" }}</td>
+                    <td class="text-nowrap">{{ offer.amount }} {{ offer.currency }}{% if offer.compare_at_amount %} <s class="text-muted">{{ offer.compare_at_amount }}</s>{% endif %}</td>
+                    <td>{% if offer.is_stale %}<span class="badge bg-danger-subtle text-danger">{% t 'control.catalog.stale' %}</span>{% elif offer.in_stock %}<span class="badge bg-success-subtle text-success">{% t 'control.catalog.in_stock' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.catalog.out_of_stock' %}</span>{% endif %}</td>
+                    <td class="text-nowrap">{{ offer.checked_at|date:"Y-m-d H:i" }} <a href="{{ offer.product_url }}" target="_blank" rel="noopener noreferrer" aria-label="{% t 'control.catalog.open_source' %}"><i class="iconoir-open-new-window"></i></a></td>
+                </tr>
+            {% endfor %}{% empty %}<tr><td colspan="6" class="text-center text-muted py-3">{% t 'control.catalog.no_offers' %}</td></tr>{% endfor %}</tbody>
+        </table></div></div></div>
+        <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.catalog.media' %}</h4></div><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+            <thead class="table-light"><tr><th scope="col">{% t 'control.catalog.media_role' %}</th><th scope="col">{% t 'control.catalog.image_class' %}</th><th scope="col">{% t 'control.catalog.size_px' %}</th><th scope="col">{% t 'control.catalog.rights' %}</th><th scope="col"></th></tr></thead>
+            <tbody>{% for media in product.media.all %}
+                <tr>
+                    <td>{% with key='catalog.media_role.'|add:media.role %}{% t key %}{% endwith %}</td>
+                    <td>{% with key='catalog.image_class.'|add:media.image_class %}{% t key %}{% endwith %}</td>
+                    <td>{{ media.width }} × {{ media.height }}</td>
+                    <td>{% with key='catalog.rights.'|add:media.rights_status %}{% t key %}{% endwith %}</td>
+                    <td><a href="{{ media.source_url }}" target="_blank" rel="noopener noreferrer">{% t 'control.catalog.open_source' %}</a></td>
+                </tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">{% t 'control.catalog.no_media' %}</td></tr>{% endfor %}</tbody>
+        </table></div></div></div>
+        {% if product.dimensions.all %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.catalog.dimensions' %}</h4></div><div class="card-body"><dl class="row mb-0">{% for dimension in product.dimensions.all %}{% with key='catalog.dimension.'|add:dimension.key %}<dt class="col-6 fw-normal text-muted">{% t key %}</dt><dd class="col-6">{{ dimension.value_mm }}</dd>{% endwith %}{% endfor %}</dl></div></div>{% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

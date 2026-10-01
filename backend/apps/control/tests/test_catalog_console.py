@@ -1,0 +1,93 @@
+from decimal import Decimal
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.utils import timezone
+
+from apps.accounts import roles, services
+from apps.catalog import services as catalog_services
+from apps.catalog.models import Brand, Category, Offer, Product, ProductMedia, Variant
+from apps.catalog.selectors import site_settings
+from apps.ingestion.models import MerchantSource
+from conftest import sign_in_staff
+
+pytestmark = pytest.mark.django_db
+User = get_user_model()
+PASSWORD = "x" * 12  # test-only
+CATALOG = "/control/catalog"
+
+
+@pytest.fixture
+def product_admin(client):
+    services.sync_roles()
+    user = User.objects.create_user("pa@example.com", password=PASSWORD, is_staff=True)
+    user.groups.add(Group.objects.get(name=roles.PRODUCT_ADMIN))
+    sign_in_staff(client, User.objects.get(pk=user.pk))
+    return user
+
+
+def _brand_data(**extra):
+    return {"name": "Ray-Ban", "slug": "", "country": "it", "tier": "PREMIUM", "status": "ACTIVE"} | extra
+
+
+def test_P3_T01_brand_and_category_screens(client, product_admin):
+    response = client.post(f"{CATALOG}/brands/new/", _brand_data())
+    brand = Brand.objects.get()
+    assert response["Location"] == f"{CATALOG}/brands/{brand.public_id}/" and brand.country == "IT"
+    assert "Ray-Ban" in client.get(f"{CATALOG}/brands/").content.decode()
+    taken = client.post(f"{CATALOG}/brands/new/", _brand_data(name="Ray Ban"))
+    assert "already used" in taken.content.decode()
+
+    data: dict[str, object] = {"name": "Eyewear", "slug": "", "parent": "", "kind": "GLASSES", "garment_type": "NONE"}
+    data |= {"default_tryon_mode": "LIVE_3D", "sort_order": 0, "is_active": "on"}
+    client.post(f"{CATALOG}/categories/new/", data)
+    eyewear = Category.objects.get()
+    client.post(f"{CATALOG}/categories/new/", data | {"name": "Sunglasses", "parent": eyewear.public_id})
+    page = client.get(f"{CATALOG}/categories/").content.decode()
+    assert "eyewear/sunglasses" in page and "Glasses" in page  # kind label from catalog.kind.GLASSES
+
+
+def test_P3_T01_product_detail_edit_and_staff_review(client, product_admin):
+    brand = catalog_services.save_brand(
+        name="Ray-Ban", slug="", country="", tier="PREMIUM", status="ACTIVE",
+        is_featured=False, featured_rank=None, description="",
+    )  # fmt: skip
+    eyewear = catalog_services.save_category(
+        name="Eyewear", slug="", parent=None, kind="GLASSES", garment_type="NONE",
+        default_tryon_mode="LIVE_3D", sort_order=0, is_active=True,
+    )  # fmt: skip
+    source = MerchantSource.objects.create(brand=brand, name="Ray-Ban EU", type="BRAND_API", base_url="https://x.test")
+    product = Product.objects.create(
+        brand=brand, category=eyewear, title="Aviator", slug="ray-ban-aviator-abc123",
+        first_seen_at=timezone.now(), status="REVIEW", unpublished_reasons=["LOW_QUALITY"],
+    )  # fmt: skip
+    variant = Variant.objects.create(product=product, source=source, source_variant_id="RB3025", sku="RB3025-001")
+    Offer.objects.create(
+        variant=variant, source=source, amount=Decimal("153.00"), currency="EUR",
+        product_url="https://x.test/rb3025", checked_at=timezone.now(),
+    )  # fmt: skip
+    ProductMedia.objects.create(product=product, source_url="https://x.test/a.jpg", sha256="a" * 64, width=1200)
+    url = f"{CATALOG}/products/{product.public_id}/"
+    page = client.get(url).content.decode()
+    assert "RB3025-001" in page and "153.00 EUR" in page and "Low Quality" in page and "Approve and publish" in page
+
+    client.post(url, {"action": "edit", "title": "Aviator Classic", "description": "Metal", "gender": "UNISEX",
+                      "season": "SS26", "category": eyewear.public_id})  # fmt: skip
+    client.post(url, {"action": "status", "to": "PUBLISHED", "reason": "checked"})
+    product.refresh_from_db()
+    assert (product.title, product.status, product.unpublished_reasons) == ("Aviator Classic", "PUBLISHED", [])
+    client.post(url, {"action": "status", "to": "IMPORTED"})  # not a staff move
+    product.refresh_from_db()
+    assert product.status == "PUBLISHED"
+
+
+def test_P3_T01_site_settings_are_super_admin_only(client, product_admin):
+    assert client.get("/control/settings/site/").status_code == 403
+    root = User.objects.create_superuser("root@example.com", password=PASSWORD)
+    sign_in_staff(client, root)
+    client.post("/control/settings/site/", {
+        "new_arrival_days": 14, "publish_min_quality": 65, "past_due_grace_days": 3,
+        "refund_approval_threshold_amount": "120.00", "refund_approval_threshold_currency": "USD",
+    })  # fmt: skip
+    assert (site_settings().new_arrival_days, site_settings().publish_min_quality) == (14, 65)

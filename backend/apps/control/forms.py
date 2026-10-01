@@ -82,3 +82,44 @@ class TranslationForm(forms.Form):
 
 class TranslationImportForm(forms.Form):
     file = forms.FileField()
+
+
+# --- Catalog (P3-T01); enum values are validated by the catalog services
+
+
+class BrandForm(forms.Form):
+    name = forms.CharField(max_length=120)
+    slug = forms.CharField(max_length=140, required=False)  # blank = from the name
+    country = forms.CharField(max_length=2, required=False)
+    tier = forms.CharField(max_length=12)
+    status = forms.CharField(max_length=10)
+    is_featured = forms.BooleanField(required=False)
+    featured_rank = forms.IntegerField(required=False, min_value=0, max_value=32767)
+    description = forms.CharField(required=False, max_length=5000)
+
+
+class CategoryForm(forms.Form):
+    name = forms.CharField(max_length=80)
+    slug = forms.CharField(max_length=80, required=False)
+    parent = forms.CharField(max_length=40, required=False)  # public id, blank = top level
+    kind = forms.CharField(max_length=10)
+    garment_type = forms.CharField(max_length=9)
+    default_tryon_mode = forms.CharField(max_length=16)
+    sort_order = forms.IntegerField(min_value=-32768, max_value=32767, initial=0)
+    is_active = forms.BooleanField(required=False)
+
+
+class ProductForm(forms.Form):
+    title = forms.CharField(max_length=255)
+    description = forms.CharField(required=False, max_length=20000)
+    gender = forms.CharField(max_length=6)
+    season = forms.CharField(max_length=20, required=False)
+    category = forms.CharField(max_length=40)  # public id
+
+
+class SiteSettingsForm(forms.Form):
+    new_arrival_days = forms.IntegerField()
+    publish_min_quality = forms.IntegerField()
+    past_due_grace_days = forms.IntegerField()
+    refund_approval_threshold_amount = forms.DecimalField(max_digits=12, decimal_places=2)
+    refund_approval_threshold_currency = forms.CharField(max_length=3)

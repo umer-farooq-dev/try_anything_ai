@@ -303,6 +303,7 @@ source enum SOURCE, MANUAL, PARTNER`. Unique `(product, key)`.
 ### SiteSetting (singleton)
 `new_arrival_days=30, publish_min_quality=70, past_due_grace_days=3,
 refund_approval_threshold (money, default 100.00 USD), homepage_config JSON`. Edited only by Super Admin (audited).
+Stored as `refund_approval_threshold_amount` + `refund_approval_threshold_currency` (money convention, §0).
 
 ---
 

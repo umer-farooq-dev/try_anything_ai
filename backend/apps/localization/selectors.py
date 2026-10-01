@@ -57,6 +57,11 @@ def countries() -> dict[str, Country]:
     )
 
 
+def country_exists(code: str) -> bool:
+    """Any ISO 3166 country in the seed list, enabled or not (brand origin, shipping lists)."""
+    return Country.objects.filter(code=code).exists()
+
+
 def defaults() -> tuple[str, str]:
     def build():
         row = LocalizationSettings.objects.select_related("default_language", "default_currency").get(id=1)

@@ -1,0 +1,22 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.site_settings' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.site_settings' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.catalog.site_settings_intro' %}</p>
+<div class="row"><div class="col-lg-6"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+        {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+        <div class="mb-3"><label class="form-label" for="arrival">{% t 'control.catalog.new_arrival_days' %}</label><input class="form-control" id="arrival" name="new_arrival_days" type="number" min="1" max="365" required value="{{ settings.new_arrival_days }}"><div class="form-text">{% t 'control.catalog.new_arrival_days_help' %}</div></div>
+        <div class="mb-3"><label class="form-label" for="quality">{% t 'control.catalog.publish_min_quality' %}</label><input class="form-control" id="quality" name="publish_min_quality" type="number" min="0" max="100" required value="{{ settings.publish_min_quality }}"><div class="form-text">{% t 'control.catalog.publish_min_quality_help' %}</div></div>
+        <div class="mb-3"><label class="form-label" for="grace">{% t 'control.catalog.past_due_grace_days' %}</label><input class="form-control" id="grace" name="past_due_grace_days" type="number" min="0" max="30" required value="{{ settings.past_due_grace_days }}"></div>
+        <label class="form-label" for="refund">{% t 'control.catalog.refund_threshold' %}</label>
+        <div class="input-group mb-1">
+            <input class="form-control" id="refund" name="refund_approval_threshold_amount" type="number" min="0" step="0.01" required value="{{ settings.refund_approval_threshold_amount }}">
+            <select class="form-select flex-grow-0 w-auto" name="refund_approval_threshold_currency" aria-label="{% t 'control.catalog.currency' %}">{% for currency in currencies %}<option value="{{ currency.code }}"{% if currency.code == settings.refund_approval_threshold_currency %} selected{% endif %}>{{ currency.code }}</option>{% endfor %}</select>
+        </div>
+        <div class="form-text mb-3">{% t 'control.catalog.refund_threshold_help' %}</div>
+        <button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+    </form>
+</div></div></div></div>
+{% endblock %}

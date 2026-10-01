@@ -49,6 +49,8 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.localization",
     "apps.content",
+    "apps.catalog",
+    "apps.ingestion",
     "apps.website",
     "apps.control",
 ]

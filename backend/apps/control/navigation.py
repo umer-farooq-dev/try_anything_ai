@@ -28,6 +28,14 @@ NAV = (
         ),
     ),
     Group(
+        "control.nav.catalog",
+        (
+            Item("control.nav.products", "iconoir-shopping-bag", "control:catalog_products", "catalog.view_product"),
+            Item("control.nav.brands", "iconoir-star", "control:catalog_brands", "catalog.view_brand"),
+            Item("control.nav.categories", "iconoir-folder", "control:catalog_categories", "catalog.view_category"),
+        ),
+    ),
+    Group(
         "control.nav.content",
         (
             Item("control.nav.pages", "iconoir-page", "control:content_pages", "content.view_contentpage"),
@@ -61,6 +69,9 @@ NAV = (
         (
             Item("control.nav.admins", "iconoir-user-crown", "control:admins", "accounts.manage_staff"),
             Item("control.nav.roles", "iconoir-lock", "control:roles", "accounts.manage_staff"),
+            Item(
+                "control.nav.site_settings", "iconoir-settings", "control:site_settings", "catalog.change_sitesetting"
+            ),
             Item(
                 "control.nav.login_providers",
                 "iconoir-key",

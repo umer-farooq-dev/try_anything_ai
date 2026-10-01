@@ -1,0 +1,25 @@
+"""Catalog labels shown on the website and in the console: one key per enum value (`catalog.<enum>.<VALUE>`)."""
+
+from . import enums
+
+_ENUMS = {
+    "tier": enums.BrandTier,
+    "brand_status": enums.BrandStatus,
+    "kind": enums.CategoryKind,
+    "garment": enums.GarmentType,
+    "tryon_mode": enums.TryOnMode,
+    "gender": enums.Gender,
+    "product_status": enums.ProductStatus,
+    "unpublished": enums.UnpublishedReason,
+    "color": enums.ColorFamily,
+    "media_role": enums.MediaRole,
+    "image_class": enums.ImageClass,
+    "rights": enums.RightsStatus,
+    "dimension": enums.DimensionKey,
+}
+
+KEYS = {
+    f"catalog.{name}.{value}": str(label).replace(" Mm", " (mm)")
+    for name, choices in _ENUMS.items()
+    for value, label in choices.choices
+}

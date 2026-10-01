@@ -16,7 +16,7 @@ Allowed sources import repeatably and politely into a clean catalog; only qualit
 ## Tasks
 | ID | Task |
 |---|---|
-| P3-T01 | Catalog models + control screens (Brand, Category tree, BrandCategory, Product, Variant, Offer, ProductMedia, ProductDimension, SiteSetting) |
+| P3-T01 | Catalog models + control screens (Brand, Category tree, BrandCategory, Product, Variant, Offer, ProductMedia, ProductDimension, SiteSetting). *Done: `catalog` app (+ `ingestion.MerchantSource`, which variants/offers reference). Console: Catalog → Products (filters, detail with variants/offers/images, edit, staff moves approve/archive/restore via the docs/06 machine), Brands, Categories (materialised paths follow renames/moves); System settings → Site settings (Super Admin + re-auth). `homepage_config` gets its editor with the home page (Phase 4). Enum labels are translation keys `catalog.<enum>.<VALUE>`.* |
 | P3-T02 | Ingestion models + control screens (MerchantSource, SourcePolicy, ImportRun, SourceProductRecord, DeadLetterRecord, CategoryMapping) |
 | P3-T03 | `RawProductItem`/`NormalizedProduct` schemas; normalizers: category map, color family, size, currency, dimensions (mm parsing from text like "52□18-145") |
 | P3-T04 | Scrapy project `backend/scrapers` with mandatory settings (ADR-011), JSONL pipeline, extruct JSON-LD extractor base spider, Playwright opt-in by URL pattern |

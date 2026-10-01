@@ -1,0 +1,30 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.categories' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.categories' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mb-3">
+    <p class="text-muted mb-0">{% t 'control.catalog.categories_intro' %}</p>
+    {% if perms.catalog.add_category %}<a class="btn btn-primary" href="{% url 'control:catalog_category_new' %}"><i class="iconoir-plus me-1"></i>{% t 'control.catalog.add_category' %}</a>{% endif %}
+</div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr>
+        <th scope="col">{% t 'control.catalog.name' %}</th>
+        <th scope="col">{% t 'control.catalog.kind' %}</th>
+        <th scope="col">{% t 'control.catalog.tryon_mode' %}</th>
+        <th scope="col">{% t 'control.catalog.products' %}</th>
+        <th scope="col">{% t 'control.catalog.status' %}</th>
+        <th scope="col"></th>
+    </tr></thead>
+    <tbody>{% for category in categories %}
+        <tr>
+            <td><span class="text-muted">{{ category.indent }}</span><a href="{% url 'control:catalog_category_edit' category.public_id %}" class="fw-medium">{{ category.name }}</a><div><small class="text-muted">{{ category.path }}</small></div></td>
+            <td>{% with key='catalog.kind.'|add:category.kind %}{% t key %}{% endwith %}</td>
+            <td>{% with key='catalog.tryon_mode.'|add:category.default_tryon_mode %}{% t key %}{% endwith %}</td>
+            <td>{{ category.product_count }}</td>
+            <td>{% if category.is_active %}<span class="badge bg-success-subtle text-success">{% t 'control.catalog.active' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.catalog.inactive' %}</span>{% endif %}</td>
+            <td class="text-end">{% if perms.catalog.add_category %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'control:catalog_category_new' %}?parent={{ category.public_id }}">{% t 'control.catalog.add_child' %}</a>{% endif %}</td>
+        </tr>
+    {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">{% t 'control.catalog.empty' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

@@ -54,7 +54,8 @@ def test_P2_E2E_console_pages_load_under_the_csp(live_server, page, client, staf
     page.context.add_cookies(
         [{"name": "ta_session", "value": client.cookies["ta_session"].value, "url": live_server.url}]
     )
-    for path in ("/control/", "/control/users/", "/control/localization/languages/", "/control/settings/roles/"):
+    paths = ("/control/", "/control/users/", "/control/localization/languages/", "/control/settings/roles/")
+    for path in paths + ("/control/catalog/products/", "/control/catalog/categories/", "/control/settings/site/"):
         response = page.goto(live_server.url + path)
         assert response is not None and response.status == 200, path
     assert "Content-Security-Policy" in response.headers or "content-security-policy" in response.headers

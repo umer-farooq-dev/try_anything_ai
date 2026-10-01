@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import content, views
+from . import catalog, content, views
 from . import localization as l10n
 
 app_name = "control"
@@ -15,6 +15,15 @@ urlpatterns = [
     path("users/<str:public_id>/status/", views.user_status, name="user_status"),
     path("users/<str:public_id>/sessions/revoke/", views.user_revoke_sessions, name="user_revoke_sessions"),
     path("settings/roles/", views.roles, name="roles"),
+    path("catalog/brands/", catalog.brands, name="catalog_brands"),
+    path("catalog/brands/new/", catalog.brand_new, name="catalog_brand_new"),
+    path("catalog/brands/<str:public_id>/", catalog.brand_edit, name="catalog_brand_edit"),
+    path("catalog/categories/", catalog.categories, name="catalog_categories"),
+    path("catalog/categories/new/", catalog.category_new, name="catalog_category_new"),
+    path("catalog/categories/<str:public_id>/", catalog.category_edit, name="catalog_category_edit"),
+    path("catalog/products/", catalog.products, name="catalog_products"),
+    path("catalog/products/<str:public_id>/", catalog.product_detail, name="catalog_product"),
+    path("settings/site/", catalog.site_settings, name="site_settings"),
     path("content/pages/", content.pages, name="content_pages"),
     path("content/pages/new/", content.page_edit, name="content_page_new"),
     path("content/pages/<slug:slug>/", content.page_edit, name="content_page_edit"),

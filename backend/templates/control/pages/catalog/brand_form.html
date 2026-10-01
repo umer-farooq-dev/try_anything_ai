@@ -1,0 +1,26 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% if brand %}{{ brand.name }}{% else %}{% t 'control.catalog.add_brand' %}{% endif %}{% endblock %}
+{% block page_title %}{% if brand %}{{ brand.name }}{% else %}{% t 'control.catalog.add_brand' %}{% endif %}{% endblock %}
+{% block page_content %}
+<div class="pt-3 mb-3"><a href="{% url 'control:catalog_brands' %}"><i class="iconoir-arrow-left me-1"></i>{% t 'control.nav.brands' %}</a></div>
+<div class="row"><div class="col-lg-8"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+        {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+        {% if brand.status == 'TAKEN_DOWN' %}<div class="alert alert-warning">{% t 'control.catalog.taken_down_hint' %}</div>{% endif %}
+        <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="name">{% t 'control.catalog.name' %}</label><input class="form-control" id="name" name="name" maxlength="120" required value="{{ form.name.value|default:'' }}"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="slug">{% t 'control.catalog.slug' %}</label><input class="form-control" id="slug" name="slug" maxlength="140" value="{{ form.slug.value|default:'' }}"><div class="form-text">{% t 'control.catalog.slug_help' %}</div></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="tier">{% t 'control.catalog.tier' %}</label><select class="form-select" id="tier" name="tier">{% for value in tiers %}{% with key='catalog.tier.'|add:value %}<option value="{{ value }}"{% if form.tier.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="status">{% t 'control.catalog.status' %}</label>
+                {% if brand.status == 'TAKEN_DOWN' %}<input type="hidden" name="status" value="TAKEN_DOWN"><input class="form-control" id="status" value="{% t 'catalog.brand_status.TAKEN_DOWN' %}" disabled>
+                {% else %}<select class="form-select" id="status" name="status">{% for value in statuses %}{% with key='catalog.brand_status.'|add:value %}<option value="{{ value }}"{% if form.status.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>{% endif %}</div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="country">{% t 'control.catalog.country' %}</label><input class="form-control text-uppercase" id="country" name="country" maxlength="2" value="{{ form.country.value|default:'' }}"><div class="form-text">{% t 'control.catalog.country_help' %}</div></div>
+            <div class="col-md-6 mb-3"><div class="form-check form-switch mt-md-4"><input class="form-check-input" type="checkbox" role="switch" id="featured" name="is_featured"{% if form.is_featured.value %} checked{% endif %}><label class="form-check-label" for="featured">{% t 'control.catalog.featured_on_home' %}</label></div></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="rank">{% t 'control.catalog.featured_rank' %}</label><input class="form-control" id="rank" name="featured_rank" type="number" min="0" value="{{ form.featured_rank.value|default_if_none:'' }}"></div>
+            <div class="col-12 mb-3"><label class="form-label" for="description">{% t 'control.catalog.description' %}</label><textarea class="form-control" id="description" name="description" rows="4" maxlength="5000">{{ form.description.value|default:'' }}</textarea></div>
+        </div>
+        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button><a class="btn btn-outline-secondary" href="{% url 'control:catalog_brands' %}">{% t 'control.l10n.cancel' %}</a></div>
+    </form>
+</div></div></div></div>
+{% endblock %}

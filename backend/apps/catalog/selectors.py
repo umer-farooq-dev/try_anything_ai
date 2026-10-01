@@ -1,0 +1,51 @@
+"""Read side of the catalog. Public selectors (only PUBLISHED products of ACTIVE brands) arrive with P3-T10."""
+
+from django.db.models import Count, Q
+
+from .models import Brand, Category, Product, SiteSetting
+
+
+def site_settings() -> SiteSetting:
+    row, _ = SiteSetting.objects.get_or_create(pk=1)
+    return row
+
+
+def console_brands(search: str = "", status: str = ""):
+    rows = Brand.objects.annotate(product_count=Count("products")).order_by("name")
+    if search := search.strip():
+        rows = rows.filter(Q(name__icontains=search) | Q(slug__icontains=search))
+    if status:
+        rows = rows.filter(status=status)
+    return rows
+
+
+def console_categories() -> list:
+    """The whole tree in path order, each with an `indent` prefix ("— " per level) for the console list."""
+    rows = list(Category.objects.annotate(product_count=Count("products")).order_by("path"))
+    for row in rows:
+        row.indent = "— " * row.path.count("/")  # type: ignore[attr-defined]
+    return rows
+
+
+def console_products(search: str = "", status: str = "", brand: str = ""):
+    rows = Product.objects.select_related("brand", "category").order_by("-first_seen_at", "-id")
+    if search := search.strip():
+        rows = rows.filter(Q(title__icontains=search) | Q(public_id=search) | Q(slug=search))
+    if status:
+        rows = rows.filter(status=status)
+    if brand:
+        rows = rows.filter(brand__public_id=brand)
+    return rows
+
+
+def console_product(public_id: str) -> Product | None:
+    return (
+        Product.objects.select_related("brand", "category", "primary_media")
+        .prefetch_related("variants__offers", "media", "dimensions")
+        .filter(public_id=public_id)
+        .first()
+    )
+
+
+def category(public_id: str) -> Category | None:
+    return Category.objects.select_related("parent").filter(public_id=public_id).first() if public_id else None
