@@ -1,0 +1,5 @@
+{% load localization %}<form method="post" action="{{ action }}" data-confirm="{% t 'control.takedown.confirm' %}">{% csrf_token %}
+    <div class="mb-2"><label class="form-label" for="takedown-reason">{% t 'control.takedown.reason' %}</label><input class="form-control" id="takedown-reason" name="reason" maxlength="500" required></div>
+    <div class="mb-2"><label class="form-label" for="takedown-evidence">{% t 'control.takedown.evidence' %}</label><textarea class="form-control" id="takedown-evidence" name="evidence" rows="3" maxlength="2000" required></textarea><div class="form-text">{% t 'control.takedown.evidence_help' %}</div></div>
+    <button class="btn btn-danger" type="submit">{% t 'control.takedown.button' %}</button>
+</form>

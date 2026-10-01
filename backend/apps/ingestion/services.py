@@ -13,6 +13,7 @@ from django_celery_beat.models import IntervalSchedule, PeriodicTask
 
 from apps.catalog import selectors as catalog_selectors
 from apps.catalog import services as catalog_services
+from apps.catalog.enums import BrandStatus
 from apps.core import crypto
 from apps.core.exceptions import DomainError, RetryableError
 from apps.core.locks import lock
@@ -516,6 +517,77 @@ def request_run(*, source: MerchantSource, actor, request=None) -> None:
 
     transaction.on_commit(lambda: sync_source.delay(source.public_id, RunKind.FULL))
     _audit("source.run_requested", source, actor, request=request)
+
+
+# --- Takedown (docs/07 F10) and archiving a brand's products: Partner Manager / Super Admin, + re-auth
+
+
+def _takedown_facts(reason: str, evidence: str) -> tuple[str, str]:
+    reason, evidence = reason.strip(), evidence.strip()
+    if not reason:
+        raise _invalid("reason", "reason_required")
+    if not evidence:
+        raise _invalid("evidence", "evidence_required")
+    return reason[:500], evidence[:2000]
+
+
+def take_down_source(*, source: MerchantSource, reason: str, evidence: str, actor, request=None) -> MerchantSource:
+    """Final: the source never runs again, and a task archives all its products and revokes their images."""
+    reason, evidence = _takedown_facts(reason, evidence)
+    with transaction.atomic():
+        SOURCE_STATES.transition(source, S.TAKEN_DOWN, actor=actor, reason=reason, request=request)
+        source.paused_reason = f"takedown: {reason}"[:200]
+        source.save(update_fields=["paused_reason", "updated_at"])
+        sync_schedules(source)
+        _audit("source.takedown_requested", source, actor, after={"reason": reason, "evidence": evidence},
+               request=request)  # fmt: skip
+        from .tasks import takedown_products
+
+        public_id = source.public_id
+        transaction.on_commit(lambda: takedown_products.delay(public_id))
+    return source
+
+
+def archive_taken_down(source: MerchantSource) -> int:
+    """The takedown task: every product of the source ARCHIVED (reason TAKEN_DOWN), images revoked.
+    Waits for a running import to finish (RetryableError → the task retries)."""
+    with lock(f"source:{source.public_id}", ttl=RUN_LOCK_TTL) as acquired:
+        if not acquired:
+            raise RetryableError("source is importing")
+        products = catalog_selectors.source_products(source=source)
+        archived = catalog_services.archive_products(products=products, reason="takedown", taken_down=True)
+        deleted = catalog_services.revoke_media(products=products)
+    _audit("source.takedown_done", source, None, after={"archived": archived, "copies_deleted": deleted})
+    logger.info("ingestion.takedown_done", source=source.public_id, archived=archived)
+    return archived
+
+
+def take_down_brand(*, brand, reason: str, evidence: str, actor, request=None) -> int:
+    """F10 for a whole brand: brand TAKEN_DOWN (hidden at once) and every one of its sources taken down.
+    → how many sources were taken down."""
+    reason, evidence = _takedown_facts(reason, evidence)
+    if brand.status == BrandStatus.TAKEN_DOWN:
+        raise DomainError("INVALID_STATE_TRANSITION", details={"from": brand.status, "to": BrandStatus.TAKEN_DOWN})
+    with transaction.atomic():
+        catalog_services.take_down_brand(brand=brand, reason=reason, evidence=evidence, actor=actor, request=request)
+        sources = list(MerchantSource.objects.filter(brand=brand).exclude(status=S.TAKEN_DOWN))
+        for source in sources:
+            take_down_source(source=source, reason=reason, evidence=evidence, actor=actor, request=request)
+    return len(sources)
+
+
+def archive_brand(*, brand, reason: str, actor, request=None) -> int:
+    """A brand issue (Product Admin): archive all its products at once and pause its active sources so imports
+    do not bring new ones. Reversible: staff restore products one by one and resume the sources. → archived."""
+    reason = reason.strip()[:200]
+    if not reason:
+        raise _invalid("reason", "reason_required")
+    with transaction.atomic():
+        for source in MerchantSource.objects.filter(brand=brand, status=S.ACTIVE).select_related("policy"):
+            move_source(source=source, to=S.PAUSED, actor=actor, reason=f"brand archived: {reason}", request=request)
+    archived = catalog_services.archive_products(products=brand.products.all(), actor=actor, reason=reason)
+    _audit("brand.products_archived", brand, actor, after={"reason": reason, "archived": archived}, request=request)
+    return archived
 
 
 # --- Beat schedules (P3-T07, ADR-007): one PeriodicTask per source and run kind, on only while the source can run

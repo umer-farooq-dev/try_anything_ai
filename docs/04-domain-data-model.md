@@ -225,7 +225,7 @@ Unique `(brand, category)`.
 | season | CharField(20) blank | |
 | status | enum IMPORTED, VALIDATED, REVIEW, PUBLISHED, STALE, ARCHIVED | see `06` |
 | quality_score | SmallInteger 0–100 | see §3.1 |
-| unpublished_reasons | ArrayField(CharField) | codes: NO_PERMISSION, NO_PRICE, NO_MEDIA, NO_TAXONOMY, BAD_AFFILIATE_URL, LOW_QUALITY |
+| unpublished_reasons | ArrayField(CharField) | codes: NO_PERMISSION, NO_PRICE, NO_MEDIA, NO_TAXONOMY, BAD_AFFILIATE_URL, LOW_QUALITY, TAKEN_DOWN |
 | tryon_mode | enum TryOnMode | denormalized; recomputed on asset publish |
 | tryon_beta | bool default false | |
 | primary_media | FK ProductMedia null | |

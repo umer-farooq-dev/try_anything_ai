@@ -7,6 +7,20 @@ from .enums import RunKind
 
 
 @shared_task(
+    name="ingestion.takedown_products",
+    acks_late=True,
+    max_retries=150,  # every ≤ 10 min for ~25 h: the 24 h SLA outlasts even a long import holding the lock
+    autoretry_for=(RetryableError,),
+    retry_backoff=60,
+    retry_backoff_max=600,
+)
+def takedown_products(source_public_id: str) -> int:
+    """docs/07 F10: archive every product of a TAKEN_DOWN source (SLA 24 h; waits for a running import)."""
+    source = selectors.source(source_public_id)
+    return services.archive_taken_down(source) if source is not None else 0
+
+
+@shared_task(
     name="ingestion.sync_source",
     bind=True,
     acks_late=True,

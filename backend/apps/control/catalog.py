@@ -9,6 +9,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from apps.catalog import selectors as catalog
 from apps.catalog import services as catalog_services
@@ -23,9 +24,10 @@ from apps.catalog.enums import (
     TryOnMode,
 )
 from apps.core.exceptions import DomainError
+from apps.ingestion import services as ingestion_services
 from apps.localization import selectors as l10n
 
-from .access import reauth_required, staff_required
+from .access import reauth_required, reauth_response, staff_required
 from .forms import BrandForm, CategoryForm, ProductForm, SiteSettingsForm
 
 
@@ -55,6 +57,8 @@ def _brand_form(request, form, brand=None, error=None):
     context = {
         "form": form,
         "brand": brand,
+        "live_products": catalog.brand_live_product_count(brand) if brand else 0,
+        "can_edit": request.user.has_perm("catalog.change_brand"),
         "error": error,
         "tiers": BrandTier.values,
         "statuses": catalog_services.STAFF_BRAND_STATUSES,
@@ -81,10 +85,12 @@ def brand_new(request):
     return _brand_form(request, BrandForm(initial={"tier": BrandTier.HIGH_STREET, "status": BrandStatus.DRAFT}))
 
 
-@staff_required("catalog.change_brand")
+@staff_required("catalog.view_brand")
 def brand_edit(request, public_id):
     brand = get_object_or_404(catalog.console_brands(), public_id=public_id)
     if request.method == "POST":
+        if not request.user.has_perm("catalog.change_brand"):
+            raise PermissionDenied
         return _save_brand(request, brand)
     initial = {
         "name": brand.name,
@@ -97,6 +103,41 @@ def brand_edit(request, public_id):
         "description": brand.description,
     }
     return _brand_form(request, BrandForm(initial=initial), brand)
+
+
+@staff_required("catalog.change_product")
+@require_POST
+def brand_archive(request, public_id):
+    """A brand issue: every product of the brand archived at once, its active sources paused."""
+    brand = get_object_or_404(catalog.console_brands(), public_id=public_id)
+    try:
+        count = ingestion_services.archive_brand(
+            brand=brand, reason=request.POST.get("reason", ""), actor=request.user, request=request
+        )
+    except DomainError as error:
+        _say(request, messages.ERROR, _error_key(error))
+    else:
+        _say(request, messages.SUCCESS, "control.catalog.brand_archived", count=count)
+    return redirect("control:catalog_brand_edit", public_id=brand.public_id)
+
+
+@staff_required("ingestion.takedown_merchantsource")
+@require_POST
+def brand_takedown(request, public_id):
+    """docs/07 F10 for a whole brand (Partner Manager / Super Admin + re-auth). Final."""
+    brand = get_object_or_404(catalog.console_brands(), public_id=public_id)
+    if response := reauth_response(request):
+        return response
+    try:
+        count = ingestion_services.take_down_brand(
+            brand=brand, reason=request.POST.get("reason", ""), evidence=request.POST.get("evidence", ""),
+            actor=request.user, request=request,
+        )  # fmt: skip
+    except DomainError as error:
+        _say(request, messages.ERROR, _error_key(error))
+    else:
+        _say(request, messages.SUCCESS, "control.catalog.brand_taken_down", count=count)
+    return redirect("control:catalog_brand_edit", public_id=brand.public_id)
 
 
 # --- Categories

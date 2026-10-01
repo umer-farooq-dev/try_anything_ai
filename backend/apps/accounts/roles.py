@@ -51,6 +51,7 @@ SOURCES = [  # create / edit / submit / pause sources, fill in their policy fact
 ]
 SOURCES_VIEW = ["ingestion.view_merchantsource", "ingestion.view_importrun"]
 SOURCE_POLICY_APPROVE = ["ingestion.approve_sourcepolicy"]  # +re-auth
+TAKEDOWN = ["ingestion.takedown_merchantsource", "catalog.view_brand"]  # +re-auth; F10 for a source or a brand
 SITE_SETTINGS = [  # +re-auth
     "accounts.manage_staff",  # System settings → Admins (add / edit / delete staff accounts)
     "accounts.change_loginproviderconfig",
@@ -76,6 +77,7 @@ MATRIX: dict[str, list[str]] = {
     "sources": SOURCES,
     "sources_view": SOURCES_VIEW,
     "source_policy_approve": SOURCE_POLICY_APPROVE,
+    "takedown": TAKEDOWN,
     "site_settings": SITE_SETTINGS,
 }
 
@@ -84,7 +86,7 @@ ROLES: dict[str, list[str]] = {
     PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT + CATALOG + SOURCES,
     ASSET_REVIEWER: [],
     BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES,
-    PARTNER_MANAGER: SOURCES_VIEW,
+    PARTNER_MANAGER: SOURCES_VIEW + TAKEDOWN,
     SUPER_ADMIN: VIEW_PEOPLE
     + MANAGE_USERS
     + LANGUAGES_AND_TRANSLATIONS
@@ -96,5 +98,6 @@ ROLES: dict[str, list[str]] = {
     + CATALOG
     + SOURCES
     + SOURCE_POLICY_APPROVE
+    + TAKEDOWN
     + SITE_SETTINGS,
 }

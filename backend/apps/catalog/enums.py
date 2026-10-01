@@ -72,6 +72,7 @@ class UnpublishedReason(models.TextChoices):
     NO_TAXONOMY = "NO_TAXONOMY"
     BAD_AFFILIATE_URL = "BAD_AFFILIATE_URL"
     LOW_QUALITY = "LOW_QUALITY"
+    TAKEN_DOWN = "TAKEN_DOWN"  # the brand asked for removal (F10)
 
 
 class ColorFamily(models.TextChoices):

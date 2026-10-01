@@ -147,7 +147,11 @@ before anonymisation. SLA 30 days, target 72 h.
 ## F10. Source takedown
 Brand requests removal → Partner Manager sets source `TAKEN_DOWN` → task hides all products of source
 (status ARCHIVED, reason TAKEN_DOWN), unpublishes assets derived from its media, purges CDN, records evidence.
-SLA 24 h.
+SLA 24 h. Console: source page "Take down" (reason + evidence, re-auth); brand page "Take down this brand" = brand
+TAKEN_DOWN (hidden at once) + every source of the brand taken down. IMPORTED/VALIDATED products pass through REVIEW
+to ARCHIVED (docs/06). The task waits for a running import of the source (lock) and retries for ~25 h.
+Separate, reversible (founder 2026-10-01): brand page "Archive all products" (Product Admin) archives every product
+of the brand at once and pauses its ACTIVE sources; products are restored one by one, sources resumed by staff.
 
 ## F11. Content translation (ADR-026)
 1. Trigger: a Brand/Category/Product/Plan/ContentPage/EmailTemplate source text is created or changed

@@ -35,7 +35,7 @@ ACTIONS = [
     ("post", "/control/localization/review/en/translate/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),
     ("get", "/control/settings/machine-translation/", {roles.SUPER_ADMIN}),
     ("get", "/control/catalog/products/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),
-    ("get", "/control/catalog/brands/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),
+    ("get", "/control/catalog/brands/", {roles.PRODUCT_ADMIN, roles.PARTNER_MANAGER, roles.SUPER_ADMIN}),  # takedown
     ("get", "/control/catalog/brands/new/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),
     ("get", "/control/catalog/categories/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),
     ("get", "/control/catalog/categories/new/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),

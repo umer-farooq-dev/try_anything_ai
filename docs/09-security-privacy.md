@@ -66,7 +66,7 @@ provider (DPA required, provider must not retain > 24 h).
 | Refund ≤ threshold | – | – | – | ✔ | – | ✔ |
 | Refund > threshold | – | – | – | request | – | approve |
 | AccessOverride grant | ✔ (≤ 7 d, ≤ 10 units) | – | – | – | – | ✔ |
-| Partners, reports, takedown | – | – | – | – | ✔ | ✔ |
+| Partners, reports, takedown (+reauth; source or whole brand, F10) | – | – | – | – | ✔ | ✔ |
 | Languages, translation keys, translations (edit/publish, CSV import/export) | – | ✔ | – | – | – | ✔ |
 | Catalog/plan content translations, translation review queue | – | ✔ | – | – | – | ✔ |
 | Content pages, email templates (edit/publish) | – | ✔ (INFO pages, emails) | – | – | – | ✔ (+reauth for LEGAL pages) |

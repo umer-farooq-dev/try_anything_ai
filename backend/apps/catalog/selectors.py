@@ -239,3 +239,13 @@ def home() -> dict:
         "categories": [node | {"children": []} for node in category_tree()],
         "banners": site_settings().homepage_config.get("banners", []),
     }
+
+
+def source_products(*, source):
+    """Every product with a variant from this source (takedown F10)."""
+    return Product.objects.filter(pk__in=Variant.objects.filter(source=source).values("product_id"))
+
+
+def brand_live_product_count(brand: Brand) -> int:
+    """Products of the brand not archived yet (what "archive all" would touch)."""
+    return Product.objects.filter(brand=brand).exclude(status=ProductStatus.ARCHIVED).count()

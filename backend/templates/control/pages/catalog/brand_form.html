@@ -8,6 +8,7 @@
     <form method="post">{% csrf_token %}
         {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
         {% if brand.status == 'TAKEN_DOWN' %}<div class="alert alert-warning">{% t 'control.catalog.taken_down_hint' %}</div>{% endif %}
+        <fieldset{% if not can_edit %} disabled{% endif %}>
         <div class="row">
             <div class="col-md-6 mb-3"><label class="form-label" for="name">{% t 'control.catalog.name' %}</label><input class="form-control" id="name" name="name" maxlength="120" required value="{{ form.name.value|default:'' }}"></div>
             <div class="col-md-6 mb-3"><label class="form-label" for="slug">{% t 'control.catalog.slug' %}</label><input class="form-control" id="slug" name="slug" maxlength="140" value="{{ form.slug.value|default:'' }}"><div class="form-text">{% t 'control.catalog.slug_help' %}</div></div>
@@ -21,6 +22,27 @@
             <div class="col-12 mb-3"><label class="form-label" for="description">{% t 'control.catalog.description' %}</label><textarea class="form-control" id="description" name="description" rows="4" maxlength="5000">{{ form.description.value|default:'' }}</textarea></div>
         </div>
         <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button><a class="btn btn-outline-secondary" href="{% url 'control:catalog_brands' %}">{% t 'control.l10n.cancel' %}</a></div>
+        </fieldset>
     </form>
-</div></div></div></div>
+</div></div></div>
+{% if brand and brand.status != 'TAKEN_DOWN' %}<div class="col-lg-4">
+    {% if perms.catalog.change_product %}
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.catalog.archive_all' %}</h4></div><div class="card-body">
+        <p class="text-muted small">{% t 'control.catalog.archive_all_help' count=live_products %}</p>
+        <form method="post" action="{% url 'control:catalog_brand_archive' brand.public_id %}" data-confirm="{% t 'control.catalog.archive_all_confirm' count=live_products %}">{% csrf_token %}
+            <label class="form-label" for="archive-reason">{% t 'control.catalog.reason' %}</label>
+            <input class="form-control mb-2" id="archive-reason" name="reason" maxlength="200" required>
+            <button class="btn btn-outline-danger" type="submit"{% if not live_products %} disabled{% endif %}>{% t 'control.catalog.archive_all_button' %}</button>
+        </form>
+    </div></div>
+    {% endif %}
+    {% if perms.ingestion.takedown_merchantsource %}
+    <div class="card border-danger"><div class="card-header"><h4 class="card-title mb-0 text-danger">{% t 'control.takedown.brand_title' %}</h4></div><div class="card-body">
+        <p class="text-muted small">{% t 'control.takedown.brand_help' %}</p>
+        {% url 'control:catalog_brand_takedown' brand.public_id as takedown_url %}{% include 'control/pages/_takedown_form.html' with action=takedown_url %}
+    </div></div>
+    {% endif %}
+</div>{% endif %}
+</div>
 {% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

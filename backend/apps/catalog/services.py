@@ -12,6 +12,7 @@ from django.db.models.functions import Concat, Substr
 from django.utils import timezone
 from django.utils.text import slugify
 
+from apps.core import storage
 from apps.core.exceptions import DomainError
 from apps.core.models import new_public_id
 from apps.core.services import record_audit
@@ -428,6 +429,48 @@ def set_image_class(*, media: ProductMedia, image_class: str, actor, request=Non
     _audit("media.image_class_set", media, actor, before=before, after={"image_class": image_class},
            request=request)  # fmt: skip
     return media
+
+
+# --- Archiving many products at once (brand issue, takedown F10)
+
+
+def archive_products(*, products, actor=None, reason: str, taken_down: bool = False) -> int:
+    """Archive every product of `products` that is not archived yet, each through the docs/06 machine
+    (IMPORTED/VALIDATED pass through REVIEW). → how many were archived.
+    ponytail: one transaction per product in the caller's process; move to a task if brands reach 10k products."""
+    count = 0
+    for product in products.exclude(status=S.ARCHIVED).order_by("id"):
+        with transaction.atomic():
+            if product.status in (S.IMPORTED, S.VALIDATED):
+                transition_product(product=product, to=S.REVIEW, actor=actor, reason=reason)
+            transition_product(product=product, to=S.ARCHIVED, actor=actor, reason=reason)
+            if taken_down:
+                product.unpublished_reasons = sorted({*product.unpublished_reasons, UnpublishedReason.TAKEN_DOWN})
+                product.save(update_fields=["unpublished_reasons", "updated_at"])
+        count += 1
+    return count
+
+
+def revoke_media(*, products) -> int:
+    """Takedown: the images may no longer be shown, and our stored copies are deleted. → copies deleted."""
+    media = ProductMedia.objects.filter(product__in=products)
+    keys = list(media.exclude(object_key="").values_list("object_key", flat=True))
+    for key in keys:  # ponytail: no CDN purge yet (no CDN API wired); cached copies expire with their TTL
+        storage.client().delete_object(Bucket=storage.bucket_name("public-assets"), Key=key)
+    media.update(rights_status=RightsStatus.REVOKED, object_key="")
+    return len(keys)
+
+
+@transaction.atomic
+def take_down_brand(*, brand: Brand, reason: str, evidence: str, actor, request=None) -> Brand:
+    """F10 for a whole brand: TAKEN_DOWN hides it and every product at once; only the takedown flow sets it."""
+    before = {"status": brand.status}
+    brand.status = BrandStatus.TAKEN_DOWN
+    brand.is_featured, brand.featured_rank = False, None
+    brand.save(update_fields=["status", "is_featured", "featured_rank", "updated_at"])
+    _audit("brand.taken_down", brand, actor, before=before,
+           after={"status": brand.status, "reason": reason, "evidence": evidence}, request=request)  # fmt: skip
+    return brand
 
 
 def confirm_offer(*, source, source_variant_id: str) -> Product | None:

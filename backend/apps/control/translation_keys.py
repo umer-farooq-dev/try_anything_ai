@@ -317,6 +317,32 @@ KEYS = {
     "control.roles.row.sources": "Import sources: create, run, pause",
     "control.roles.row.sources_view": "View import sources and runs",
     "control.roles.row.source_policy_approve": "Approve a source's legal policy",
+    "control.roles.row.takedown": "Take down a source or a brand (removal request)",
+    "control.takedown.source_title": "Take down this source",
+    "control.takedown.source_help": "For a removal request from the brand. Final: the source never imports again, "
+    "all its products are archived within minutes and their images are no longer shown.",
+    "control.takedown.brand_title": "Take down this brand",
+    "control.takedown.brand_help": "For a removal request from the brand. Final: the brand and all its products "
+    "disappear from the website at once, every source of the brand is taken down and its products archived.",
+    "control.takedown.reason": "Reason",
+    "control.takedown.evidence": "Evidence",
+    "control.takedown.evidence_help": "Who asked and how (e.g. email from legal@brand.com, 2026-10-01). Kept in the "
+    "activity log.",
+    "control.takedown.button": "Take down",
+    "control.takedown.confirm": "This cannot be undone. Take it down?",
+    "control.sources.taken_down": "Taken down. Its products are being archived.",
+    "control.sources.error.reason_required": "Enter the reason.",
+    "control.sources.error.evidence_required": "Enter the evidence for the removal request.",
+    "control.catalog.error.reason_required": "Enter the reason.",
+    "control.catalog.error.evidence_required": "Enter the evidence for the removal request.",
+    "control.catalog.archive_all": "Archive all products",
+    "control.catalog.archive_all_help": "For a problem with this brand: archives its {count} products at once and "
+    "pauses its active sources so imports bring no new ones. Each product can be restored later from its page.",
+    "control.catalog.archive_all_confirm": "Archive all {count} products of this brand?",
+    "control.catalog.archive_all_button": "Archive all products",
+    "control.catalog.brand_archived": "{count} products archived; the brand's active sources are paused.",
+    "control.catalog.brand_taken_down": "Brand taken down; {count} sources taken down and their products are being "
+    "archived.",
     "control.roles.row.site_settings": "System settings, admins and activity log",
     "control.nav.machine_translation": "Machine translation",
     "control.nav.review": "Translation review",

@@ -72,6 +72,7 @@ class MerchantSource(PublicIdMixin, BaseModel):
             models.CheckConstraint(condition=Q(download_delay_s__gte=Decimal("2.0")), name="source_delay_min_2s"),
         ]
         indexes = [GinIndex(fields=["ship_countries"], name="source_ship_countries")]
+        permissions = [("takedown_merchantsource", "Take down a source or brand (F10; + re-auth)")]
 
     def __str__(self):
         return self.name

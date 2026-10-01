@@ -27,6 +27,12 @@
         </form>
         {% endif %}
     </div></div>
+    {% if perms.ingestion.takedown_merchantsource and source.status != 'TAKEN_DOWN' %}
+    <div class="card border-danger"><div class="card-header"><h4 class="card-title mb-0 text-danger">{% t 'control.takedown.source_title' %}</h4></div><div class="card-body">
+        <p class="text-muted small">{% t 'control.takedown.source_help' %}</p>
+        {% url 'control:source_takedown' source.public_id as takedown_url %}{% include 'control/pages/_takedown_form.html' with action=takedown_url %}
+    </div></div>
+    {% endif %}
 </div>
 <div class="col-lg-8">
     <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h4 class="card-title mb-0">{% t 'control.sources.policy' %}</h4>

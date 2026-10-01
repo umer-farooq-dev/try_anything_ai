@@ -162,6 +162,25 @@ def source_run(request, public_id):
     return _back(source)
 
 
+@staff_required("ingestion.takedown_merchantsource")
+@require_POST
+def source_takedown(request, public_id):
+    """docs/07 F10 (Partner Manager / Super Admin + re-auth): final; a task archives all the source's products."""
+    source = _source_or_404(public_id)
+    if response := reauth_response(request):
+        return response
+    try:
+        ingestion_services.take_down_source(
+            source=source, reason=request.POST.get("reason", ""), evidence=request.POST.get("evidence", ""),
+            actor=request.user, request=request,
+        )  # fmt: skip
+    except DomainError as error:
+        _say(request, messages.ERROR, _error_key(error))
+    else:
+        _say(request, messages.SUCCESS, "control.sources.taken_down")
+    return _back(source)
+
+
 @staff_required("ingestion.change_sourcepolicy")
 @require_POST
 def policy_save(request, public_id):

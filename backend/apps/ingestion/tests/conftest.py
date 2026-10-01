@@ -18,6 +18,17 @@ def png(size=(600, 400), boxes=((200, 120, 400, 280),)) -> bytes:
 
 
 @pytest.fixture
+def feed(monkeypatch):
+    """The source's feed as served; tests replace `feed["body"]`."""
+    from apps.ingestion.adapters import base as adapter_base
+    from apps.ingestion.tests.test_runs import FEED
+
+    served = {"body": FEED}
+    monkeypatch.setattr(adapter_base, "download", lambda source: (served["body"], 200, {}))
+    return served
+
+
+@pytest.fixture
 def source():
     return make_feed_source()
 

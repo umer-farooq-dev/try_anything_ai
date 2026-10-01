@@ -12,7 +12,6 @@ from apps.core import storage
 from apps.core.models import AuditEvent
 from apps.ingestion import media, services
 from apps.ingestion.tests.conftest import png
-from apps.ingestion.tests.test_quality_and_pause import feed  # noqa: F401 - fixture
 from apps.ingestion.tests.test_runs import _feed, _item
 
 pytestmark = pytest.mark.django_db
@@ -55,7 +54,7 @@ def test_P3_T09_unsafe_files_and_addresses_are_refused():
             media._public_host(url)
 
 
-def test_P3_T09_import_downloads_sizes_and_classifies_new_images(source, feed, images):  # noqa: F811
+def test_P3_T09_import_downloads_sizes_and_classifies_new_images(source, feed, images):
     images["body"] = png((1200, 900), [(300, 200, 900, 700)])
     run = services.run_source(source=source)
     item = ProductMedia.objects.get()  # both variants show the same image
@@ -68,7 +67,7 @@ def test_P3_T09_import_downloads_sizes_and_classifies_new_images(source, feed, i
     assert again is not None and again.counts["media_checked"] == 0  # known images are not fetched again
 
 
-def test_P3_T09_staff_class_survives_and_media_health_removes_gone_images(source, feed, images):  # noqa: F811
+def test_P3_T09_staff_class_survives_and_media_health_removes_gone_images(source, feed, images):
     services.run_source(source=source)
     item = ProductMedia.objects.get()
     catalog_services.set_image_class(media=item, image_class="DETAIL", actor=None)
@@ -86,7 +85,7 @@ def test_P3_T09_staff_class_survives_and_media_health_removes_gone_images(source
     assert "NO_MEDIA" in product.unpublished_reasons
 
 
-def test_P3_T09_same_file_under_two_addresses_is_kept_once(source, feed, images):  # noqa: F811
+def test_P3_T09_same_file_under_two_addresses_is_kept_once(source, feed, images):
     services.run_source(source=source)
     product = Product.objects.get()
     ProductMedia.objects.create(product=product, source_url="https://cdn.example/copy.jpg", sha256="x" * 64,
@@ -95,7 +94,7 @@ def test_P3_T09_same_file_under_two_addresses_is_kept_once(source, feed, images)
     assert ProductMedia.objects.count() == 1 and product.primary_media_id == ProductMedia.objects.get().pk
 
 
-def test_P3_T09_a_copy_is_stored_only_when_the_policy_allows(source, feed, images):  # noqa: F811
+def test_P3_T09_a_copy_is_stored_only_when_the_policy_allows(source, feed, images):
     source.policy.media_store_allowed = True
     source.policy.save()
     with mock_aws():

@@ -11,16 +11,9 @@ from apps.ingestion import services
 from apps.ingestion.adapters import FeedResult
 from apps.ingestion.adapters import base as adapter_base
 from apps.ingestion.models import CatalogAlert
-from apps.ingestion.tests.test_runs import FEED, _feed, _item
+from apps.ingestion.tests.test_runs import _feed, _item
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture
-def feed(monkeypatch):
-    served = {"body": FEED}
-    monkeypatch.setattr(adapter_base, "download", lambda source: (served["body"], 200, {}))
-    return served
 
 
 def test_P3_T08_quality_decides_publish_or_review(source, feed):
