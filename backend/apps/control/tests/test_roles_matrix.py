@@ -43,6 +43,7 @@ ACTIONS = [
     ("get", "/control/sources/", {roles.PRODUCT_ADMIN, roles.PARTNER_MANAGER, roles.SUPER_ADMIN}),
     ("get", "/control/sources/new/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),
     ("get", "/control/sources/runs/", {roles.PRODUCT_ADMIN, roles.PARTNER_MANAGER, roles.SUPER_ADMIN}),
+    ("get", "/control/sources/health/", {roles.PRODUCT_ADMIN, roles.PARTNER_MANAGER, roles.SUPER_ADMIN}),
     ("get", "/control/sources/dead-letters/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),
     ("get", "/control/localization/countries/", {roles.PRODUCT_ADMIN, roles.SUPER_ADMIN}),
     ("get", "/control/localization/currencies/", {roles.BILLING_OPERATOR, roles.SUPER_ADMIN}),

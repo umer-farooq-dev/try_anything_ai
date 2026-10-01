@@ -39,6 +39,7 @@ NAV = (
         "control.nav.sources_group",
         (
             Item("control.nav.sources", "iconoir-database", "control:sources", "ingestion.view_merchantsource"),
+            Item("control.nav.source_health", "iconoir-heart", "control:source_health", "ingestion.view_importrun"),
             Item(
                 "control.nav.import_runs", "iconoir-refresh-double", "control:import_runs", "ingestion.view_importrun"
             ),

@@ -34,7 +34,7 @@ from .enums import (
     TryOnMode,
     UnpublishedReason,
 )
-from .models import Brand, Category, Offer, Product, ProductDimension, ProductMedia, SiteSetting, Variant
+from .models import Brand, BrandCategory, Category, Offer, Product, ProductDimension, ProductMedia, SiteSetting, Variant
 from .schemas import NormalizedProduct
 
 S = ProductStatus
@@ -119,6 +119,19 @@ def save_brand(
     after = {"name": name, "slug": slug, "status": brand.status, "tier": tier}
     _audit("brand.saved", brand, actor, before=before, after=after, request=request)
     return brand
+
+
+def save_brand_category(
+    *, brand: Brand, category: Category, is_visible: bool, sort_order: int, actor=None, request=None
+) -> BrandCategory:
+    """Whether (and where) a category shows on the brand's public page (docs/05 `/brands/{slug}`)."""
+    row, _ = BrandCategory.objects.update_or_create(
+        brand=brand, category=category, defaults={"is_visible": is_visible, "sort_order": sort_order}
+    )
+    _audit("brand.category_set", brand, actor,
+           after={"category": category.path, "is_visible": is_visible, "sort_order": sort_order},
+           request=request)  # fmt: skip
+    return row
 
 
 # --- Categories

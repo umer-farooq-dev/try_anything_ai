@@ -335,6 +335,11 @@ KEYS = {
     "control.sources.error.evidence_required": "Enter the evidence for the removal request.",
     "control.catalog.error.reason_required": "Enter the reason.",
     "control.catalog.error.evidence_required": "Enter the evidence for the removal request.",
+    "control.catalog.brand_categories": "Categories on the brand page",
+    "control.catalog.brand_categories_help": "Categories this brand has products in. Hide one, or set the order "
+    "(lowest first) in which they show on the brand's page.",
+    "control.catalog.live_total": "Live / all products",
+    "control.catalog.show_on_brand_page": "Show",
     "control.catalog.archive_all": "Archive all products",
     "control.catalog.archive_all_help": "For a problem with this brand: archives its {count} products at once and "
     "pauses its active sources so imports bring no new ones. Each product can be restored later from its page.",
@@ -483,6 +488,21 @@ KEYS = {
     "control.nav.sources_group": "Import",
     "control.nav.sources": "Sources",
     "control.nav.import_runs": "Import runs",
+    "control.nav.source_health": "Source health",
+    "control.health.window": "Last {days} days",
+    "control.health.help": "Rows needing attention come first: paused, failed runs, 10% or more requests refused "
+    "(403/429; the source pauses itself at 20%) or under 80% of items usable.",
+    "control.health.source": "Source",
+    "control.health.status": "Status",
+    "control.health.last_run": "Last run",
+    "control.health.runs": "Runs (failed)",
+    "control.health.yield": "Yield",
+    "control.health.yield_help": "Items usable ÷ items fetched",
+    "control.health.problems": "Open problems",
+    "control.health.blocked": "Refused (403/429)",
+    "control.health.live": "Live products",
+    "control.health.never": "Never",
+    "control.health.empty": "No sources yet.",
     "control.nav.dead_letters": "Dead-letter queue",
     "control.sources.intro": "Where products come from: brand APIs, affiliate feeds and allowed websites. A source "
     "runs only when it is active and its legal policy is approved.",

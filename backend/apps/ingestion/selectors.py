@@ -1,9 +1,14 @@
-"""Read side of ingestion for the console. Source health dashboards (yield, error ratios) arrive with P3-T12."""
+"""Read side of ingestion for the console, including source health (P3-T12)."""
+
+from datetime import timedelta
 
 from django.db.models import Count, Q
+from django.utils import timezone
 from django_celery_beat.models import PeriodicTask
 
-from .enums import DeadLetterStatus
+from apps.catalog import selectors as catalog_selectors
+
+from .enums import DeadLetterStatus, RunStatus
 from .models import CategoryMapping, DeadLetterRecord, ImportRun, MerchantSource
 
 
@@ -71,3 +76,44 @@ def schedules(source: MerchantSource) -> list[dict]:
          "last_run_at": task.last_run_at}
         for task in PeriodicTask.objects.filter(name__startswith=prefix).select_related("interval").order_by("name")
     ]  # fmt: skip
+
+
+HEALTH_WINDOWS = (1, 7, 30)  # days the console can look back over
+BLOCKED_WARN = 0.1  # 403/429 share that turns a row amber; auto-pause acts at 0.2 (services.BLOCKED_RATIO)
+YIELD_WARN = 0.8  # items that made it past validation, below which a row turns amber
+
+
+def source_health(*, days: int = 7, now=None) -> list[dict]:
+    """Per source over the last `days`: runs, failed runs, last run, yield (items stored or unchanged ÷ fetched),
+    open dead letters, share of requests refused with 403/429 and products live now.
+    ponytail: sums run JSON in Python; fine for pilot volumes, aggregate in SQL if runs reach the 100k."""
+    since = (now or timezone.now()) - timedelta(days=days)
+    rows = {
+        source.pk: {"source": source, "runs": 0, "failed": 0, "last_run": None, "fetched": 0, "problems": 0,
+                    "requests": 0, "blocked": 0}
+        for source in console_sources()
+    }  # fmt: skip
+    for run in ImportRun.objects.filter(created_at__gte=since).order_by("created_at", "id"):
+        row = rows.get(run.source_id)
+        if row is None:
+            continue
+        row["runs"] += 1
+        row["failed"] += run.status == RunStatus.FAILED
+        row["last_run"] = run
+        row["fetched"] += run.counts.get("fetched", 0)
+        row["problems"] += run.counts.get("dead_lettered", 0)
+        row["requests"] += sum(run.http_stats.values())
+        row["blocked"] += run.http_stats.get("403", 0) + run.http_stats.get("429", 0)
+    live = catalog_selectors.live_products_per_source()
+    for row in rows.values():
+        row["yield"] = 1 - row["problems"] / row["fetched"] if row["fetched"] else None
+        row["blocked_share"] = row["blocked"] / row["requests"] if row["requests"] else None
+        row["live_products"] = live.get(row["source"].pk, 0)
+        row["blocked_warn"] = (row["blocked_share"] or 0) >= BLOCKED_WARN
+        row["warn"] = (
+            row["blocked_warn"]
+            or (row["yield"] is not None and row["yield"] < YIELD_WARN)
+            or row["failed"] > 0
+            or row["source"].status == "PAUSED"
+        )
+    return sorted(rows.values(), key=lambda row: (not row["warn"], row["source"].name.lower()))

@@ -138,3 +138,22 @@ def test_P3_T11_product_admin_archives_all_products_of_a_brand(client):
     client.post(f"{brand_url}archive/", {"reason": "Wrong prices"})
     source.refresh_from_db()
     assert (source.status, source.paused_reason) == ("PAUSED", "brand archived: Wrong prices")
+
+
+def test_P3_T12_source_health_shows_yield_refusals_and_last_run(client):
+    from django.utils import timezone
+
+    from apps.ingestion.tests.factories import make_feed_source
+
+    source = make_feed_source()
+    now = timezone.now()
+    ImportRun.objects.create(source=source, kind="FULL", status="SUCCEEDED", started_at=now,
+                             counts={"fetched": 10, "dead_lettered": 1}, http_stats={"2xx": 9, "429": 1})  # fmt: skip
+    ImportRun.objects.create(source=source, kind="FULL", status="FAILED", started_at=now,
+                             counts={"fetched": 0}, http_stats={"403": 1})  # fmt: skip
+    _member(client, roles.PARTNER_MANAGER)
+    page = client.get("/control/sources/health/").content.decode()
+    assert "Ray-Ban feed" in page and "90%" in page  # yield: 9 of 10 items usable
+    assert "18%" in page and "(2/11)" in page  # 2 of 11 requests refused
+    assert 'class="table-warning"' in page  # a failed run puts the source on top, highlighted
+    assert client.get("/control/sources/health/?days=999").status_code == 200  # unknown window → 7 days

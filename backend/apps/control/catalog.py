@@ -58,6 +58,7 @@ def _brand_form(request, form, brand=None, error=None):
         "form": form,
         "brand": brand,
         "live_products": catalog.brand_live_product_count(brand) if brand else 0,
+        "brand_categories": catalog.console_brand_categories(brand) if brand else [],
         "can_edit": request.user.has_perm("catalog.change_brand"),
         "error": error,
         "tiers": BrandTier.values,
@@ -103,6 +104,24 @@ def brand_edit(request, public_id):
         "description": brand.description,
     }
     return _brand_form(request, BrandForm(initial=initial), brand)
+
+
+@staff_required("catalog.change_brand")
+@require_POST
+def brand_category(request, public_id):
+    """Show/hide a category on the brand's public page and set its order."""
+    brand = get_object_or_404(catalog.console_brands(), public_id=public_id)
+    category = catalog.category(request.POST.get("category", ""))
+    order = request.POST.get("sort_order", "0").strip() or "0"
+    if category is None or not order.lstrip("-").isdigit():
+        _say(request, messages.ERROR, "control.catalog.error.invalid")
+    else:
+        catalog_services.save_brand_category(
+            brand=brand, category=category, is_visible=request.POST.get("is_visible") == "on",
+            sort_order=max(-32768, min(32767, int(order))), actor=request.user, request=request,
+        )  # fmt: skip
+        _say(request, messages.SUCCESS, "control.catalog.saved")
+    return redirect("control:catalog_brand_edit", public_id=brand.public_id)
 
 
 @staff_required("catalog.change_product")

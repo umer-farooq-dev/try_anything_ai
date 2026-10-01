@@ -249,3 +249,30 @@ def source_products(*, source):
 def brand_live_product_count(brand: Brand) -> int:
     """Products of the brand not archived yet (what "archive all" would touch)."""
     return Product.objects.filter(brand=brand).exclude(status=ProductStatus.ARCHIVED).count()
+
+
+def live_products_per_source() -> dict[int, int]:
+    """source id → PUBLISHED products with a variant from it (console source health)."""
+    rows = (
+        Variant.objects.filter(product__status=ProductStatus.PUBLISHED)
+        .values("source_id")
+        .annotate(n=Count("product_id", distinct=True))
+        .values_list("source_id", "n")
+    )
+    return dict(rows)
+
+
+def console_brand_categories(brand: Brand) -> list[dict]:
+    """Categories the brand has products in, with counts and the staff settings for its public page."""
+    settings = {row.category_id: row for row in BrandCategory.objects.filter(brand=brand)}
+    rows = list(
+        Product.objects.filter(brand=brand)
+        .values("category_id", "category__public_id", "category__path")
+        .annotate(total=Count("id"), live=Count("id", filter=Q(status=ProductStatus.PUBLISHED)))
+        .order_by("category__path")
+    )
+    for row in rows:
+        setting = settings.get(row["category_id"])
+        row["is_visible"] = setting.is_visible if setting else True
+        row["sort_order"] = setting.sort_order if setting else None
+    return rows

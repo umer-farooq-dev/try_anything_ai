@@ -248,6 +248,17 @@ def mapping_delete(request, public_id, mapping_id):
     return _back(source)
 
 
+# --- Source health (P3-T12)
+
+
+@staff_required("ingestion.view_importrun")
+def health(request):
+    choice = request.GET.get("days", "")
+    days = int(choice) if choice in {str(window) for window in ingestion.HEALTH_WINDOWS} else 7
+    context = {"rows": ingestion.source_health(days=days), "days": days, "windows": ingestion.HEALTH_WINDOWS}
+    return render(request, "control/pages/sources/health.html", context)
+
+
 # --- Import runs and the dead-letter queue
 
 
