@@ -33,7 +33,7 @@ Allowed sources import repeatably and politely into a clean catalog; only qualit
 | P3-T16 | ImportSnapshot after each SUCCEEDED run + `rollback_to_snapshot` + control action (ADR-028) |
 | P3-T17 | DuplicateCandidate detection (import + nightly) + control merge/dismiss + `merged_into` redirects (ADR-028) |
 | P3-T18 | CatalogAlert rules (price spike, catalog drop, paused, stale) + per-source thresholds + acknowledge in control (ADR-028) |
-| P3-T15 | Shipping: `MerchantSource.content_language/ship_scope/ship_countries`, `Offer.ship_countries`; `catalog.selectors.available_in`; every catalog endpoint filtered by viewer country; brand counts per country |
+| P3-T15 | Shipping: `MerchantSource.content_language/ship_scope/ship_countries`, `Offer.ship_countries`; `catalog.selectors.available_in`; every catalog endpoint filtered by viewer country; brand counts per country. *Done: `catalog.selectors.ships_to` / `available_in` (offer's own `ship_countries` from the feed, else the source's WORLDWIDE / LISTED rule; fresh offers only); every public selector takes the viewer country (`request.locale.country`; unknown → no filter): lists, brand new arrivals, search, suggest, home strip, PDP (404 when unavailable), brand category counts; price and stock come from offers that ship to the viewer. Google feeds' `g:shipping/g:country` (XML) or `shipping` (CSV) fill `Offer.ship_countries`. Responses vary by the geo header too.* |
 
 ## Acceptance criteria (Given / When / Then → automated test per line unless marked MANUAL)
 - Given the same fixture crawled twice, then counts.created=0 on second run and no duplicate Product/Variant/Offer/Media.

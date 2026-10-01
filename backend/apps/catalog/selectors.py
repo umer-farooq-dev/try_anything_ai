@@ -105,31 +105,47 @@ def source_media(*, source, pending_only: bool) -> list[ProductMedia]:
     return list(media.select_related("product").distinct().order_by("id"))
 
 
-# --- Public read side (docs/05 §2.5): PUBLISHED products of ACTIVE brands only. Viewer-country filtering
-# (ADR-027 `available_in`) joins these selectors in P3-T15.
+# --- Public read side (docs/05 §2.5): PUBLISHED products of ACTIVE brands only, available in the viewer's country
+# (ADR-027); an unknown country (None) filters nothing.
 
 TYPO_SIMILARITY = 0.5  # trigram word similarity: the fallback for misspelt queries (ADR-006)
 SUGGEST_LIMIT = 8
 HOME_NEW_ARRIVALS = 12
 
 
-def _fresh_offers():
-    return Offer.objects.filter(variant__product=OuterRef("pk"), variant__is_active=True, is_stale=False)
+def ships_to(country: str | None) -> Q:
+    """Offers whose effective ship countries include `country`: the offer's own list (feed), else its source's
+    rule (WORLDWIDE, or LISTED countries). ADR-027."""
+    if not country:
+        return Q()
+    source_rule = Q(source__ship_scope="WORLDWIDE") | Q(source__ship_countries__contains=[country])
+    return Q(ship_countries__contains=[country]) | (Q(ship_countries__isnull=True) & source_rule)
 
 
-def _listable():
-    """Listable products with their `best` offer (in stock first, then cheapest) as JSON and its `price`."""
-    best = _fresh_offers().order_by("-in_stock", "amount", "id")
+def _fresh_offers(country: str | None = None):
+    rows = Offer.objects.filter(variant__product=OuterRef("pk"), variant__is_active=True, is_stale=False)
+    return rows.filter(ships_to(country))
+
+
+def available_in(rows, country: str | None):
+    """docs/13 `catalog.selectors.available_in`: products with a fresh offer that ships to `country`."""
+    return rows.filter(Exists(_fresh_offers(country))) if country else rows
+
+
+def _listable(country: str | None = None):
+    """Listable products with their `best` offer for the viewer (in stock first, then cheapest) and its `price`."""
+    best = _fresh_offers(country).order_by("-in_stock", "amount", "id")
     offer = JSONObject(amount="amount", currency="currency", compare_at="compare_at_amount", in_stock="in_stock")
+    rows = Product.objects.filter(status=ProductStatus.PUBLISHED, brand__status=BrandStatus.ACTIVE, merged_into=None)
     return (
-        Product.objects.filter(status=ProductStatus.PUBLISHED, brand__status=BrandStatus.ACTIVE, merged_into=None)
+        available_in(rows, country)
         .annotate(best=Subquery(best.values(json=offer)[:1]), price=Subquery(best.values("amount")[:1]))
         .select_related("brand", "category", "primary_media")
     )
 
 
-def public_products():
-    return _listable().prefetch_related(Prefetch("variants", queryset=Variant.objects.filter(is_active=True)))
+def public_products(country: str | None = None):
+    return _listable(country).prefetch_related(Prefetch("variants", queryset=Variant.objects.filter(is_active=True)))
 
 
 def new_arrival_since(now=None):
@@ -137,7 +153,7 @@ def new_arrival_since(now=None):
     return (now or timezone.now()) - timedelta(days=site_settings().new_arrival_days)
 
 
-def filter_products(rows, *, filters: dict, since=None):
+def filter_products(rows, *, filters: dict, since=None, country: str | None = None):
     """Apply validated `/products` filters (docs/05 §2.5). → (rows, ordering)."""
     if brands := filters.get("brand"):
         rows = rows.filter(brand__slug__in=brands)
@@ -152,12 +168,12 @@ def filter_products(rows, *, filters: dict, since=None):
     if modes := filters.get("tryon_mode"):
         rows = rows.filter(tryon_mode__in=modes)
     if filters.get("in_stock"):
-        rows = rows.filter(Exists(_fresh_offers().filter(in_stock=True)))
+        rows = rows.filter(Exists(_fresh_offers(country).filter(in_stock=True)))
     if filters.get("new_arrivals"):
         rows = rows.filter(first_seen_at__gte=since or new_arrival_since())
     low, high = filters.get("price_min"), filters.get("price_max")
     if low is not None or high is not None:  # in the offer's own currency: the API never converts (docs/05 §1.8)
-        offers = _fresh_offers().filter(currency=filters["currency"])
+        offers = _fresh_offers(country).filter(currency=filters["currency"])
         offers = offers.filter(amount__gte=low) if low is not None else offers
         offers = offers.filter(amount__lte=high) if high is not None else offers
         rows = rows.filter(Exists(offers))
@@ -175,10 +191,12 @@ def filter_products(rows, *, filters: dict, since=None):
     return rows, ordering
 
 
-def public_product(slug: str) -> Product | None:
-    fresh = Prefetch("offers", queryset=Offer.objects.filter(is_stale=False).order_by("-in_stock", "amount"))
+def public_product(slug: str, country: str | None = None) -> Product | None:
+    """None (→ 404) when unknown or not available in the viewer's country (ADR-027)."""
+    offers = Offer.objects.filter(ships_to(country), is_stale=False).order_by("-in_stock", "amount")
+    fresh = Prefetch("offers", queryset=offers)
     return (
-        _listable()
+        _listable(country)
         .prefetch_related(
             Prefetch("variants", queryset=Variant.objects.filter(is_active=True).prefetch_related(fresh)),
             Prefetch("media", queryset=ProductMedia.objects.filter(rights_status=RightsStatus.APPROVED)),
@@ -237,13 +255,13 @@ def localize(*, languages: list[str], products=(), brands=(), categories=()) -> 
                 setattr(objects[pk], name, text)
 
 
-def brand_categories(brand: Brand, languages: list[str] | None = None) -> list[dict]:
+def brand_categories(brand: Brand, languages: list[str] | None = None, country: str | None = None) -> list[dict]:
     """Categories the brand has listable products in, with live counts (per viewer country from P3-T15),
     minus those staff hid; BrandCategory.sort_order first, then path."""
     hidden = BrandCategory.objects.filter(brand=brand, is_visible=False).values("category_id")
     order = BrandCategory.objects.filter(brand=brand, category=OuterRef("category_id")).values("sort_order")[:1]
     rows = list(
-        Product.objects.filter(pk__in=public_products().filter(brand=brand).values("pk"))
+        Product.objects.filter(pk__in=_listable(country).filter(brand=brand).values("pk"))
         .exclude(category_id__in=hidden)
         .values("category_id")
         .annotate(count=Count("id"), sort=Subquery(order))
@@ -278,19 +296,19 @@ def category_tree(languages: list[str] | None = None) -> list[dict]:
     return roots
 
 
-def suggest(query: str) -> dict:
+def suggest(query: str, country: str | None = None) -> dict:
     """Top 8: brands whose name starts with the query, then products by search rank."""
     brands = list(public_brands().filter(name__istartswith=query.strip())[:SUGGEST_LIMIT])
-    rows, ordering = filter_products(public_products(), filters={"q": query})
+    rows, ordering = filter_products(public_products(country), filters={"q": query}, country=country)
     return {"brands": brands, "products": list(rows.order_by(*ordering)[: SUGGEST_LIMIT - len(brands)])}
 
 
-def home(languages: list[str] | None = None) -> dict:
+def home(languages: list[str] | None = None, country: str | None = None) -> dict:
     """docs/08 Home: featured brands, new arrivals strip, root category tiles, banners (homepage_config)."""
     since = new_arrival_since()
     featured = list(public_brands().filter(is_featured=True).order_by(F("featured_rank").asc(nulls_last=True), "name"))
     arrivals = list(
-        public_products().filter(first_seen_at__gte=since).order_by("-first_seen_at", "-id")[:HOME_NEW_ARRIVALS]
+        public_products(country).filter(first_seen_at__gte=since).order_by("-first_seen_at", "-id")[:HOME_NEW_ARRIVALS]
     )
     localize(languages=languages or [], products=arrivals, brands=featured)
     return {

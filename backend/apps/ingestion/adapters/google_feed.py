@@ -59,6 +59,12 @@ def to_raw(row: dict[str, list[str]], *, fetched_at: datetime) -> dict:
         "image_urls": [url for url in images if url],
         "dimensions_raw": {name.removeprefix("product_"): one(name) for name in DIMENSION_ATTRIBUTES if one(name)},
         "affiliate_url": one("affiliate_link"),
+        # <g:shipping><g:country> in XML, "US:CA:Standard:0 USD" in CSV
+        "ship_countries": [
+            value.split(":")[0].strip()
+            for value in row.get("shipping_country", row.get("shipping", []))
+            if value.split(":")[0].strip()
+        ],
         "fetched_at": fetched_at,
     }
 
@@ -74,6 +80,8 @@ def xml_rows(body: bytes) -> list[dict[str, list[str]]]:
             row: dict[str, list[str]] = {}
             for child in element:
                 row.setdefault(_local(child.tag), []).append((child.text or "").strip())
+                for part in child:  # nested attributes, e.g. g:shipping/g:country → shipping_country
+                    row.setdefault(f"{_local(child.tag)}_{_local(part.tag)}", []).append((part.text or "").strip())
             rows.append(row)
     return rows
 

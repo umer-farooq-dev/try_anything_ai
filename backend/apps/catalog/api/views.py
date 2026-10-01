@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.conf import settings
 from django.utils.cache import get_conditional_response, patch_vary_headers, set_response_etag
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import NotFound
@@ -16,6 +17,8 @@ from apps.localization import selectors as l10n
 
 from .. import selectors
 from . import serializers as s
+
+GEO_HEADER = (settings.GEO_COUNTRY_HEADER,) if settings.GEO_COUNTRY_HEADER else ()
 
 
 class CatalogThrottle(SimpleRateThrottle):
@@ -37,13 +40,18 @@ class CatalogView(GenericAPIView):
         if response.status_code == 200:
             response.render()
             response["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
-            patch_vary_headers(response, ("Cookie", "Accept-Language"))
+            patch_vary_headers(response, ("Cookie", "Accept-Language", *GEO_HEADER))  # ADR-027: varies by country
             set_response_etag(response)
             response = get_conditional_response(request, etag=response["ETag"], response=response)
         return response
 
     def context(self, **extra) -> dict:
         return {"since": selectors.new_arrival_since(), "language": self.locale().language.code} | extra
+
+    def country(self) -> str | None:
+        """ADR-027 viewer country; None (unknown) filters nothing."""
+        country = self.locale().country
+        return country.code if country else None
 
     def languages(self) -> list[str]:
         """Translation order (ADR-026): the viewer's language, then the default language; else the source text."""
@@ -64,7 +72,7 @@ class ProductPageView(CatalogView):
     pagination_class = CursorPagination
 
     def products(self, rows, filters):
-        rows, self.cursor_ordering = selectors.filter_products(rows, filters=filters)
+        rows, self.cursor_ordering = selectors.filter_products(rows, filters=filters, country=self.country())
         page = self.paginate_queryset(rows.order_by(*self.cursor_ordering))
         selectors.localize(languages=self.languages(), products=page)
         return self.get_paginated_response(s.ProductListItem(page, many=True, context=self.context()).data)
@@ -86,7 +94,7 @@ _LIST_PARAMS = [
 class ProductListView(ProductPageView):
     @extend_schema(parameters=_LIST_PARAMS, responses=s.ProductListItem(many=True))
     def get(self, request):
-        return self.products(selectors.public_products(), self.filters())
+        return self.products(selectors.public_products(self.country()), self.filters())
 
 
 class BrandNewArrivalsView(ProductPageView):
@@ -96,13 +104,13 @@ class BrandNewArrivalsView(ProductPageView):
         if brand is None:
             raise NotFound
         filters = self.filters() | {"new_arrivals": True}
-        return self.products(selectors.public_products().filter(brand=brand), filters)
+        return self.products(selectors.public_products(self.country()).filter(brand=brand), filters)
 
 
 class ProductDetailView(CatalogView):
     @extend_schema(responses=s.ProductDetail)
     def get(self, request, slug):
-        product = selectors.public_product(slug)
+        product = selectors.public_product(slug, self.country())
         if product is None:
             raise NotFound
         selectors.localize(languages=self.languages(), products=[product])
@@ -132,7 +140,7 @@ class BrandDetailView(CatalogView):
         if brand is None:
             raise NotFound
         selectors.localize(languages=self.languages(), brands=[brand])
-        context = {"categories": selectors.brand_categories(brand, self.languages())}
+        context = {"categories": selectors.brand_categories(brand, self.languages(), self.country())}
         return Response(s.BrandDetail(brand, context=context).data)
 
 
@@ -146,7 +154,7 @@ class SuggestView(CatalogView):
     @extend_schema(parameters=[s.SuggestIn], responses=s.SuggestOut)
     def get(self, request):
         query = self.query(s.SuggestIn)["q"]
-        found = selectors.suggest(query)
+        found = selectors.suggest(query, self.country())
         selectors.localize(languages=self.languages(), products=found["products"], brands=found["brands"])
         return Response(s.SuggestOut(found).data)
 
@@ -154,4 +162,4 @@ class SuggestView(CatalogView):
 class HomeView(CatalogView):
     @extend_schema(responses=s.HomeOut)
     def get(self, request):
-        return Response(s.HomeOut(selectors.home(self.languages()), context=self.context()).data)
+        return Response(s.HomeOut(selectors.home(self.languages(), self.country()), context=self.context()).data)

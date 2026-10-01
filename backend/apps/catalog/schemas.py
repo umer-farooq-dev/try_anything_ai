@@ -29,6 +29,7 @@ class NormalizedProduct(BaseModel):
     currency: str = Field(pattern=r"^[A-Z]{3}$")
     compare_at_amount: Decimal | None = None
     in_stock: bool
+    ship_countries: list[str] | None = None  # overrides the source's rule when the feed says (ADR-027)
     image_urls: list[str] = Field(default_factory=list)
     dimensions: dict[DimensionKey, Decimal] = Field(default_factory=dict)  # millimetres
     fetched_at: datetime

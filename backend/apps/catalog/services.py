@@ -385,6 +385,7 @@ def upsert_from_normalized(
             "affiliate_url": item.affiliate_url,
             "checked_at": now,
             "is_stale": False,
+            "ship_countries": item.ship_countries,
         },
     )
     _upsert_media(product, variant, item.image_urls, media_allowed)

@@ -27,4 +27,5 @@ class RawProductItem(BaseModel):
     image_urls: list[str] = Field(default_factory=list)
     dimensions_raw: dict[str, str] = Field(default_factory=dict)
     affiliate_url: str = ""
+    ship_countries: list[str] = Field(default_factory=list)  # per-product shipping from a feed (ADR-027)
     fetched_at: datetime

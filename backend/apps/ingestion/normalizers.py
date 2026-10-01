@@ -335,6 +335,8 @@ def normalize(*, source: MerchantSource, raw: RawProductItem) -> NormalizedProdu
         currency=currency,
         compare_at_amount=compare,
         in_stock=raw.in_stock,
+        ship_countries=sorted({code.upper() for code in raw.ship_countries if l10n.country_exists(code.upper())})
+        or None,
         image_urls=images,
         dimensions=dimensions(raw.dimensions_raw, title, description),
         fetched_at=raw.fetched_at,

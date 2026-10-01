@@ -1,4 +1,5 @@
 import gzip
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -162,3 +163,15 @@ def test_P3_T05_feed_types_need_an_adapter_and_secret_addresses_need_a_key(sourc
     with pytest.raises(AdapterError) as missing_secret:
         feed_url(source)
     assert missing_secret.value.code == "missing_secret"
+
+
+def test_P3_T15_feed_shipping_countries_reach_the_raw_item():
+    body = (b'<rss xmlns:g="http://base.google.com/ns/1.0"><channel><item><g:id>A1</g:id>'
+            b"<g:shipping><g:country>DE</g:country><g:price>0 EUR</g:price></g:shipping>"
+            b"<g:shipping><g:country>AT</g:country></g:shipping></item></channel></rss>")  # fmt: skip
+    from apps.ingestion.adapters.google_feed import csv_rows, to_raw, xml_rows
+
+    now = datetime(2026, 10, 2, tzinfo=UTC)
+    assert to_raw(xml_rows(body)[0], fetched_at=now)["ship_countries"] == ["DE", "AT"]
+    rows = csv_rows(b"id\tshipping\nA1\tUS:CA:Overnight:16.00 USD\n")
+    assert to_raw(rows[0], fetched_at=now)["ship_countries"] == ["US"]
