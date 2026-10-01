@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from functools import partial
+from typing import Any
 
 import waffle
 from django.conf import settings
@@ -405,10 +406,12 @@ def translate_content(*, owner_type: str, idents: list[str], languages: list[str
     if config is None or not waffle.switch_is_active(AUTO_TRANSLATE):
         return 0
     entry = translatable.get(owner_type)
-    source_language = selectors.defaults()[0]
-    targets = Language.objects.exclude(code=source_language)
-    targets = targets.filter(code__in=languages) if languages else targets.filter(enabled=True)
+    default_language = selectors.defaults()[0]
+    targets = Language.objects.filter(code__in=languages) if languages else Language.objects.filter(enabled=True)
     owners = list(entry.owner_model.objects.filter(entry.lookup(idents)))  # type: ignore[attr-defined]
+    by_source: dict[str, list] = {}
+    for owner in owners:  # imported text may be in any language (ADR-026); staff text is in the default one
+        by_source.setdefault(entry.source_language(owner) or default_language, []).append(owner)
     auto_publish = LocalizationSettings.objects.get(id=1).auto_publish_machine
     try:
         provider = providers.build(config.provider, config.api_key_encrypted)
@@ -416,14 +419,18 @@ def translate_content(*, owner_type: str, idents: list[str], languages: list[str
         _record_failure(error.code)
         return 0
     written = 0
-    for language in targets:
-        try:
-            written += _translate_language(entry, owners, language, source_language, provider, auto_publish)
-        except providers.ProviderError as error:
-            _record_failure(error.code)
-            return written
+    try:
+        for language in targets:
+            for source_language, group in by_source.items():
+                if source_language != language.code:
+                    written += _translate_language(entry, group, language, source_language, provider, auto_publish)
+    except providers.ProviderError as error:
+        _record_failure(error.code)
     if written and owner_type == "ui":
         invalidate_cache()
+    if written:
+        for owner in owners:
+            entry.on_change(owner)
     return written
 
 
@@ -472,6 +479,28 @@ def _save_machine_row(entry, owner, language, values, digest, publish) -> None:
     row.published_by, row.published_at = None, (timezone.now() if publish else None)
     row.version += 1
     row.save()
+
+
+@transaction.atomic
+def save_manual_translation(*, owner_type: str, owner, language: Language, values: dict, publish: bool, actor=None):
+    """Staff wrote or edited a translation of any registered owner (console translation tab). MANUAL rows are
+    never replaced by machine translation; `publish` serves it at once."""
+    entry = translatable.get(owner_type)
+    row: Any = entry.row_model.objects.select_for_update().filter(**{entry.owner_field: owner}, language=language)  # type: ignore[attr-defined]
+    row = row.first() or entry.row_model(**{entry.owner_field: owner}, language=language, version=0)
+    for name in entry.fields.values():
+        setattr(row, name, str(values.get(name, "")).strip())
+    row.origin, row.source_hash, row.is_outdated = TranslationOrigin.MANUAL, _digest(owner, entry), False
+    row.status = TranslationStatus.PUBLISHED if publish else TranslationStatus.DRAFT
+    row.published_by, row.published_at = (actor, timezone.now()) if publish else (None, None)
+    row.version += 1
+    row.save()
+    entry.on_change(owner)
+    record_audit(
+        action=f"{owner_type}.translation_{'published' if publish else 'saved'}", target_type=owner_type,
+        target_public_id=f"{language.code}:{entry.ident(owner)}", actor=actor,
+    )  # fmt: skip
+    return row
 
 
 CSV_FIELDS = ["key", "source_text", "value", "status"]

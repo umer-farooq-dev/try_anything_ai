@@ -25,6 +25,7 @@
         </fieldset>
     </form>
 </div></div>
+{% if translation %}{% include 'control/pages/catalog/_translation_card.html' with tab=translation %}{% endif %}
 {% if brand_categories %}
 <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.catalog.brand_categories' %}</h4></div><div class="card-body pt-0">
     <p class="text-muted small mt-3">{% t 'control.catalog.brand_categories_help' %}</p>

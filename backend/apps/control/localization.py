@@ -217,6 +217,9 @@ _REVIEW_LINKS = {  # translatable owner type → its editor in the console
     ),
     "page": lambda ident, code: reverse("control:content_page_edit", args=[ident]) + f"?lang={code}",
     "email": lambda ident, code: reverse("control:content_email_edit", args=[ident]) + f"?lang={code}",
+    "brand": lambda ident, code: reverse("control:catalog_brand_edit", args=[ident]) + f"?lang={code}",
+    "category": lambda ident, code: reverse("control:catalog_category_edit", args=[ident]) + f"?lang={code}",
+    "product": lambda ident, code: reverse("control:catalog_product", args=[ident]) + f"?lang={code}",
 }
 
 

@@ -1,0 +1,18 @@
+{% load localization %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.content.translations' %}</h4></div><div class="card-body">
+    {% if tab.languages %}
+    <div class="d-flex flex-wrap gap-1 mb-3">{% for lang in tab.languages %}<a class="btn btn-sm {% if lang.code == tab.language.code %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?lang={{ lang.code }}">{{ lang.code }}</a>{% endfor %}</div>
+    {% if tab.row %}<div class="mb-2"><span class="badge {% if tab.row.status == 'PUBLISHED' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %}">{% if tab.row.status == 'PUBLISHED' %}{% t 'control.content.published' %}{% else %}{% t 'control.content.draft' %}{% endif %}</span>{% if tab.row.origin == 'MACHINE' %} <span class="badge bg-secondary-subtle text-secondary">{% t 'control.mt.machine' %}</span>{% endif %}</div>{% endif %}
+    {% if tab.row.is_outdated %}<div class="alert alert-warning py-2">{% t 'control.content.outdated' %}</div>{% endif %}
+    <form method="post" action="{% url 'control:catalog_translation' tab.owner_type tab.owner.public_id %}">{% csrf_token %}<input type="hidden" name="lang" value="{{ tab.language.code }}">
+        <fieldset{% if not tab.can_translate %} disabled{% endif %}>
+        {% for name in tab.fields %}{% with label='control.catalog.'|add:name %}
+        <div class="mb-3"><label class="form-label" for="t-{{ name }}">{% t label %}</label>
+            {% if name == 'description' %}<textarea class="form-control" id="t-{{ name }}" name="{{ name }}" rows="5"{% if tab.language.direction == 'RTL' %} dir="rtl"{% endif %}>{% if tab.row %}{{ tab.row.description }}{% endif %}</textarea>
+            {% elif name == 'title' %}<input class="form-control" id="t-{{ name }}" name="{{ name }}" maxlength="255" required value="{{ tab.row.title|default:'' }}"{% if tab.language.direction == 'RTL' %} dir="rtl"{% endif %}>
+            {% else %}<input class="form-control" id="t-{{ name }}" name="{{ name }}" maxlength="120" required value="{{ tab.row.name|default:'' }}"{% if tab.language.direction == 'RTL' %} dir="rtl"{% endif %}>{% endif %}
+        </div>{% endwith %}{% endfor %}
+        <div class="d-flex gap-2"><button class="btn btn-outline-primary" type="submit">{% t 'control.content.save_draft' %}</button><button class="btn btn-primary" type="submit" name="publish" value="1">{% t 'control.content.save_publish' %}</button></div>
+        </fieldset>
+    </form>
+    {% else %}<p class="text-muted mb-0">{% t 'control.content.no_languages' %}</p>{% endif %}
+</div></div>

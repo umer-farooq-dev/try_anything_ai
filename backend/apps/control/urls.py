@@ -26,6 +26,7 @@ urlpatterns = [
     path("catalog/categories/<str:public_id>/", catalog.category_edit, name="catalog_category_edit"),
     path("catalog/products/", catalog.products, name="catalog_products"),
     path("catalog/products/<str:public_id>/", catalog.product_detail, name="catalog_product"),
+    path("catalog/<str:owner_type>/<str:public_id>/translation/", catalog.translation_save, name="catalog_translation"),
     path("settings/site/", catalog.site_settings, name="site_settings"),
     path("sources/", sources.sources, name="sources"),
     path("sources/new/", sources.source_new, name="source_new"),

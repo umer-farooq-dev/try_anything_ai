@@ -12,6 +12,7 @@ from rest_framework.throttling import SimpleRateThrottle
 
 from apps.core.api.pagination import CursorPagination
 from apps.core.services import ip_prefix
+from apps.localization import selectors as l10n
 
 from .. import selectors
 from . import serializers as s
@@ -44,6 +45,10 @@ class CatalogView(GenericAPIView):
     def context(self, **extra) -> dict:
         return {"since": selectors.new_arrival_since(), "language": self.locale().language.code} | extra
 
+    def languages(self) -> list[str]:
+        """Translation order (ADR-026): the viewer's language, then the default language; else the source text."""
+        return list(dict.fromkeys([self.locale().language.code, l10n.defaults()[0]]))
+
     def locale(self):
         return self.request._request.locale  # type: ignore[attr-defined]  # set by LocalizationMiddleware
 
@@ -61,6 +66,7 @@ class ProductPageView(CatalogView):
     def products(self, rows, filters):
         rows, self.cursor_ordering = selectors.filter_products(rows, filters=filters)
         page = self.paginate_queryset(rows.order_by(*self.cursor_ordering))
+        selectors.localize(languages=self.languages(), products=page)
         return self.get_paginated_response(s.ProductListItem(page, many=True, context=self.context()).data)
 
     def filters(self) -> dict:
@@ -99,6 +105,7 @@ class ProductDetailView(CatalogView):
         product = selectors.public_product(slug)
         if product is None:
             raise NotFound
+        selectors.localize(languages=self.languages(), products=[product])
         media = list(product.media.all())
         return Response(s.ProductDetail(product, context=self.context(media=media)).data)
 
@@ -114,6 +121,7 @@ class BrandListView(CatalogView):
             search=filters.get("q", ""), tier=filters.get("tier", ""), letter=filters.get("letter", "")
         )
         page = self.paginate_queryset(rows.order_by(*self.cursor_ordering))
+        selectors.localize(languages=self.languages(), brands=page)
         return self.get_paginated_response(s.BrandItem(page, many=True).data)
 
 
@@ -123,24 +131,27 @@ class BrandDetailView(CatalogView):
         brand = selectors.public_brand(slug)
         if brand is None:
             raise NotFound
-        context = {"categories": selectors.brand_categories(brand)}
+        selectors.localize(languages=self.languages(), brands=[brand])
+        context = {"categories": selectors.brand_categories(brand, self.languages())}
         return Response(s.BrandDetail(brand, context=context).data)
 
 
 class CategoryTreeView(CatalogView):
     @extend_schema(responses=s.CategoryNode(many=True))
     def get(self, request):
-        return Response(selectors.category_tree())
+        return Response(selectors.category_tree(self.languages()))
 
 
 class SuggestView(CatalogView):
     @extend_schema(parameters=[s.SuggestIn], responses=s.SuggestOut)
     def get(self, request):
         query = self.query(s.SuggestIn)["q"]
-        return Response(s.SuggestOut(selectors.suggest(query)).data)
+        found = selectors.suggest(query)
+        selectors.localize(languages=self.languages(), products=found["products"], brands=found["brands"])
+        return Response(s.SuggestOut(found).data)
 
 
 class HomeView(CatalogView):
     @extend_schema(responses=s.HomeOut)
     def get(self, request):
-        return Response(s.HomeOut(selectors.home(), context=self.context()).data)
+        return Response(s.HomeOut(selectors.home(self.languages()), context=self.context()).data)

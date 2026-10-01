@@ -18,6 +18,7 @@ from apps.core.models import new_public_id
 from apps.core.services import record_audit
 from apps.core.state import StateMachine
 from apps.localization import selectors as l10n
+from apps.localization.services import request_translation
 
 from . import quality
 from .enums import (
@@ -109,6 +110,7 @@ def save_brand(
         raise DomainError("ALREADY_EXISTS", fields={"slug": ["already_exists"]})
     brand = brand or Brand()
     before = {"name": brand.name, "slug": brand.slug, "status": brand.status, "tier": brand.tier}
+    created_or_text_changed = (brand.name, brand.description) != (name, description.strip())
     brand.name, brand.slug, brand.country, brand.tier = name, slug, country, tier
     brand.status = brand.status if taken_down else status
     brand.is_featured, brand.featured_rank = is_featured, featured_rank if is_featured else None
@@ -116,6 +118,8 @@ def save_brand(
     brand.save()
     if before["name"] and before["name"] != name:
         refresh_search(brand=brand)
+    if created_or_text_changed:
+        request_translation("brand", [brand.public_id])
     after = {"name": name, "slug": slug, "status": brand.status, "tier": tier}
     _audit("brand.saved", brand, actor, before=before, after=after, request=request)
     return brand
@@ -176,6 +180,8 @@ def save_category(
     category.save()
     if renamed:
         refresh_search(category=category)
+    if renamed or old_path == "":
+        request_translation("category", [category.public_id])
     if old_path and old_path != path:
         Category.objects.filter(path__startswith=old_path + "/").update(
             path=Concat(Value(path), Substr("path", len(old_path) + 1))
@@ -186,13 +192,20 @@ def save_category(
 
 # --- Search (ADR-006): maintained by the services that change the text, not by triggers
 
+
 _SEARCH_SQL = """
 UPDATE catalog_product p SET search_vector =
-    setweight(to_tsvector('simple', p.title), 'A') || setweight(to_tsvector('simple', b.name), 'B')
-    || setweight(to_tsvector('simple', c.name), 'C') || setweight(to_tsvector('simple', p.description), 'D')
+    setweight(to_tsvector('simple', p.title || ' ' || coalesce((SELECT string_agg(t.title, ' ')
+        FROM catalog_producttranslation t WHERE t.product_id = p.id AND t.status = 'PUBLISHED'), '')), 'A')
+    || setweight(to_tsvector('simple', b.name || ' ' || coalesce((SELECT string_agg(t.name, ' ')
+        FROM catalog_brandtranslation t WHERE t.brand_id = b.id AND t.status = 'PUBLISHED'), '')), 'B')
+    || setweight(to_tsvector('simple', c.name || ' ' || coalesce((SELECT string_agg(t.name, ' ')
+        FROM catalog_categorytranslation t WHERE t.category_id = c.id AND t.status = 'PUBLISHED'), '')), 'C')
+    || setweight(to_tsvector('simple', p.description || ' ' || coalesce((SELECT string_agg(t.description, ' ')
+        FROM catalog_producttranslation t WHERE t.product_id = p.id AND t.status = 'PUBLISHED'), '')), 'D')
 FROM catalog_brand b, catalog_category c
 WHERE b.id = p.brand_id AND c.id = p.category_id AND {where}
-"""  # ADR-026: `simple` config so every language matches; PUBLISHED translations join in P3-T14
+"""  # ADR-006/026: `simple` config over the source text and every PUBLISHED translation, so any language matches
 
 
 def refresh_search(*, product_ids=None, brand: Brand | None = None, category: Category | None = None) -> None:
@@ -240,6 +253,7 @@ def save_product_details(
     product.season, product.category = season.strip()[:20], category
     product.save()
     refresh_search(product_ids=[product.pk])
+    request_translation("product", [product.public_id])
     after = {"title": title, "category": category.path, "gender": gender}
     _audit("product.edited", product, actor, before=before, after=after, request=request)
     return product
@@ -383,6 +397,7 @@ def upsert_from_normalized(
             existing.save(update_fields=["value_mm", "updated_at"])
     if created or text_changed:
         refresh_search(product_ids=[product.pk])
+        request_translation("product", [product.public_id])  # F11: only when the source text changed
     return UpsertResult(product=product, variant=variant, created=created)
 
 

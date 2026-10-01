@@ -20,5 +20,7 @@
         </div>
         <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button><a class="btn btn-outline-secondary" href="{% url 'control:catalog_categories' %}">{% t 'control.l10n.cancel' %}</a></div>
     </form>
-</div></div></div></div>
+</div></div>
+{% if translation %}{% include 'control/pages/catalog/_translation_card.html' with tab=translation %}{% endif %}
+</div></div>
 {% endblock %}

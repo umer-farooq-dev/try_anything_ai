@@ -8,8 +8,22 @@ from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Subquery
 from django.db.models.functions import JSONObject
 from django.utils import timezone
 
+from apps.localization.enums import TranslationStatus
+
 from .enums import BrandStatus, ProductStatus, RightsStatus
-from .models import Brand, BrandCategory, Category, Offer, Product, ProductMedia, SiteSetting, Variant
+from .models import (
+    Brand,
+    BrandCategory,
+    BrandTranslation,
+    Category,
+    CategoryTranslation,
+    Offer,
+    Product,
+    ProductMedia,
+    ProductTranslation,
+    SiteSetting,
+    Variant,
+)
 
 
 def site_settings() -> SiteSetting:
@@ -189,28 +203,71 @@ def public_brand(slug: str) -> Brand | None:
     return public_brands().filter(slug=slug).first()
 
 
-def brand_categories(brand: Brand) -> list[dict]:
+# --- Translations for display (ADR-026): requested language → default language → source text
+
+
+def _translated(model, owner_field: str, ids, languages: list[str], fields: tuple[str, ...]) -> dict[int, dict]:
+    """owner id → {field: text} from PUBLISHED rows, the earliest language in `languages` winning per field."""
+    rows = model.objects.filter(
+        **{f"{owner_field}_id__in": list(ids)}, status=TranslationStatus.PUBLISHED, language__code__in=languages
+    ).values(f"{owner_field}_id", "language__code", *fields)
+    found: dict[int, dict] = {}
+    for row in sorted(rows, key=lambda row: languages.index(row["language__code"])):
+        texts = found.setdefault(row[f"{owner_field}_id"], {})
+        for name in fields:
+            if row[name] and name not in texts:
+                texts[name] = row[name]
+    return found
+
+
+def localize(*, languages: list[str], products=(), brands=(), categories=()) -> None:
+    """Swap the text of these instances for the viewer's language, in memory only: they are display copies for
+    the public API and must never be saved. Three queries at most."""
+    brands = {brand.pk: brand for brand in [*brands, *(product.brand for product in products)]}
+    categories = {category.pk: category for category in [*categories, *(product.category for product in products)]}
+    for objects, model, owner, fields in (
+        ({product.pk: product for product in products}, ProductTranslation, "product", ("title", "description")),
+        (brands, BrandTranslation, "brand", ("name", "description")),
+        (categories, CategoryTranslation, "category", ("name",)),
+    ):
+        if not objects:
+            continue
+        for pk, texts in _translated(model, owner, objects, languages, fields).items():
+            for name, text in texts.items():
+                setattr(objects[pk], name, text)
+
+
+def brand_categories(brand: Brand, languages: list[str] | None = None) -> list[dict]:
     """Categories the brand has listable products in, with live counts (per viewer country from P3-T15),
     minus those staff hid; BrandCategory.sort_order first, then path."""
     hidden = BrandCategory.objects.filter(brand=brand, is_visible=False).values("category_id")
     order = BrandCategory.objects.filter(brand=brand, category=OuterRef("category_id")).values("sort_order")[:1]
-    return list(
+    rows = list(
         Product.objects.filter(pk__in=public_products().filter(brand=brand).values("pk"))
         .exclude(category_id__in=hidden)
         .values("category_id")
         .annotate(count=Count("id"), sort=Subquery(order))
-        .values("count", "category__public_id", "category__slug", "category__path", "category__name", "category__kind")
+        .values("count", "category_id", "category__public_id", "category__slug", "category__path", "category__name",
+                "category__kind")
         .order_by(F("sort").asc(nulls_last=True), "category__path")
+    )  # fmt: skip
+    names = _translated(
+        CategoryTranslation, "category", [row["category_id"] for row in rows], languages or [], ("name",)
     )
+    for row in rows:
+        row["category__name"] = names.get(row["category_id"], {}).get("name", row["category__name"])
+    return rows
 
 
-def category_tree() -> list[dict]:
-    """Active categories as a tree; an inactive category hides its whole subtree."""
+def category_tree(languages: list[str] | None = None) -> list[dict]:
+    """Active categories as a tree (names in the viewer's language); an inactive category hides its subtree."""
     nodes: dict[int, dict[str, Any]] = {
         row.pk: {"id": row.public_id, "slug": row.slug, "path": row.path, "name": row.name, "kind": row.kind,
                  "children": [], "parent": row.parent_id}
         for row in Category.objects.filter(is_active=True).order_by("sort_order", "path")
     }  # fmt: skip
+    for pk, texts in _translated(CategoryTranslation, "category", nodes, languages or [], ("name",)).items():
+        nodes[pk]["name"] = texts["name"]
     roots = []
     for node in nodes.values():
         parent = node.pop("parent")
@@ -228,15 +285,18 @@ def suggest(query: str) -> dict:
     return {"brands": brands, "products": list(rows.order_by(*ordering)[: SUGGEST_LIMIT - len(brands)])}
 
 
-def home() -> dict:
+def home(languages: list[str] | None = None) -> dict:
     """docs/08 Home: featured brands, new arrivals strip, root category tiles, banners (homepage_config)."""
     since = new_arrival_since()
-    featured = public_brands().filter(is_featured=True).order_by(F("featured_rank").asc(nulls_last=True), "name")
-    arrivals = public_products().filter(first_seen_at__gte=since).order_by("-first_seen_at", "-id")
+    featured = list(public_brands().filter(is_featured=True).order_by(F("featured_rank").asc(nulls_last=True), "name"))
+    arrivals = list(
+        public_products().filter(first_seen_at__gte=since).order_by("-first_seen_at", "-id")[:HOME_NEW_ARRIVALS]
+    )
+    localize(languages=languages or [], products=arrivals, brands=featured)
     return {
-        "featured_brands": list(featured),
-        "new_arrivals": list(arrivals[:HOME_NEW_ARRIVALS]),
-        "categories": [node | {"children": []} for node in category_tree()],
+        "featured_brands": featured,
+        "new_arrivals": arrivals,
+        "categories": [node | {"children": []} for node in category_tree(languages)],
         "banners": site_settings().homepage_config.get("banners", []),
     }
 

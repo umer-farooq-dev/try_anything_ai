@@ -101,7 +101,7 @@ def test_P3_T10_product_list_filters_and_shape(client, catalog):
 
 
 def test_P3_T10_product_list_is_paginated_cached_and_cheap(client, catalog, django_assert_max_num_queries):
-    client.get(f"{API}/categories")  # warms the cached locale lookups, as on a running site
+    client.get(f"{API}/products?limit=1")  # warms cached locale lookups and the settings row, as on a running site
     with django_assert_max_num_queries(6):
         response = client.get(f"{API}/products?limit=2")
     body = response.json()

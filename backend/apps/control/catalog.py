@@ -26,6 +26,7 @@ from apps.catalog.enums import (
 from apps.core.exceptions import DomainError
 from apps.ingestion import services as ingestion_services
 from apps.localization import selectors as l10n
+from apps.localization import services as l10n_services
 
 from .access import reauth_required, reauth_response, staff_required
 from .forms import BrandForm, CategoryForm, ProductForm, SiteSettingsForm
@@ -40,6 +41,53 @@ def _error_key(error: DomainError) -> str:
         return "control.catalog.error.invalid_transition"
     codes = [code for values in error.fields.values() for code in values]
     return f"control.catalog.error.{codes[0]}" if codes else "control.catalog.error.invalid"
+
+
+# --- Translation tab (ADR-026) on brand, category and product pages
+
+TRANSLATED = {  # owner type → (lookup by public id, change permission, page to return to, fields)
+    "brand": (catalog.brand, "catalog.change_brand", "control:catalog_brand_edit", ("name", "description")),
+    "category": (catalog.category, "catalog.change_category", "control:catalog_category_edit", ("name",)),
+    "product": (catalog.console_product, "catalog.change_product", "control:catalog_product", ("title", "description")),
+}
+
+
+def _translation_tab(request, owner_type: str, owner) -> dict:
+    default_language = l10n.defaults()[0]
+    languages = [lang for lang in l10n.console_languages() if lang.code != default_language]
+    code = request.GET.get("lang", "")
+    language = next((lang for lang in languages if lang.code == code), languages[0] if languages else None)
+    return {
+        "owner_type": owner_type,
+        "owner": owner,
+        "languages": languages,
+        "language": language,
+        "fields": TRANSLATED[owner_type][3],
+        "row": l10n.translation_row(owner_type, owner, language) if language else None,
+        "can_translate": request.user.has_perm(TRANSLATED[owner_type][1]),
+    }
+
+
+@staff_required("catalog.view_product")
+@require_POST
+def translation_save(request, owner_type, public_id):
+    if owner_type not in TRANSLATED:
+        raise Http404
+    find, permission, page, fields = TRANSLATED[owner_type]
+    if not request.user.has_perm(permission):
+        raise PermissionDenied
+    owner = find(public_id)
+    language = next((lang for lang in l10n.console_languages() if lang.code == request.POST.get("lang")), None)
+    if owner is None or language is None:
+        raise Http404
+    l10n_services.save_manual_translation(
+        owner_type=owner_type, owner=owner, language=language, actor=request.user,
+        values={name: request.POST.get(name, "") for name in fields}, publish=request.POST.get("publish") == "1",
+    )  # fmt: skip
+    _say(request, messages.SUCCESS, "control.catalog.saved")
+    response = redirect(page, public_id=public_id)
+    response["Location"] += f"?lang={language.code}"
+    return response
 
 
 # --- Brands
@@ -60,6 +108,7 @@ def _brand_form(request, form, brand=None, error=None):
         "live_products": catalog.brand_live_product_count(brand) if brand else 0,
         "brand_categories": catalog.console_brand_categories(brand) if brand else [],
         "can_edit": request.user.has_perm("catalog.change_brand"),
+        "translation": _translation_tab(request, "brand", brand) if brand else None,
         "error": error,
         "tiers": BrandTier.values,
         "statuses": catalog_services.STAFF_BRAND_STATUSES,
@@ -176,6 +225,7 @@ def _category_form(request, form, category=None, error=None):
         "kinds": CategoryKind.values,
         "garments": GarmentType.values,
         "modes": TryOnMode.values,
+        "translation": _translation_tab(request, "category", category) if category else None,
     }
     return render(request, "control/pages/catalog/category_form.html", context)
 
@@ -295,6 +345,7 @@ def product_detail(request, public_id):
         "image_classes": ImageClass.values,
         "next_statuses": catalog_services.STAFF_TRANSITIONS.get(product.status, []),
         "can_edit": request.user.has_perm("catalog.change_product"),
+        "translation": _translation_tab(request, "product", product),
     }
     return render(request, "control/pages/catalog/product_detail.html", context)
 

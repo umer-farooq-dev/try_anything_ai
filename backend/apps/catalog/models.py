@@ -8,6 +8,7 @@ from django.db import models
 from django.db.models import F, Q
 
 from apps.core.models import BaseModel, PublicIdMixin
+from apps.localization.models import TranslationRow
 
 from .enums import (
     BrandStatus,
@@ -234,3 +235,41 @@ class SiteSetting(BaseModel):
 
     def __str__(self):
         return "Site settings"
+
+
+# --- Translations (ADR-026): the owner keeps the source text; only PUBLISHED rows are served
+
+
+class BrandTranslation(TranslationRow):
+    brand = models.ForeignKey(Brand, on_delete=models.CASCADE, related_name="translations")
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["brand", "language"], name="brand_translation_unique")]
+
+    def __str__(self):
+        return f"{self.brand_id}:{self.language_id}"
+
+
+class CategoryTranslation(TranslationRow):
+    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="translations")
+    name = models.CharField(max_length=80)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["category", "language"], name="category_translation_unique")]
+
+    def __str__(self):
+        return f"{self.category_id}:{self.language_id}"
+
+
+class ProductTranslation(TranslationRow):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="translations")
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["product", "language"], name="product_translation_unique")]
+
+    def __str__(self):
+        return f"{self.product_id}:{self.language_id}"

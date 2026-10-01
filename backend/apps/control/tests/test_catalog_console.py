@@ -121,3 +121,27 @@ def test_P3_T12_brand_page_hides_a_category_from_the_public_brand_page(client, p
     client.post(f"{url}categories/", {"category": eyewear.public_id, "sort_order": "2"})  # switch left off
     row = BrandCategory.objects.get()
     assert (row.is_visible, row.sort_order) == (False, 2)
+
+
+def test_P3_T14_console_translation_tab(client, product_admin):
+    from apps.catalog.models import ProductTranslation
+    from apps.localization import services as l10n_services
+    from apps.localization.models import Language
+
+    Language.objects.create(code="fr", name="French", native_name="Français")
+    l10n_services.invalidate_cache()
+    brand = catalog_services.save_brand(
+        name="Ray-Ban", slug="", country="", tier="PREMIUM", status="ACTIVE",
+        is_featured=False, featured_rank=None, description="",
+    )  # fmt: skip
+    eyewear = catalog_services.save_category(
+        name="Eyewear", slug="", parent=None, kind="GLASSES", garment_type="NONE",
+        default_tryon_mode="LIVE_3D", sort_order=0, is_active=True,
+    )  # fmt: skip
+    product = Product.objects.create(brand=brand, category=eyewear, title="Aviator", slug="rb-aviator-2",
+                                     first_seen_at=timezone.now(), status="PUBLISHED")  # fmt: skip
+    assert "Translations" in client.get(f"{CATALOG}/products/{product.public_id}/?lang=fr").content.decode()
+    client.post(f"{CATALOG}/product/{product.public_id}/translation/",
+                {"lang": "fr", "title": "Aviateur", "description": "", "publish": "1"})  # fmt: skip
+    row = ProductTranslation.objects.get()
+    assert (row.title, row.status, row.origin) == ("Aviateur", "PUBLISHED", "MANUAL")

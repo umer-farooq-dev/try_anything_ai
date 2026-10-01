@@ -18,6 +18,9 @@ class Translatable:
     ident: Callable[[Any], str]  # stable public identifier (task payload, console)
     lookup: Callable[[list[str]], Q]  # owners for a list of identifiers
     auto_publish: Callable[[Any], bool] = field(default=lambda owner: True)  # False = always staff-reviewed
+    # Language of the owner's own text (imported products: their source's content language); None = default.
+    source_language: Callable[[Any], str | None] = field(default=lambda owner: None)
+    on_change: Callable[[Any], None] = field(default=lambda owner: None)  # e.g. rebuild a search vector
 
 
 _REGISTRY: dict[str, Translatable] = {}

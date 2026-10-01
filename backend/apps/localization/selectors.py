@@ -341,3 +341,9 @@ def translation_for(language: Language, key_id: int) -> Translation | None:
 
 def translation_key(key_id: int) -> TranslationKey | None:
     return TranslationKey.objects.filter(pk=key_id).first()
+
+
+def translation_row(owner_type: str, owner, language: Language):
+    """The translation of a registered owner into `language`, if any (console translation tabs)."""
+    entry = translatable.get(owner_type)
+    return entry.row_model.objects.filter(**{entry.owner_field: owner}, language=language).first()  # type: ignore[attr-defined]
