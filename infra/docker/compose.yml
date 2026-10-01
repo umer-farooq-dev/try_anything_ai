@@ -22,6 +22,7 @@ x-app: &app
   build:
     context: ../..
     dockerfile: infra/docker/Dockerfile
+    target: runtime
   image: tryanything/api:local
   environment: *app-env
   depends_on:
@@ -80,6 +81,11 @@ services:
 
   worker:
     <<: *app
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      target: ingestion  # + Chromium for JS-rendered source pages (ADR-011)
+    image: tryanything/ingestion:local
     # Locally one worker consumes every queue; production splits them (docs/11 §2).
     command: ["celery", "-A", "config", "worker", "-Q", "default,notifications,billing,analytics,ingestion,assets,gpu-vton,gpu-3d", "-c", "2", "--prefetch-multiplier", "1"]
     healthcheck:

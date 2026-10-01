@@ -148,6 +148,19 @@ def source_move(request, public_id):
     return _back(source)
 
 
+@staff_required("ingestion.change_merchantsource")
+@require_POST
+def source_run(request, public_id):
+    source = _source_or_404(public_id)
+    try:
+        ingestion_services.request_run(source=source, actor=request.user, request=request)
+    except DomainError as error:
+        _say(request, messages.ERROR, _error_key(error))
+    else:
+        _say(request, messages.SUCCESS, "control.sources.run_requested")
+    return _back(source)
+
+
 @staff_required("ingestion.change_sourcepolicy")
 @require_POST
 def policy_save(request, public_id):

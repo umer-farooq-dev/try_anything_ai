@@ -19,6 +19,7 @@
             <dt class="col-5 text-muted fw-normal">{% t 'control.sources.open_dead_letters' %}</dt><dd class="col-7"><a href="{% url 'control:dead_letters' %}?source={{ source.public_id }}">{{ open_dead_letters }}</a></dd>
         </dl>
         {% if source.paused_reason %}<div class="alert alert-warning py-2">{% t 'control.sources.paused_reason' %} {{ source.paused_reason }}</div>{% endif %}
+        {% if can_run and perms.ingestion.change_merchantsource %}<form method="post" action="{% url 'control:source_run' source.public_id %}" class="mb-3">{% csrf_token %}<button class="btn btn-primary w-100" type="submit"><i class="iconoir-play me-1"></i>{% t 'control.sources.run_now' %}</button></form>{% endif %}
         {% if moves and perms.ingestion.change_merchantsource %}
         <form method="post" action="{% url 'control:source_move' source.public_id %}" data-confirm="{% t 'control.sources.move_confirm' %}">{% csrf_token %}
             <label class="form-label" for="reason">{% t 'control.catalog.reason' %}</label><input class="form-control mb-2" id="reason" name="reason" maxlength="200">

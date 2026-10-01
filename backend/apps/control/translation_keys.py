@@ -574,6 +574,9 @@ KEYS = {
     "control.sources.secret_help": "Write {secret} in the address where the key goes. The key is stored encrypted and "
     "never shown again.",
     "control.sources.clear_secret": "Remove the saved key",
+    "control.sources.run_now": "Run import now",
+    "control.sources.run_requested": "Import started. It appears under recent runs when it finishes.",
+    "control.sources.error.cannot_run": "This source cannot run: it must be active with an approved policy.",
     "control.sources.error.not_approved": "The policy must be approved (and not expired) first.",
     "control.sources.error.required_for_scraping": "Websites can be scraped only when robots.txt allows it.",
     "control.sources.error.in_the_past": "The expiry date must be in the future.",

@@ -14,6 +14,7 @@ import requests
 
 from apps.core import crypto
 from apps.core.exceptions import RetryableError
+from scrapers.middlewares import bucket
 
 from ..models import MerchantSource
 from ..schemas import RawProductItem
@@ -38,6 +39,7 @@ class FeedResult:
     cursor: dict = field(default_factory=dict)  # next MerchantSource.last_cursor
     http_status: int = 0
     not_modified: bool = False  # 304: nothing changed since the last run
+    http_stats: dict = field(default_factory=dict)  # bucket → count, as ImportRun.http_stats
 
 
 def feed_url(source: MerchantSource) -> str:
@@ -92,10 +94,11 @@ class FeedAdapter(ABC):
 
     def fetch(self, source: MerchantSource) -> FeedResult:
         body, status, cursor = download(source)
+        stats = {name: 1} if (name := bucket(status)) else {}
         if body is None:
-            return FeedResult(cursor=cursor, http_status=status, not_modified=True)
+            return FeedResult(cursor=cursor, http_status=status, not_modified=True, http_stats=stats)
         result = self.parse(body, source=source)
-        result.cursor, result.http_status = cursor, status
+        result.cursor, result.http_status, result.http_stats = cursor, status, stats
         return result
 
     @abstractmethod

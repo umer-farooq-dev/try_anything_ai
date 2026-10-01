@@ -33,3 +33,13 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=2)"
 CMD ["gunicorn", "config.wsgi", "-w", "4", "-k", "gthread", "--threads", "4", "-b", "0.0.0.0:8000", "--timeout", "60"]
+
+# ta-worker-ingestion (docs/11 §2): the same app plus Chromium for the JS-rendered pages a source lists (ADR-011).
+# The api image is built with `--target runtime` (compose, CI) so it stays browser-free.
+FROM runtime AS ingestion
+USER root
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+RUN playwright install --with-deps chromium \
+ && chown -R app /opt/ms-playwright \
+ && rm -rf /var/lib/apt/lists/*
+USER app

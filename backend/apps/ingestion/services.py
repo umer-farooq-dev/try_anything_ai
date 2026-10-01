@@ -1,21 +1,32 @@
 """Write side of ingestion (ADR-011). Sources move only through SOURCE_STATES (docs/06); a source runs only
 while `can_run` holds. Every staff change is audited."""
 
+import hashlib
+import json
 from decimal import Decimal
 from urllib.parse import urlsplit
 
-from django.db import transaction
+import structlog
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.catalog import selectors as catalog_selectors
+from apps.catalog import services as catalog_services
 from apps.core import crypto
-from apps.core.exceptions import DomainError
+from apps.core.exceptions import DomainError, RetryableError
+from apps.core.locks import lock
 from apps.core.services import record_audit
 from apps.core.state import StateMachine
 from apps.localization import selectors as l10n
 
-from .adapters import ADAPTERS
-from .enums import DeadLetterStatus, ShipScope, SourceStatus, SourceType
-from .models import CategoryMapping, DeadLetterRecord, MerchantSource, SourcePolicy
+from .adapters import ADAPTERS, AdapterError, FeedResult, get_adapter
+from .crawl import run_spider
+from .enums import DeadLetterReason, DeadLetterStatus, RunKind, RunStatus, ShipScope, SourceStatus, SourceType
+from .models import CategoryMapping, DeadLetterRecord, ImportRun, MerchantSource, SourcePolicy, SourceProductRecord
+from .normalizers import NormalizationError, normalize
+from .schemas import RawProductItem
+
+logger = structlog.get_logger("ingestion")
 
 S = SourceStatus
 _ALL = set(S.values)
@@ -282,3 +293,133 @@ def close_dead_letter(*, record: DeadLetterRecord, status: str, actor, request=N
     record.save(update_fields=["status", "resolved_by", "resolved_at", "updated_at"])
     _audit(f"dead_letter.{status.lower()}", record, actor, request=request)
     return record
+
+
+# --- Import runs (docs/07 F5, ADR-011)
+
+RUN_LOCK_TTL = 6 * 60 * 60
+
+
+def _payload_hash(raw: RawProductItem) -> str:
+    """What the source said, without when we fetched it: an identical re-fetch has the same hash."""
+    payload = raw.model_dump(mode="json", exclude={"fetched_at"})
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def fetch(source: MerchantSource) -> FeedResult:
+    if source.type == SourceType.ALLOWED_SCRAPE:
+        return run_spider(source)
+    if source.type in FEED_TYPES:
+        return get_adapter(source.adapter).fetch(source)
+    return FeedResult()  # MANUAL: products arrive by upload, not by a run
+
+
+def run_source(*, source: MerchantSource, kind: str = RunKind.FULL, task_id: str = "") -> ImportRun | None:
+    """One import run. Returns None without any HTTP request when the source may not run or is already running."""
+    if not can_run(source):
+        logger.info("ingestion.run_skipped", source=source.public_id, reason="not_allowed")
+        return None
+    with lock(f"source:{source.public_id}", ttl=RUN_LOCK_TTL) as acquired:
+        if not acquired:
+            logger.info("ingestion.run_skipped", source=source.public_id, reason="locked")
+            return None
+        run = ImportRun.objects.create(
+            source=source, kind=kind, status=RunStatus.RUNNING, started_at=timezone.now(), celery_task_id=task_id
+        )
+        try:
+            feed = fetch(source)
+            _store(run, source, feed)
+        except AdapterError as error:
+            _finish(run, source, RunStatus.FAILED, error_summary=error.code)
+        except RetryableError as error:
+            _finish(run, source, RunStatus.FAILED, error_summary=f"retrying: {error}")
+            raise
+        except Exception as error:  # noqa: BLE001 - recorded on the run, then re-raised for Sentry
+            _finish(run, source, RunStatus.FAILED, error_summary=type(error).__name__)
+            raise
+        else:
+            failed = run.counts["dead_lettered"] > 0
+            _finish(run, source, RunStatus.PARTIAL if failed else RunStatus.SUCCEEDED, cursor=feed.cursor)
+        return run
+
+
+def _finish(run: ImportRun, source: MerchantSource, status: str, *, error_summary: str = "", cursor=None) -> None:
+    run.status, run.finished_at, run.error_summary = status, timezone.now(), error_summary[:2000]
+    run.save(update_fields=["status", "finished_at", "error_summary", "counts", "http_stats", "updated_at"])
+    if status == RunStatus.FAILED:
+        source.consecutive_failures += 1
+    else:
+        source.consecutive_failures = 0
+        if cursor is not None:
+            source.last_cursor = cursor or None
+    source.save(update_fields=["consecutive_failures", "last_cursor", "updated_at"])
+
+
+def _store(run: ImportRun, source: MerchantSource, feed: FeedResult) -> None:
+    counts = run.counts
+    for name, value in feed.http_stats.items():
+        run.http_stats[name] = run.http_stats.get(name, 0) + value
+    counts["fetched"] = len(feed.items) + len(feed.invalid)
+    counts["parsed"] = len(feed.items)
+    for reference, problem in feed.invalid:
+        DeadLetterRecord.objects.create(
+            source=source, run=run, reason_code=DeadLetterReason.SCHEMA_INVALID, detail=f"{reference}: {problem}"
+        )
+        counts["dead_lettered"] += 1
+    media_allowed = source.policy.media_display_allowed
+    for raw in feed.items:
+        counts[_store_item(run, source, raw, media_allowed)] += 1
+
+
+def _store_item(run: ImportRun, source: MerchantSource, raw: RawProductItem, media_allowed: bool) -> str:
+    """→ the counter to bump: created, updated, unchanged or dead_lettered."""
+    digest = _payload_hash(raw)
+    if SourceProductRecord.objects.filter(source=source, source_variant_id=raw.source_variant_id,
+                                          payload_hash=digest).exists():  # fmt: skip
+        catalog_services.confirm_offer(
+            source=source, source_variant_id=raw.source_variant_id
+        )  # still listed, unchanged
+        return "unchanged"
+    previous = (
+        SourceProductRecord.objects.filter(source=source, source_variant_id=raw.source_variant_id)
+        .order_by("-created_at", "-id").first()
+    )  # fmt: skip
+    payload = raw.model_dump(mode="json")
+    try:
+        with transaction.atomic():
+            record = SourceProductRecord.objects.create(
+                source=source, run=run, source_product_id=raw.source_product_id,
+                source_variant_id=raw.source_variant_id, url=raw.url[:2000], payload=payload, payload_hash=digest,
+            )  # fmt: skip
+    except IntegrityError:
+        return "unchanged"  # the same payload arrived twice in this feed
+    try:
+        item = normalize(source=source, raw=raw)
+    except NormalizationError as error:
+        DeadLetterRecord.objects.create(
+            source=source, run=run, record=record, reason_code=error.reason_code, detail=error.detail
+        )
+        return "dead_lettered"
+    sibling_variants = (
+        SourceProductRecord.objects.filter(source=source, source_product_id=raw.source_product_id)
+        .exclude(source_variant_id=raw.source_variant_id).values_list("source_variant_id", flat=True)
+    )  # fmt: skip
+    text = (previous.payload.get("title"), previous.payload.get("description")) if previous else None
+    result = catalog_services.upsert_from_normalized(
+        source=source,
+        item=item,
+        product=catalog_selectors.product_of_variants(source=source, source_variant_ids=list(sibling_variants)),
+        text_changed=text != (raw.title, raw.description),
+        media_allowed=media_allowed,
+    )
+    return "created" if result.created else "updated"
+
+
+def request_run(*, source: MerchantSource, actor, request=None) -> None:
+    """Console "Run now": queue a full run after commit (the ingestion queue, docs/11)."""
+    if not can_run(source):
+        raise _invalid("source", "cannot_run")
+    from .tasks import sync_source
+
+    transaction.on_commit(lambda: sync_source.delay(source.public_id, RunKind.FULL))
+    _audit("source.run_requested", source, actor, request=request)

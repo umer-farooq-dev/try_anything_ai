@@ -89,3 +89,22 @@ def test_P3_T02_runs_and_dead_letter_queue(client, brand):
     record.refresh_from_db()
     assert record.status == "IGNORED"
     assert "RB3025" not in client.get("/control/sources/dead-letters/").content.decode()  # open only by default
+
+
+def test_P3_T06_run_now_queues_an_import(client, brand, monkeypatch, django_capture_on_commit_callbacks):
+    from apps.ingestion.adapters import base as adapter_base
+
+    monkeypatch.setattr(adapter_base, "download", lambda source: (b"<rss><channel></channel></rss>", 200, {}))
+    root = User.objects.create_superuser("root@example.com", password=PASSWORD)
+    sign_in_staff(client, root)
+    client.post("/control/sources/new/", _form(brand))
+    source = MerchantSource.objects.get()
+    url = f"/control/sources/{source.public_id}/"
+    assert client.post(f"{url}run/").status_code == 302 and not source.runs.exists()  # not approved yet
+    client.post(f"{url}policy/", {"catalog_display_allowed": "on"})
+    client.post(f"{url}move/", {"to": "POLICY_REVIEW"})
+    client.post(f"{url}policy/approve/", {})
+    assert "Run import now" in client.get(url).content.decode()
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post(f"{url}run/")
+    assert source.runs.get().status == "SUCCEEDED"

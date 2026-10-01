@@ -2,7 +2,7 @@
 
 from django.db.models import Count, Q
 
-from .models import Brand, Category, Product, SiteSetting
+from .models import Brand, Category, Product, SiteSetting, Variant
 
 
 def site_settings() -> SiteSetting:
@@ -53,3 +53,19 @@ def category(public_id: str) -> Category | None:
 
 def brand(public_id: str) -> Brand | None:
     return Brand.objects.filter(public_id=public_id).first() if public_id else None
+
+
+def category_by_path(path: str) -> Category | None:
+    return Category.objects.filter(path=path).first()
+
+
+def product_of_variants(*, source, source_variant_ids: list[str]) -> Product | None:
+    """The product the other variants of a source product already belong to (imports group by it)."""
+    if not source_variant_ids:
+        return None
+    variant = (
+        Variant.objects.select_related("product")
+        .filter(source=source, source_variant_id__in=source_variant_ids)
+        .first()
+    )
+    return variant.product if variant else None

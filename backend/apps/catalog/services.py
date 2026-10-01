@@ -1,5 +1,7 @@
 """Write side of the catalog. Every staff change is audited; product status moves only through PRODUCT_STATES."""
 
+import hashlib
+from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import transaction
@@ -9,12 +11,25 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.core.exceptions import DomainError
+from apps.core.models import new_public_id
 from apps.core.services import record_audit
 from apps.core.state import StateMachine
 from apps.localization import selectors as l10n
 
-from .enums import BrandStatus, BrandTier, CategoryKind, GarmentType, Gender, ProductStatus, TryOnMode
-from .models import Brand, Category, Product, SiteSetting
+from .enums import (
+    BrandStatus,
+    BrandTier,
+    CategoryKind,
+    DimensionSource,
+    GarmentType,
+    Gender,
+    MediaRole,
+    ProductStatus,
+    RightsStatus,
+    TryOnMode,
+)
+from .models import Brand, Category, Offer, Product, ProductDimension, ProductMedia, SiteSetting, Variant
+from .schemas import NormalizedProduct
 
 S = ProductStatus
 # docs/06 Product
@@ -244,3 +259,98 @@ def save_site_settings(
         request=request,
     )
     return row
+
+
+# --- Imports (docs/07 F5): the only way source data enters the catalog
+
+
+@dataclass(frozen=True)
+class UpsertResult:
+    product: Product
+    variant: Variant
+    created: bool  # a new variant (and maybe a new product)
+
+
+@transaction.atomic
+def upsert_from_normalized(
+    *, source, item: NormalizedProduct, product: Product | None = None, text_changed: bool = True, media_allowed: bool
+) -> UpsertResult:
+    """Create or update the product, variant, offer, images and dimensions for one source variant.
+
+    `product` is the product another variant of the same source product already belongs to (ingestion knows).
+    Product text is rewritten only when the source changed it (`text_changed`), so staff edits survive re-imports.
+    New products start IMPORTED; quality scoring and publishing are P3-T08.
+    """
+    category = Category.objects.get(path=item.category_path)
+    now = timezone.now()
+    variant = (
+        Variant.objects.select_related("product").select_for_update()
+        .filter(source=source, source_variant_id=item.source_variant_id).first()
+    )  # fmt: skip
+    created = variant is None
+    product = variant.product if variant else product
+    if product is None:
+        public_id = new_public_id(Product.PUBLIC_ID_PREFIX)
+        product = Product.objects.create(
+            public_id=public_id,
+            slug=product_slug(source.brand.slug, item.title, public_id),
+            brand=source.brand,
+            category=category,
+            title=item.title,
+            description=item.description,
+            gender=item.gender,
+            first_seen_at=now,
+        )
+    elif text_changed:
+        product.title, product.description, product.category, product.gender = (
+            item.title, item.description, category, item.gender,
+        )  # fmt: skip
+        product.save(update_fields=["title", "description", "category", "gender", "updated_at"])
+    variant = variant or Variant(product=product, source=source, source_variant_id=item.source_variant_id)
+    variant.sku, variant.gtin, variant.color_name = item.sku, item.gtin, item.color_name
+    variant.color_family, variant.size_label, variant.is_active = item.color_family, item.size_label, True
+    variant.save()
+    Offer.objects.update_or_create(
+        variant=variant,
+        source=source,
+        defaults={
+            "amount": item.amount,
+            "currency": item.currency,
+            "compare_at_amount": item.compare_at_amount,
+            "in_stock": item.in_stock,
+            "product_url": item.product_url,
+            "affiliate_url": item.affiliate_url,
+            "checked_at": now,
+            "is_stale": False,
+        },
+    )
+    _upsert_media(product, variant, item.image_urls, media_allowed)
+    for key, value in item.dimensions.items():
+        existing = ProductDimension.objects.filter(product=product, key=key).first()
+        if existing is None:
+            ProductDimension.objects.create(product=product, key=key, value_mm=value, source=DimensionSource.SOURCE)
+        elif existing.source == DimensionSource.SOURCE and existing.value_mm != value:  # staff/partner values win
+            existing.value_mm = value
+            existing.save(update_fields=["value_mm", "updated_at"])
+    return UpsertResult(product=product, variant=variant, created=created)
+
+
+def _upsert_media(product: Product, variant: Variant, urls: list[str], media_allowed: bool) -> None:
+    """One row per image URL; `sha256` is of the URL until the media task downloads the file (P3-T09)."""
+    rights = RightsStatus.APPROVED if media_allowed else RightsStatus.RESTRICTED
+    for order, url in enumerate(urls):
+        digest = hashlib.sha256(url.encode()).hexdigest()
+        primary = order == 0 and product.primary_media_id is None
+        defaults = {"variant": variant, "source_url": url, "sort_order": order, "rights_status": rights}
+        defaults["role"] = MediaRole.PRIMARY if primary else MediaRole.GALLERY
+        media, _ = ProductMedia.objects.get_or_create(product=product, sha256=digest, defaults=defaults)
+        if media.role == MediaRole.PRIMARY and product.primary_media_id is None:
+            product.primary_media = media
+            product.save(update_fields=["primary_media", "updated_at"])
+
+
+def confirm_offer(*, source, source_variant_id: str) -> None:
+    """The source still lists the variant with unchanged data: the offer is fresh again (docs/04 Offer.checked_at)."""
+    Offer.objects.filter(source=source, variant__source_variant_id=source_variant_id).update(
+        checked_at=timezone.now(), is_stale=False
+    )
