@@ -50,7 +50,30 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
   anti-bot evasion), takedown honoured within 24 h (F10). Open-source scraper code may be reused inside our
   Scrapy spiders when it follows these rules. Images are shown from the merchant (no stored copy) unless a
   source allows storing.
-- Still needed: the founder's list of first brands/websites to add as sources.
+- First brands (founder, 2026-10-02) — testing starts with Pakistani brands; the product stays worldwide
+  (ADR-025): PKR and Pakistan are added and enabled from the console, the sources ship to `LISTED [PK]`.
+  Platform check on 2026-10-02 (home page + robots.txt only, our bot user agent):
+
+  | Brand | Website | Platform seen | Spider | Notes |
+  |---|---|---|---|---|
+  | Khaadi | khaadi.com | Salesforce Commerce Cloud | `jsonld` (check JSON-LD on product pages) | robots allows products |
+  | Sapphire | pk.sapphireonline.pk | Salesforce Commerce Cloud | `jsonld` (check) | robots blocks named scraper bots, not `*` |
+  | Gul Ahmed | gulahmedshop.com | Shopify | `shopify` | |
+  | Alkaram Studio | alkaramstudio.com | Shopify | `shopify` | |
+  | Zellbury | zellbury.com | Shopify | `shopify` | |
+  | Bonanza Satrangi | bonanzasatrangi.com | Shopify | `shopify` | |
+  | Junaid Jamshed (J.) | junaidjamshed.com | Shopify | `shopify` | |
+  | Outfitters | outfitters.com.pk | Shopify | `shopify` | |
+  | Breakout | breakout.com.pk | Shopify | `shopify` | |
+  | Diners | diners.com.pk | Shopify | `shopify` | |
+  | Edenrobe | edenrobe.com | Shopify | `shopify` | |
+  | Stylo | stylo.pk | Shopify | `shopify` | shoes/bags |
+  | Borjan | borjan.com.pk | Shopify | `shopify` | shoes |
+  | Metro Shoes | metroshoes.com.pk | — | — | site answered 402 / no response to our bot: confirm the address |
+
+  Each is added in Import → Sources (start URL = a collection page), policy facts filled after reading its
+  terms and robots.txt, then approved by a Super Admin. Category mappings (e.g. "Unstitched", "Kurta") are set per
+  source; new women's/men's clothing and footwear categories are created in Catalog → Categories as needed.
 
 ### OQ-8: Retention of invoices/payment records required by tax law
 - Blocking: Phase 5 deletion flow finalisation. Status: OPEN (legal).
