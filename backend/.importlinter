@@ -11,6 +11,7 @@ source_modules = apps.core
 forbidden_modules =
     apps.accounts
     apps.localization
+    apps.content
     apps.website
     apps.control
 
@@ -18,6 +19,16 @@ forbidden_modules =
 name = localization imports only core
 type = forbidden
 source_modules = apps.localization
+forbidden_modules =
+    apps.accounts
+    apps.content
+    apps.website
+    apps.control
+
+[importlinter:contract:content-depends-on-core-and-localization]
+name = content imports only core and localization
+type = forbidden
+source_modules = apps.content
 forbidden_modules =
     apps.accounts
     apps.website
@@ -30,6 +41,7 @@ source_modules =
     apps.core
     apps.accounts
     apps.localization
+    apps.content
 forbidden_modules =
     apps.website
     apps.control

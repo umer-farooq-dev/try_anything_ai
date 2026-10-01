@@ -28,6 +28,13 @@ NAV = (
         ),
     ),
     Group(
+        "control.nav.content",
+        (
+            Item("control.nav.pages", "iconoir-page", "control:content_pages", "content.view_contentpage"),
+            Item("control.nav.emails", "iconoir-mail", "control:content_emails", "content.view_emailtemplate"),
+        ),
+    ),
+    Group(
         "control.nav.localization",
         (
             Item("control.nav.languages", "iconoir-language", "control:l10n_languages", "localization.view_language"),

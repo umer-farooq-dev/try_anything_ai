@@ -21,6 +21,7 @@ KEYS = {
     "site.error.429_title": "Too many attempts",
     "site.error.429_text": "Please wait a minute and try again.",
     "site.error.back_home": "Back to home",
+    "site.page.version": "Version {version}",
     "site.nav.sign_in": "Sign in",
     "site.nav.sign_up": "Sign up",
     "site.nav.account": "My account",

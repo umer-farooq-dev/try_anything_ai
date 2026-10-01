@@ -1,0 +1,45 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% if page %}{% t 'control.content.edit_page' %}{% else %}{% t 'control.content.new_page' %}{% endif %}{% endblock %}
+{% block page_title %}{% if page %}{{ page.title }}{% else %}{% t 'control.content.new_page' %}{% endif %}{% endblock %}
+{% block page_content %}
+<div class="row pt-3">
+<div class="col-xl-7"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="save">
+        <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="slug">{% t 'control.content.slug' %}</label><input class="form-control" id="slug" name="slug" maxlength="80" required value="{{ page.slug|default:'' }}"><div class="form-text">{% t 'control.content.slug_help' %}</div></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="kind">{% t 'control.content.kind' %}</label>
+                <select class="form-select" id="kind" name="kind">{% for kind in kinds %}{% if kind != 'LEGAL' or can_legal %}{% with key='control.content.kind.'|add:kind|lower %}<option value="{{ kind }}"{% if page.kind == kind %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endif %}{% endfor %}</select></div>
+        </div>
+        <div class="mb-3"><label class="form-label" for="title">{% t 'control.content.title' %}</label><input class="form-control" id="title" name="title" maxlength="160" required value="{{ page.title|default:'' }}"></div>
+        <div class="mb-3"><label class="form-label" for="body">{% t 'control.content.body' %}</label><textarea class="form-control font-monospace" id="body" name="body" rows="14">{{ page.body|default:'' }}</textarea><div class="form-text">{% t 'control.content.body_help' %}</div></div>
+        <div class="mb-3"><label class="form-label" for="policy-version">{% t 'control.content.policy_version' %}</label><input class="form-control" id="policy-version" name="policy_version" maxlength="20" value="{{ page.policy_version|default:'' }}"><div class="form-text">{% t 'control.content.policy_version_help' %}</div></div>
+        <button class="btn btn-primary" type="submit">{% t 'control.content.save' %}</button>
+    </form>
+    {% if page %}
+    <hr>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        {% if page.status == 'PUBLISHED' %}<span class="badge bg-success-subtle text-success">{% t 'control.content.published' %}</span>{% else %}<span class="badge bg-warning-subtle text-warning">{% t 'control.content.draft' %}</span>{% endif %}
+        <form method="post">{% csrf_token %}{% if page.status == 'PUBLISHED' %}<input type="hidden" name="action" value="unpublish"><button class="btn btn-outline-secondary btn-sm" type="submit">{% t 'control.content.unpublish' %}</button>{% else %}<input type="hidden" name="action" value="publish"><button class="btn btn-success btn-sm" type="submit">{% t 'control.content.publish' %}</button>{% endif %}</form>
+        {% if page.status == 'PUBLISHED' %}<a class="btn btn-link btn-sm" href="{% url 'website:page' page.slug %}" target="_blank" rel="noopener">{% t 'control.content.view' %}</a>{% endif %}
+    </div>
+    {% endif %}
+</div></div></div>
+{% if page %}
+<div class="col-xl-5"><div class="card"><div class="card-body">
+    <h4 class="card-title mb-3">{% t 'control.content.translations' %}</h4>
+    {% if languages %}
+    <div class="d-flex flex-wrap gap-1 mb-3">{% for lang in languages %}<a class="btn btn-sm {% if lang.code == language.code %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?lang={{ lang.code }}">{{ lang.code }}</a>{% endfor %}</div>
+    {% if translation.is_outdated %}<div class="alert alert-warning py-2">{% t 'control.content.outdated' %}</div>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="lang" value="{{ language.code }}">
+        <div class="mb-2"><span class="badge {% if translation.status == 'PUBLISHED' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %}">{% if translation.status == 'PUBLISHED' %}{% t 'control.content.published' %}{% else %}{% t 'control.content.draft' %}{% endif %}</span></div>
+        <div class="mb-3"><label class="form-label" for="t-title">{% t 'control.content.title' %}</label><input class="form-control" id="t-title" name="t_title" maxlength="160" required value="{{ translation.title|default:'' }}"{% if language.direction == 'RTL' %} dir="rtl"{% endif %}></div>
+        <div class="mb-3"><label class="form-label" for="t-body">{% t 'control.content.body' %}</label><textarea class="form-control font-monospace" id="t-body" name="t_body" rows="12"{% if language.direction == 'RTL' %} dir="rtl"{% endif %}>{{ translation.body|default:'' }}</textarea></div>
+        <button class="btn btn-outline-secondary" type="submit" name="action" value="translate">{% t 'control.content.save_draft' %}</button>
+        <button class="btn btn-primary" type="submit" name="action" value="translate_publish">{% t 'control.content.save_publish' %}</button>
+    </form>
+    {% else %}<p class="text-muted mb-0">{% t 'control.content.no_languages' %}</p>{% endif %}
+</div></div></div>
+{% endif %}
+</div>
+{% endblock %}

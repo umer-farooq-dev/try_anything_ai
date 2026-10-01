@@ -1,7 +1,7 @@
 from django.urls import path
 
+from . import content, views
 from . import localization as l10n
-from . import views
 
 app_name = "control"
 urlpatterns = [
@@ -12,6 +12,11 @@ urlpatterns = [
     path("activity/", views.activity, name="activity"),
     path("users/", views.users, name="users"),
     path("users/<str:public_id>/status/", views.user_status, name="user_status"),
+    path("content/pages/", content.pages, name="content_pages"),
+    path("content/pages/new/", content.page_edit, name="content_page_new"),
+    path("content/pages/<slug:slug>/", content.page_edit, name="content_page_edit"),
+    path("content/emails/", content.emails, name="content_emails"),
+    path("content/emails/<str:key>/", content.email_edit, name="content_email_edit"),
     path("localization/languages/", l10n.languages, name="l10n_languages"),
     path("localization/languages/new/", l10n.language_new, name="l10n_language_new"),
     path("localization/languages/<str:code>/edit/", l10n.language_edit, name="l10n_language_edit"),

@@ -7,9 +7,23 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from apps.content import services as content_services
+from apps.content.emails import ALLAUTH_EMAILS
 from apps.core.services import ip_prefix
+from apps.localization import selectors as l10n
 
 from . import services
+from .models import User
+
+
+def _recipient_language(user, request) -> str:
+    """The user's language if still enabled; else the viewer's (no account yet); else the site default."""
+    enabled = l10n.languages()
+    if user is not None and user.locale in enabled:
+        return user.locale
+    if user is None and getattr(request, "locale", None) is not None:
+        return request.locale.language.code
+    return l10n.defaults()[0]
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -36,6 +50,23 @@ class AccountAdapter(DefaultAccountAdapter):
         if services.GUEST_COOKIE in request.COOKIES:
             response.delete_cookie(services.GUEST_COOKIE, samesite="Lax")
         return response
+
+    def send_mail(self, template_prefix, email, context):
+        """Every account email comes from content.EmailTemplate in the recipient's language (P2-T15, ADR-026)."""
+        mapping = ALLAUTH_EMAILS.get(template_prefix)
+        if mapping is None:  # flows we do not use (login codes, passkeys) keep allauth's text
+            return super().send_mail(template_prefix, email, context)
+        key, link_field = mapping
+        user = context.get("user") or User.objects.filter(email__iexact=email).first()
+        language = _recipient_language(user, self.request)
+        provider = context.get("provider")
+        values = {
+            "site_name": l10n.t("site.name", language=language),
+            "name": (user.display_name or user.email) if user else email,
+            "link": str(context.get(link_field, "")) if link_field else "",
+            "provider": str(getattr(provider, "name", provider or "")),
+        }
+        content_services.send_email(key=key, to=email, language=language, values=values)
 
     def logout(self, request):
         services.end_current_session(request)

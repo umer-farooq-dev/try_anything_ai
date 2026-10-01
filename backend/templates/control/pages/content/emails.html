@@ -1,0 +1,12 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.emails' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.emails' %}{% endblock %}
+{% block page_content %}
+<div class="card mt-3"><div class="card-body"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.content.key' %}</th><th scope="col">{% t 'control.content.subject' %}</th><th scope="col" class="text-end"></th></tr></thead>
+    <tbody>{% for template in templates %}
+        <tr><td><code>{{ template.key }}</code></td><td>{{ template.subject }}</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'control:content_email_edit' template.key %}">{% t 'control.content.edit' %}</a></td></tr>
+    {% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

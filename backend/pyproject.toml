@@ -28,6 +28,7 @@ dependencies = [
     "django-allauth[mfa,socialaccount]>=65.10,<66",
     "argon2-cffi>=23.1,<26",
     "cryptography>=46,<51",
+    "markdown-it-py>=3,<5",
 ]
 
 [dependency-groups]

@@ -23,6 +23,7 @@ exact uppercase values shown. Field types refer to Django fields.
   CharField(64), is_outdated bool, version PositiveInteger, published_by FK User null, published_at null`, plus
   the translated fields listed with the owner. Unique `(<owner>, language)`. Text is plain (escaped on output)
   unless the field says markdown. Served only when PUBLISHED; fallback → default language → source text.
+  Implemented once as the abstract `localization.models.TranslationRow`; concrete rows add the owner FK + fields.
 - **Country codes** in fields are ISO 3166-1 alpha-2 uppercase and must exist in `localization.Country`.
 
 ## ER overview

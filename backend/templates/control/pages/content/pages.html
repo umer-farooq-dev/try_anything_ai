@@ -1,0 +1,19 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.pages' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.pages' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex justify-content-end pt-3 mb-3"><a class="btn btn-primary" href="{% url 'control:content_page_new' %}"><i class="iconoir-plus me-1"></i>{% t 'control.content.new_page' %}</a></div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.content.title' %}</th><th scope="col">{% t 'control.content.kind' %}</th><th scope="col">{% t 'control.content.policy_version' %}</th><th scope="col">{% t 'control.content.status' %}</th><th scope="col" class="text-end"></th></tr></thead>
+    <tbody>{% for page in pages %}{% with key='control.content.kind.'|add:page.kind|lower %}
+        <tr>
+            <td><div class="fw-medium">{{ page.title }}</div><small class="text-muted">/pages/{{ page.slug }}/</small></td>
+            <td>{% t key %}</td>
+            <td>{{ page.policy_version|default:'—' }}</td>
+            <td>{% if page.status == 'PUBLISHED' %}<span class="badge bg-success-subtle text-success">{% t 'control.content.published' %}</span>{% else %}<span class="badge bg-warning-subtle text-warning">{% t 'control.content.draft' %}</span>{% endif %}</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'control:content_page_edit' page.slug %}">{% t 'control.content.edit' %}</a></td>
+        </tr>
+    {% endwith %}{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">{% t 'control.content.empty' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

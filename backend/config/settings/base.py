@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.localization",
+    "apps.content",
     "apps.website",
     "apps.control",
 ]
@@ -116,6 +117,7 @@ ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_VERIFICATION = "optional"  # verification is enforced before paid checkout (ADR-004), not at login
 ACCOUNT_ADAPTER = "apps.accounts.adapter.AccountAdapter"
+ACCOUNT_EMAIL_NOTIFICATIONS = True  # security notices (password/email changed, MFA) — text from content.EmailTemplate
 ACCOUNT_PREVENT_ENUMERATION = True  # identical responses for known/unknown emails (P2-T02)
 ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = True  # unknown emails get a mail too, so both paths do the same work
 # docs/05 §1.9: 5/min per IP prefix + 10/hour per email (allauth hashes the key). Other actions keep allauth defaults.

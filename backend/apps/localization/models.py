@@ -129,6 +129,25 @@ class Translation(BaseModel):
         return f"{self.language_id}:{self.translation_key_id}"
 
 
+class TranslationRow(BaseModel):
+    """docs/04 §0 'Translation rows': shared fields of every `<Owner>Translation` (owner FK + translated fields
+    are added by the concrete model, with a unique (owner, language) constraint). Served only when PUBLISHED."""
+
+    language = models.ForeignKey(Language, on_delete=models.PROTECT, related_name="+")
+    origin = models.CharField(max_length=7, choices=TranslationOrigin.choices, default=TranslationOrigin.MANUAL)
+    status = models.CharField(max_length=9, choices=TranslationStatus.choices, default=TranslationStatus.DRAFT)
+    source_hash = models.CharField(max_length=64)
+    is_outdated = models.BooleanField(default=False)
+    version = models.PositiveIntegerField(default=1)
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+
 class LocalizationSettings(models.Model):
     """Singleton (id = 1). Changing defaults never rewrites stored prices, offers or invoices."""
 

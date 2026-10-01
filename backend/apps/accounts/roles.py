@@ -28,6 +28,14 @@ CURRENCIES_AND_RATES = [
     "localization.add_currencyrate",
 ]
 DEFAULTS = ["localization.change_localizationsettings"]  # +re-auth
+CONTENT = [  # INFO pages and email templates (+ their translations)
+    "content.view_contentpage",
+    "content.add_contentpage",
+    "content.change_contentpage",
+    "content.view_emailtemplate",
+    "content.change_emailtemplate",
+]
+LEGAL_PAGES = ["content.manage_legal_pages"]  # +re-auth
 SITE_SETTINGS = [  # +re-auth
     "accounts.manage_staff",  # System settings → Admins (add / edit / delete staff accounts)
     "accounts.change_loginproviderconfig",
@@ -39,7 +47,7 @@ SITE_SETTINGS = [  # +re-auth
 
 ROLES: dict[str, list[str]] = {
     SUPPORT: VIEW_PEOPLE + MANAGE_USERS,
-    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES,
+    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT,
     ASSET_REVIEWER: [],
     BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES,
     PARTNER_MANAGER: [],
@@ -49,5 +57,7 @@ ROLES: dict[str, list[str]] = {
     + COUNTRIES
     + CURRENCIES_AND_RATES
     + DEFAULTS
+    + CONTENT
+    + LEGAL_PAGES
     + SITE_SETTINGS,
 }

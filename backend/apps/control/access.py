@@ -44,6 +44,13 @@ def staff_required(perm: str | None = None):
     return decorator
 
 
+def reauth_response(request):
+    """For conditionally sensitive writes (e.g. LEGAL pages): a redirect to re-authenticate, or None if recent."""
+    if request.method == "POST" and not did_recently_authenticate(request):
+        return suspend_request(request, reverse("account_reauthenticate"))
+    return None
+
+
 def reauth_required(view):
     """Sensitive console writes (docs/09 §3 "+reauth"): a POST needs a sign-in within the last 10 minutes.
 

@@ -1,8 +1,10 @@
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
+from apps.content import selectors as content_selectors
 from apps.localization import selectors as l10n
 from apps.localization.urls import localized_path
 
@@ -35,6 +37,14 @@ def set_locale(request):
                 cookie, value, max_age=COOKIE_MAX_AGE, samesite="Lax", secure=request.is_secure(), httponly=True
             )
     return response
+
+
+def content_page(request, slug):
+    """/<lang>/pages/<slug>/ — a published ContentPage in the page language (fallback: source text)."""
+    page = content_selectors.published_page(slug, request.locale.language.code)
+    if page is None:
+        raise Http404
+    return render(request, "storefront/pages/content.html", {"page": page})
 
 
 def page_not_found(request, exception=None):
