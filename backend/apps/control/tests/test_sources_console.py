@@ -108,3 +108,33 @@ def test_P3_T06_run_now_queues_an_import(client, brand, monkeypatch, django_capt
     with django_capture_on_commit_callbacks(execute=True):
         client.post(f"{url}run/")
     assert source.runs.get().status == "SUCCEEDED"
+
+
+def test_P3_T11_partner_manager_takes_down_a_source_but_cannot_archive_a_brand(client):
+    from apps.ingestion.tests.factories import make_feed_source
+
+    source = make_feed_source()
+    _member(client, roles.PARTNER_MANAGER)
+    brand_url = f"/control/catalog/brands/{source.brand.public_id}/"
+    page = client.get(brand_url).content.decode()
+    assert "Take down this brand" in page and "Archive all products" not in page
+    assert client.post(f"{brand_url}archive/", {"reason": "x"}).status_code == 403
+    assert client.post(brand_url, {"name": "Changed"}).status_code == 403  # sees the brand, cannot edit it
+
+    source_url = f"/control/sources/{source.public_id}/"
+    assert "Take down this source" in client.get(source_url).content.decode()
+    client.post(f"{source_url}takedown/", {"reason": "Brand request", "evidence": "email"})
+    source.refresh_from_db()
+    assert source.status == "TAKEN_DOWN"
+
+
+def test_P3_T11_product_admin_archives_all_products_of_a_brand(client):
+    from apps.ingestion.tests.factories import make_feed_source
+
+    source = make_feed_source()
+    _member(client, roles.PRODUCT_ADMIN)
+    brand_url = f"/control/catalog/brands/{source.brand.public_id}/"
+    assert "Take down this brand" not in client.get(brand_url).content.decode()
+    client.post(f"{brand_url}archive/", {"reason": "Wrong prices"})
+    source.refresh_from_db()
+    assert (source.status, source.paused_reason) == ("PAUSED", "brand archived: Wrong prices")
