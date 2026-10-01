@@ -10,7 +10,7 @@ from apps.catalog import selectors as catalog_selectors
 from scrapers.run import spider_names
 
 from .enums import DeadLetterStatus, RunStatus
-from .models import CategoryMapping, DeadLetterRecord, ImportRun, MerchantSource
+from .models import CategoryMapping, DeadLetterRecord, ImportRun, ImportSnapshot, MerchantSource
 
 
 def console_sources(search: str = "", status: str = ""):
@@ -123,3 +123,15 @@ def source_health(*, days: int = 7, now=None) -> list[dict]:
 def spiders() -> list[str]:
     """Website spiders a source can use (scrapers/spiders)."""
     return spider_names()
+
+
+def snapshots(source: MerchantSource) -> list[dict]:
+    """The source's last-good snapshots (newest first) with what each one holds."""
+    return [
+        {"snapshot": row, "products": len(row.state.get("products", {})), "offers": len(row.state.get("offers", {}))}
+        for row in ImportSnapshot.objects.filter(source=source).select_related("run")
+    ]
+
+
+def snapshot(source: MerchantSource, run_public_id: str) -> ImportSnapshot | None:
+    return ImportSnapshot.objects.filter(source=source, run__public_id=run_public_id).select_related("run").first()

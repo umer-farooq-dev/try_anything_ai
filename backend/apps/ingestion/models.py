@@ -207,3 +207,18 @@ class CatalogAlert(BaseModel):
 
     def __str__(self):
         return f"{self.kind}:{self.source_id}"
+
+
+class ImportSnapshot(BaseModel):
+    """ADR-028, immutable: the source's catalog state after a SUCCEEDED run, for last-good rollback.
+    state = {"products": {public_id: status}, "offers": {public_id: {amount, currency, in_stock, is_stale}}}."""
+
+    source = models.ForeignKey(MerchantSource, on_delete=models.CASCADE, related_name="snapshots")
+    run = models.OneToOneField(ImportRun, on_delete=models.CASCADE, related_name="snapshot")
+    state = models.JSONField()
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"snapshot:{self.run_id}"

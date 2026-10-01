@@ -354,3 +354,15 @@ def console_brand_categories(brand: Brand) -> list[dict]:
         row["is_visible"] = setting.is_visible if setting else True
         row["sort_order"] = setting.sort_order if setting else None
     return rows
+
+
+def source_state(*, source) -> dict:
+    """ADR-028 snapshot of a source's catalog: product statuses and its offers' price/stock/staleness."""
+    offers = Offer.objects.filter(source=source).values_list("public_id", "amount", "currency", "in_stock", "is_stale")
+    return {
+        "products": dict(source_products(source=source).values_list("public_id", "status")),
+        "offers": {
+            public_id: {"amount": str(amount), "currency": currency, "in_stock": in_stock, "is_stale": stale}
+            for public_id, amount, currency, in_stock, stale in offers
+        },
+    }

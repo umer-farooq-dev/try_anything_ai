@@ -168,3 +168,28 @@ def test_P3_T13_source_form_offers_the_registered_spiders(client, brand):
     assert "Choose one of the listed website spiders." in page and not MerchantSource.objects.exists()
     client.post("/control/sources/new/", _form(brand, **website, spider_name="shopify"))
     assert MerchantSource.objects.get().spider_name == "shopify"
+
+
+def test_P3_T16_source_page_lists_restore_points_and_restores(client, monkeypatch):
+    from apps.ingestion import services as ingestion_services
+    from apps.ingestion.adapters import base as adapter_base
+    from apps.ingestion.tests.factories import make_feed_source
+    from apps.ingestion.tests.test_runs import _feed, _item
+
+    source = make_feed_source()
+    monkeypatch.setattr(adapter_base, "download", lambda source: (_feed(_item("RB3025-001")), 200, {}))
+    from apps.ingestion import media
+
+    def no_images(url, delay_s=0):
+        raise media.MediaError("busy", 503)  # no image requests leave the test
+
+    monkeypatch.setattr(media, "download", no_images)
+    run = ingestion_services.run_source(source=source)
+    assert run is not None
+    _member(client, roles.PRODUCT_ADMIN)
+    url = f"/control/sources/{source.public_id}/"
+    page = client.get(url).content.decode()
+    assert "Last good imports (restore points)" in page and "1 products, 1 offers" in page
+    client.post(f"{url}rollback/{run.public_id}/")
+    source.refresh_from_db()
+    assert source.status == "PAUSED" and ImportRun.objects.filter(kind="ROLLBACK").exists()

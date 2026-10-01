@@ -126,6 +126,7 @@ def source_detail(request, public_id):
         "categories": catalog.console_categories(),
         "runs": ingestion.runs(source.public_id)[:10],
         "open_dead_letters": ingestion.dead_letters(DeadLetterStatus.OPEN, source.public_id).count(),
+        "snapshots": ingestion.snapshots(source),
     }
     return render(request, "control/pages/sources/source_detail.html", context)
 
@@ -179,6 +180,23 @@ def source_takedown(request, public_id):
         _say(request, messages.ERROR, _error_key(error))
     else:
         _say(request, messages.SUCCESS, "control.sources.taken_down")
+    return _back(source)
+
+
+@staff_required("ingestion.change_merchantsource")
+@require_POST
+def source_rollback(request, public_id, run_id):
+    """ADR-028: back to the catalog state after an earlier good run (the source is paused afterwards)."""
+    source = _source_or_404(public_id)
+    snapshot = ingestion.snapshot(source, run_id)
+    if snapshot is None:
+        raise Http404
+    try:
+        ingestion_services.rollback_to_snapshot(source=source, snapshot=snapshot, actor=request.user, request=request)
+    except DomainError as error:
+        _say(request, messages.ERROR, _error_key(error))
+    else:
+        _say(request, messages.SUCCESS, "control.sources.rolled_back")
     return _back(source)
 
 

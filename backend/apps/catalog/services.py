@@ -20,7 +20,7 @@ from apps.core.state import StateMachine
 from apps.localization import selectors as l10n
 from apps.localization.services import request_translation
 
-from . import quality
+from . import quality, selectors
 from .enums import (
     BrandStatus,
     BrandTier,
@@ -500,6 +500,34 @@ def take_down_brand(*, brand: Brand, reason: str, evidence: str, actor, request=
     _audit("brand.taken_down", brand, actor, before=before,
            after={"status": brand.status, "reason": reason, "evidence": evidence}, request=request)  # fmt: skip
     return brand
+
+
+# --- Last-good rollback (ADR-028)
+
+
+def restore_source_state(*, source, state: dict) -> dict[str, int]:
+    """Put a source's products and offers back as `state` recorded them. A restore, not a staff decision: statuses
+    are set directly (the caller audits it). Products and offers that appeared after the snapshot are hidden —
+    products to REVIEW, offers stale — for staff to look at. → counts."""
+    products = selectors.source_products(source=source)
+    counts = {"products": 0, "offers": 0, "hidden_products": 0, "hidden_offers": 0}
+    for status in set(state["products"].values()):
+        ids = [public_id for public_id, value in state["products"].items() if value == status]
+        changed = products.filter(public_id__in=ids).exclude(status=status)
+        extra = {"published_at": timezone.now()} if status == S.PUBLISHED else {}
+        counts["products"] += changed.update(status=status, **extra)
+    counts["hidden_products"] = (
+        products.exclude(public_id__in=list(state["products"])).exclude(status__in=(S.ARCHIVED, S.REVIEW))
+        .update(status=S.REVIEW)
+    )  # fmt: skip
+    offers = Offer.objects.filter(source=source)
+    for public_id, values in state["offers"].items():
+        counts["offers"] += offers.filter(public_id=public_id).update(
+            amount=Decimal(values["amount"]), currency=values["currency"], in_stock=values["in_stock"],
+            is_stale=values["is_stale"],
+        )  # fmt: skip
+    counts["hidden_offers"] = offers.exclude(public_id__in=list(state["offers"])).update(is_stale=True)
+    return counts
 
 
 def confirm_offer(*, source, source_variant_id: str) -> Product | None:

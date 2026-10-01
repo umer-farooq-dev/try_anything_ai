@@ -40,6 +40,7 @@ urlpatterns = [
     path("sources/<str:public_id>/move/", sources.source_move, name="source_move"),
     path("sources/<str:public_id>/run/", sources.source_run, name="source_run"),
     path("sources/<str:public_id>/takedown/", sources.source_takedown, name="source_takedown"),
+    path("sources/<str:public_id>/rollback/<str:run_id>/", sources.source_rollback, name="source_rollback"),
     path("sources/<str:public_id>/policy/", sources.policy_save, name="source_policy"),
     path("sources/<str:public_id>/policy/approve/", sources.policy_approve, name="source_policy_approve"),
     path("sources/<str:public_id>/mappings/", sources.mapping_save, name="source_mapping"),

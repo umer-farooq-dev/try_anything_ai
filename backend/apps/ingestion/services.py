@@ -41,6 +41,7 @@ from .models import (
     CategoryMapping,
     DeadLetterRecord,
     ImportRun,
+    ImportSnapshot,
     MerchantSource,
     SourcePolicy,
     SourceProductRecord,
@@ -372,7 +373,44 @@ def run_source(*, source: MerchantSource, kind: str = RunKind.FULL, task_id: str
         else:
             failed = run.counts["dead_lettered"] > 0
             _finish(run, source, RunStatus.PARTIAL if failed else RunStatus.SUCCEEDED, cursor=feed.cursor)
+            if not failed:
+                _snapshot(run, source)
         return run
+
+
+SNAPSHOTS_KEPT = 10  # ADR-028: latest 10 per source
+
+
+def _snapshot(run: ImportRun, source: MerchantSource) -> ImportSnapshot:
+    snapshot = ImportSnapshot.objects.create(
+        source=source, run=run, state=catalog_selectors.source_state(source=source)
+    )
+    old = ImportSnapshot.objects.filter(source=source).values_list("pk", flat=True)[SNAPSHOTS_KEPT:]
+    ImportSnapshot.objects.filter(pk__in=list(old)).delete()
+    return snapshot
+
+
+def rollback_to_snapshot(*, source: MerchantSource, snapshot: ImportSnapshot, actor, request=None) -> ImportRun:
+    """ADR-028 last-good rollback: restore the snapshot in one transaction, as an ImportRun of kind ROLLBACK, and
+    pause the source so the bad data is not imported again until staff resume it."""
+    if snapshot.source_id != source.pk:
+        raise _invalid("snapshot", "not_this_source")
+    with lock(f"source:{source.public_id}", ttl=RUN_LOCK_TTL) as acquired:
+        if not acquired:
+            raise _invalid("source", "busy")
+        with transaction.atomic():
+            now = timezone.now()
+            counts = catalog_services.restore_source_state(source=source, state=snapshot.state)
+            run = ImportRun.objects.create(
+                source=source, kind=RunKind.ROLLBACK, status=RunStatus.SUCCEEDED, started_at=now, finished_at=now,
+            )  # fmt: skip
+            run.counts.update(counts)
+            run.save(update_fields=["counts", "updated_at"])
+            if source.status == S.ACTIVE:
+                move_source(source=source, to=S.PAUSED, actor=actor, reason="rolled back", request=request)
+            _audit("source.rolled_back", source, actor, request=request,
+                   after={"snapshot_run": snapshot.run.public_id, "rollback_run": run.public_id, **counts})  # fmt: skip
+    return run
 
 
 def _finish(run: ImportRun, source: MerchantSource, status: str, *, error_summary: str = "", cursor=None) -> None:

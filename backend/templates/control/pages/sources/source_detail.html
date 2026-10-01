@@ -91,6 +91,13 @@
             {% endfor %}</tbody>
         </table></div>
     </div></div>
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.sources.snapshots' %}</h4></div><div class="card-body pt-0">
+        <p class="text-muted small mt-3">{% t 'control.sources.snapshots_help' %}</p>
+        {% for row in snapshots %}<div class="d-flex justify-content-between align-items-center border-top py-2 small">
+            <span><a href="{% url 'control:import_run' row.snapshot.run.public_id %}">{{ row.snapshot.created_at|date:"Y-m-d H:i" }}</a> <span class="text-muted">{% t 'control.sources.snapshot_summary' products=row.products offers=row.offers %}</span></span>
+            {% if perms.ingestion.change_merchantsource %}<form method="post" action="{% url 'control:source_rollback' source.public_id row.snapshot.run.public_id %}" data-confirm="{% t 'control.sources.restore_confirm' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-warning" type="submit">{% t 'control.sources.restore' %}</button></form>{% endif %}
+        </div>{% empty %}<p class="text-muted small mb-0">{% t 'control.sources.no_snapshots' %}</p>{% endfor %}
+    </div></div>
     {% include 'control/pages/sources/_runs_table.html' with runs=runs title='control.sources.recent_runs' %}
 </div>
 </div>
