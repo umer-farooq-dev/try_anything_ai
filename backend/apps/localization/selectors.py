@@ -21,6 +21,7 @@ from .models import (
     Translation,
     TranslationKey,
 )
+from .registry import declared_keys
 
 VERSION_KEY = "l10n:version"
 
@@ -82,7 +83,13 @@ def _catalog(language: str) -> dict[str, str]:
 
 
 def _sources() -> dict[str, str]:
-    return _cached("sources", lambda: {k.full_key: k.source_text for k in TranslationKey.objects.all()})
+    """English source texts: the code registry, overridden by the synced TranslationKey rows. The registry keeps
+    a key that is newer than the last `migrate` (sync) readable instead of showing its name."""
+
+    def build():
+        return declared_keys() | {k.full_key: k.source_text for k in TranslationKey.objects.all()}
+
+    return _cached("sources", build)
 
 
 class _Params(dict):
