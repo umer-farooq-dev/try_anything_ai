@@ -653,6 +653,12 @@ Full ISO list seeded once as data (all enabled); staff edit afterwards (ADR-027)
 default false` (ADR-026). Seeded `en` / `USD`.
 Changed only by Super Admin with re-auth; change never rewrites stored prices, offers or invoices.
 
+### MachineTranslationConfig (singleton, pk = 1; OQ-11, ADR-031)
+`provider enum DEEPL, GOOGLE, FAKE (FAKE only where settings allow), api_key_encrypted text (core.crypto; never
+displayed), last_error varchar(40) blank, last_error_at null, updated_by FK User null`. On/off is the waffle switch
+`auto_translate`; saved from System settings → Machine translation (Super Admin + re-auth), which tests the key
+before switching on.
+
 ---
 
 ## 14. `content` (ADR-026)

@@ -26,6 +26,7 @@ STORAGES = {
 # No collected static dir in tests; serve from finders instead of warning.
 WHITENOISE_AUTOREFRESH = True
 
+LOCALIZATION_FAKE_TRANSLATOR = True
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 

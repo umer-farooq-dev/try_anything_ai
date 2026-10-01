@@ -41,6 +41,7 @@ SITE_SETTINGS = [  # +re-auth
     "accounts.change_loginproviderconfig",
     "accounts.change_captchaconfig",
     "accounts.change_consentpolicy",
+    "localization.change_machinetranslationconfig",
     "waffle.change_switch",
     "core.view_auditevent",
 ]

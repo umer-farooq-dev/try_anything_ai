@@ -7,9 +7,9 @@ from django.utils.text import slugify
 
 from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
-from apps.localization.enums import TranslationStatus
+from apps.localization.enums import TranslationOrigin, TranslationStatus
 from apps.localization.registry import placeholders
-from apps.localization.services import source_hash
+from apps.localization.services import request_translation, source_hash
 
 from . import markdown, selectors
 from .emails import EMAILS
@@ -36,6 +36,7 @@ def _save_row(model, owner_field: str, owner, language, fields: dict, digest: st
     for name, value in fields.items():
         setattr(row, name, value)
     row.status, row.is_outdated, row.source_hash = TranslationStatus.DRAFT, False, digest
+    row.origin = TranslationOrigin.MANUAL  # staff wrote or edited it: machine translation never replaces it
     row.version += 1
     row.save()
     return row
@@ -70,6 +71,7 @@ def save_page(*, slug: str, kind: str, title: str, body: str, policy_version: st
     page.save()
     if changed:
         page.translations.update(is_outdated=True)
+        request_translation("page", [page.slug])
     _audit(
         "content_page.saved", "content.contentpage", page.slug, actor, {"kind": kind, "version": page.policy_version}
     )
@@ -137,6 +139,7 @@ def save_email_template(*, template: EmailTemplate, subject: str, body: str, act
     template.save(update_fields=["subject", "body", "updated_at"])
     if changed:
         template.translations.update(is_outdated=True)
+        request_translation("email", [template.key])
     _audit("email_template.saved", "content.emailtemplate", template.key, actor)
     return template
 

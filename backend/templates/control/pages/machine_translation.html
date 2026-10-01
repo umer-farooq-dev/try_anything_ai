@@ -1,0 +1,39 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.machine_translation' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.machine_translation' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.mt.intro' %}</p>
+<div class="row"><div class="col-lg-6"><div class="card">
+    <div class="card-header"><div class="row align-items-center">
+        <div class="col"><h4 class="card-title">{% t 'control.mt.provider' %}</h4></div>
+        <div class="col-auto">{% if enabled %}<span class="badge bg-success-subtle text-success">{% t 'control.login_providers.on' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.login_providers.off' %}</span>{% endif %}</div>
+    </div></div>
+    <div class="card-body pt-0">
+        {% if config.last_error %}{% with key='control.mt.error.'|add:config.last_error %}<div class="alert alert-warning" role="status">{% t 'control.mt.last_error' %} {% t key %} <small class="text-muted">({{ config.last_error_at|date:"Y-m-d H:i" }})</small></div>{% endwith %}{% endif %}
+        <form method="post" autocomplete="off">{% csrf_token %}
+            {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+            <div class="mb-3">
+                <label class="form-label" for="provider">{% t 'control.mt.provider' %}</label>
+                <select class="form-select" id="provider" name="provider">{% for value in providers %}{% if value != 'FAKE' or fake_allowed %}{% with key='control.mt.provider.'|add:value %}<option value="{{ value }}"{% if value == config.provider %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endif %}{% endfor %}</select>
+                <div class="form-text">{% t 'control.mt.provider_help' %}</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="api-key">{% t 'control.mt.api_key' %}</label>
+                <input class="form-control" id="api-key" name="api_key" type="password" maxlength="500" autocomplete="new-password">
+                <div class="form-text">{% if config.has_key %}{% t 'control.login_providers.secret_saved' %}{% else %}{% t 'control.login_providers.secret_missing' %}{% endif %}</div>
+            </div>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled"{% if enabled %} checked{% endif %}>
+                <label class="form-check-label" for="enabled">{% t 'control.mt.enable' %}</label>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="auto-publish" name="auto_publish"{% if auto_publish %} checked{% endif %}>
+                <label class="form-check-label" for="auto-publish">{% t 'control.mt.auto_publish' %}</label>
+                <div class="form-text">{% t 'control.mt.auto_publish_help' %}</div>
+            </div>
+            <button class="btn btn-primary" type="submit">{% t 'control.bot_protection.save' %}</button>
+        </form>
+    </div>
+</div></div></div>
+{% endblock %}

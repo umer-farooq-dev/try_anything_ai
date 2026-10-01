@@ -21,6 +21,13 @@ class CaptchaForm(forms.Form):
     risk_threshold = forms.IntegerField(min_value=0, max_value=100)
 
 
+class MachineTranslationForm(forms.Form):
+    provider = forms.CharField(max_length=10)  # validated by the service (Fake only where allowed)
+    api_key = forms.CharField(max_length=500, required=False)  # blank = keep the saved key
+    enabled = forms.BooleanField(required=False)
+    auto_publish = forms.BooleanField(required=False)
+
+
 class ConsentPolicyForm(forms.Form):
     purpose = forms.ChoiceField(choices=ConsentPurpose.choices)
     version = forms.CharField(max_length=20)

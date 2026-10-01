@@ -70,5 +70,5 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
   (widest language coverage), an LLM API (good for fashion wording, needs glossary/prompt control).
   Criteria: languages needed, quality on fashion terms, price per million characters, data-retention terms (DPA).
 - Recommendation: decide after the first 3–5 target languages are chosen; start with the Fake provider.
-- Answer (founder):
-- Status: OPEN
+- Answer (founder, 2026-10-01): both, chosen in the console. System settings → Machine translation holds the provider (DeepL or Google Cloud Translation), its API key (encrypted, write-only, ADR-031), the on/off switch `auto_translate` and `auto_publish_machine`. Switching provider needs that provider's key. A no-network Fake provider is offered only in local/test settings.
+- Status: RESOLVED

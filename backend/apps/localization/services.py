@@ -6,18 +6,30 @@ import io
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
+from functools import partial
 
+import waffle
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import formats, timezone, translation
+from waffle.models import Switch
 
-from apps.core.exceptions import DomainError
+from apps.core import crypto
+from apps.core.exceptions import DomainError, RetryableError
 from apps.core.services import record_audit
 
-from . import selectors
-from .enums import SymbolPosition, TranslationOrigin, TranslationStatus
-from .models import Currency, CurrencyRate, Language, LocalizationSettings, Translation, TranslationKey
+from . import providers, selectors, translatable
+from .enums import MachineTranslator, SymbolPosition, TranslationOrigin, TranslationStatus
+from .models import (
+    Currency,
+    CurrencyRate,
+    Language,
+    LocalizationSettings,
+    MachineTranslationConfig,
+    Translation,
+    TranslationKey,
+)
 from .registry import declared_keys, placeholders
 
 
@@ -134,6 +146,8 @@ def set_enabled(*, obj: Language | Currency, enabled: bool, actor=None):
         actor=actor,
     )
     invalidate_cache()
+    if enabled and isinstance(obj, Language):
+        translate_missing(language=obj, actor=actor)  # F11: a language was enabled
     return obj
 
 
@@ -283,6 +297,181 @@ def publish_drafts(*, language: Language, actor=None) -> tuple[int, int]:
         except DomainError:
             skipped += 1
     return published, skipped
+
+
+# --- Machine translation (F11, ADR-026; provider chosen in the console, OQ-11 / ADR-031)
+
+AUTO_TRANSLATE = "auto_translate"  # waffle switch, flipped on the console screen
+_TASK_CHUNK = 100
+
+
+def _digest(owner, entry) -> str:
+    return source_hash("\n\x1f".join(getattr(owner, name) for name in entry.fields))
+
+
+def _same_placeholders(source: str, target: str) -> bool:
+    try:
+        return placeholders(source) == placeholders(target)
+    except ValueError:  # a lone "{" or "}"
+        return False
+
+
+@transaction.atomic
+def save_machine_translation_config(
+    *, provider: str, api_key: str, enabled: bool, auto_publish: bool, actor, request=None
+) -> MachineTranslationConfig:
+    """Console save. A blank key keeps the stored one (same provider only); turning on first tests the key."""
+    config, _ = MachineTranslationConfig.objects.select_for_update().get_or_create(pk=1)
+    api_key = api_key.strip()
+    if provider not in MachineTranslator.values or (
+        provider == MachineTranslator.FAKE and not providers.fake_allowed()
+    ):
+        raise DomainError("VALIDATION_ERROR", fields={"provider": ["invalid_choice"]})
+    keep_key = provider == config.provider and config.has_key
+    if enabled and provider != MachineTranslator.FAKE and not (api_key or keep_key):
+        raise DomainError("VALIDATION_ERROR", fields={"api_key": ["required"]})
+    if enabled:
+        stored = config.api_key_encrypted if keep_key else ""
+        try:
+            providers.build(provider, stored, api_key).translate(texts=["Hello"], source_lang="en", target_lang="de")
+        except providers.ProviderError as error:
+            raise DomainError("VALIDATION_ERROR", fields={"api_key": [error.code]}) from error
+        except RetryableError as error:
+            raise DomainError("VALIDATION_ERROR", fields={"api_key": ["unavailable"]}) from error
+    switch, _ = Switch.objects.get_or_create(name=AUTO_TRANSLATE)
+    settings_row = LocalizationSettings.objects.select_for_update().get(id=1)
+    before = {"enabled": switch.active, "provider": config.provider, "auto_publish": settings_row.auto_publish_machine}
+    if api_key:
+        config.api_key_encrypted = crypto.encrypt(api_key)
+    elif provider != config.provider:
+        config.api_key_encrypted = ""  # a key belongs to its provider
+    config.provider, config.updated_by = provider, actor
+    if enabled:
+        config.last_error, config.last_error_at = "", None
+    config.save()
+    settings_row.auto_publish_machine = auto_publish
+    settings_row.save(update_fields=["auto_publish_machine"])
+    switch.active = enabled
+    switch.save()
+    record_audit(
+        action="machine_translation.updated",
+        target_type="localization.machinetranslationconfig",
+        target_public_id=provider.lower(),
+        actor=actor,
+        before=before,
+        after={
+            "enabled": enabled,
+            "provider": provider,
+            "auto_publish": auto_publish,
+            "credentials_changed": bool(api_key),
+        },
+        request=request,
+    )
+    return config
+
+
+def request_translation(owner_type: str, idents: list[str], languages: list[str] | None = None) -> None:
+    """Queue `translate_content` after commit (F11 step 2); a no-op while machine translation is off."""
+    if not idents or not waffle.switch_is_active(AUTO_TRANSLATE):
+        return
+    from .tasks import translate_content as task
+
+    for start in range(0, len(idents), _TASK_CHUNK):
+        chunk = idents[start : start + _TASK_CHUNK]
+        transaction.on_commit(partial(task.delay, owner_type, chunk, languages))
+
+
+def translate_missing(*, language: Language, actor=None) -> None:
+    """Console "Translate missing": every owner of every type; the task skips what is already up to date."""
+    for entry in translatable.entries():
+        idents = [entry.ident(owner) for owner in entry.owner_model.objects.all()]  # type: ignore[attr-defined]
+        request_translation(entry.owner_type, idents, [language.code])
+    record_audit(
+        action="machine_translation.requested",
+        target_type="localization.language",
+        target_public_id=language.code,
+        actor=actor,
+    )
+
+
+def _record_failure(code: str) -> None:
+    MachineTranslationConfig.objects.filter(pk=1).update(last_error=code, last_error_at=timezone.now())
+
+
+def translate_content(*, owner_type: str, idents: list[str], languages: list[str] | None = None) -> int:
+    """F11 step 3: MACHINE rows for owners whose text changed. MANUAL rows are never overwritten — they are only
+    flagged outdated. → number of rows written. Raises RetryableError for transient provider failures."""
+    config = MachineTranslationConfig.objects.filter(pk=1).first()
+    if config is None or not waffle.switch_is_active(AUTO_TRANSLATE):
+        return 0
+    entry = translatable.get(owner_type)
+    source_language = selectors.defaults()[0]
+    targets = Language.objects.exclude(code=source_language)
+    targets = targets.filter(code__in=languages) if languages else targets.filter(enabled=True)
+    owners = list(entry.owner_model.objects.filter(entry.lookup(idents)))  # type: ignore[attr-defined]
+    auto_publish = LocalizationSettings.objects.get(id=1).auto_publish_machine
+    try:
+        provider = providers.build(config.provider, config.api_key_encrypted)
+    except providers.ProviderError as error:
+        _record_failure(error.code)
+        return 0
+    written = 0
+    for language in targets:
+        try:
+            written += _translate_language(entry, owners, language, source_language, provider, auto_publish)
+        except providers.ProviderError as error:
+            _record_failure(error.code)
+            return written
+    if written and owner_type == "ui":
+        invalidate_cache()
+    return written
+
+
+def _translate_language(entry, owners, language, source_language, provider, auto_publish) -> int:
+    rows = {
+        getattr(row, f"{entry.owner_field}_id"): row
+        for row in entry.row_model.objects.filter(**{f"{entry.owner_field}__in": owners}, language=language)
+    }
+    todo = []
+    for owner in owners:
+        row, digest = rows.get(owner.pk), _digest(owner, entry)
+        if row is not None and row.origin == TranslationOrigin.MANUAL:
+            if row.source_hash != digest and not row.is_outdated:
+                row.is_outdated = True
+                row.save(update_fields=["is_outdated", "updated_at"])
+            continue
+        if row is not None and row.source_hash == digest and not row.is_outdated:
+            continue
+        todo.append((owner, digest))
+    if not todo:
+        return 0
+    texts = [getattr(owner, name) for owner, _ in todo for name in entry.fields]
+    translated = iter(provider.translate(texts=texts, source_lang=source_language, target_lang=language.code))
+    for owner, digest in todo:
+        values = {entry.fields[name]: next(translated) for name in entry.fields}
+        sources = {entry.fields[name]: getattr(owner, name) for name in entry.fields}
+        publish = (
+            auto_publish
+            and entry.auto_publish(owner)
+            and all(_same_placeholders(sources[name], values[name]) for name in values)
+        )
+        _save_machine_row(entry, owner, language, values, digest, publish)
+    return len(todo)
+
+
+@transaction.atomic
+def _save_machine_row(entry, owner, language, values, digest, publish) -> None:
+    row = entry.row_model.objects.select_for_update().filter(**{entry.owner_field: owner}, language=language).first()
+    if row is not None and row.origin == TranslationOrigin.MANUAL:
+        return  # staff wrote it while the provider was busy
+    row = row or entry.row_model(**{entry.owner_field: owner}, language=language, version=0)
+    for name, value in values.items():
+        setattr(row, name, value)
+    row.origin, row.source_hash, row.is_outdated = TranslationOrigin.MACHINE, digest, False
+    row.status = TranslationStatus.PUBLISHED if publish else TranslationStatus.DRAFT
+    row.published_by, row.published_at = None, (timezone.now() if publish else None)
+    row.version += 1
+    row.save()
 
 
 CSV_FIELDS = ["key", "source_text", "value", "status"]

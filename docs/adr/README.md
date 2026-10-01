@@ -29,7 +29,7 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-023](ADR-023-custom-control-console.md) | Custom control console (Rizz) replaces Django admin | ACCEPTED |
 | [ADR-024](ADR-024-website-django-templates.md) | Website: server-rendered Django templates on the Pixio design | ACCEPTED |
 | [ADR-025](ADR-025-global-localization.md) | Global, admin-managed languages and currencies (English/USD default) | ACCEPTED |
-| [ADR-026](ADR-026-content-translation.md) | The whole website is translated — UI, catalog and content | ACCEPTED (MT provider OPEN: OQ-11) |
+| [ADR-026](ADR-026-content-translation.md) | The whole website is translated — UI, catalog and content | ACCEPTED (MT provider chosen in the console: OQ-11) |
 | [ADR-027](ADR-027-country-availability.md) | Country availability — products are shown only where they ship | ACCEPTED |
 | [ADR-028](ADR-028-catalog-governance.md) | Catalog governance — last-good rollback, duplicate merge, catalog alerts | ACCEPTED |
 | [ADR-029](ADR-029-error-codes-framework.md) | Error codes for framework-level failures | ACCEPTED |

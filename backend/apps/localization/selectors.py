@@ -2,14 +2,25 @@
 
 from dataclasses import dataclass
 
+import waffle
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.utils import timezone
 from django.utils.translation.trans_real import parse_accept_lang_header
 
+from . import providers, translatable
 from .enums import TranslationStatus
-from .models import Country, Currency, CurrencyRate, Language, LocalizationSettings, Translation, TranslationKey
+from .models import (
+    Country,
+    Currency,
+    CurrencyRate,
+    Language,
+    LocalizationSettings,
+    MachineTranslationConfig,
+    Translation,
+    TranslationKey,
+)
 
 VERSION_KEY = "l10n:version"
 
@@ -228,6 +239,7 @@ def console_translations(language: Language, *, state: str = "all", search: str 
         value=Subquery(mine.values("value")[:1]),
         status=Subquery(mine.values("status")[:1]),
         outdated=Subquery(mine.values("is_outdated")[:1]),
+        origin=Subquery(mine.values("origin")[:1]),
     ).order_by("namespace", "key")
     if state == "missing":
         rows = rows.filter(translation_id__isnull=True)
@@ -255,6 +267,43 @@ def console_countries(search: str = ""):
     if search := search.strip():
         rows = rows.filter(Q(code__iexact=search) | Q(name__icontains=search))
     return rows
+
+
+def machine_translation_settings() -> dict:
+    """Console view of the provider setup; the API key itself is never returned."""
+    return {
+        "config": MachineTranslationConfig.objects.filter(pk=1).first() or MachineTranslationConfig(),
+        "enabled": waffle.switch_is_active("auto_translate"),
+        "auto_publish": LocalizationSettings.objects.get(id=1).auto_publish_machine,
+        "fake_allowed": providers.fake_allowed(),
+    }
+
+
+def review_queue(language: Language) -> dict:
+    """F11 step 4: per language, every DRAFT or outdated translation row of every translatable type, newest first,
+    plus how many owners of each type have no row yet."""
+    items, missing = [], {}
+    for entry in translatable.entries():
+        rows = (
+            entry.row_model.objects.filter(language=language)  # type: ignore[attr-defined]
+            .filter(Q(status=TranslationStatus.DRAFT) | Q(is_outdated=True))
+            .select_related(entry.owner_field)
+        )
+        items += [
+            {
+                "type": entry.owner_type,
+                "ident": entry.ident(getattr(row, entry.owner_field)),
+                "origin": row.origin,
+                "status": row.status,
+                "outdated": row.is_outdated,
+                "updated_at": row.updated_at,
+            }
+            for row in rows
+        ]
+        total = entry.owner_model.objects.count()  # type: ignore[attr-defined]
+        missing[entry.owner_type] = total - entry.row_model.objects.filter(language=language).count()  # type: ignore[attr-defined]
+    items.sort(key=lambda item: item["updated_at"], reverse=True)
+    return {"items": items, "missing": missing}
 
 
 def console_settings() -> LocalizationSettings:

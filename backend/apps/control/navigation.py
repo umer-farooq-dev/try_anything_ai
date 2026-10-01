@@ -44,6 +44,7 @@ NAV = (
                 "control:l10n_translations_home",
                 "localization.view_translation",
             ),
+            Item("control.nav.review", "iconoir-check-circle", "control:l10n_review", "localization.view_translation"),
             Item("control.nav.currencies", "iconoir-coins", "control:l10n_currencies", "localization.view_currency"),
             Item("control.nav.rates", "iconoir-graph-up", "control:l10n_rates", "localization.view_currencyrate"),
             Item("control.nav.countries", "iconoir-globe", "control:l10n_countries", "localization.view_country"),
@@ -71,6 +72,12 @@ NAV = (
                 "iconoir-page-edit",
                 "control:consent_policies",
                 "accounts.change_consentpolicy",
+            ),
+            Item(
+                "control.nav.machine_translation",
+                "iconoir-translate",
+                "control:machine_translation",
+                "localization.change_machinetranslationconfig",
             ),
             Item(
                 "control.nav.bot_protection",

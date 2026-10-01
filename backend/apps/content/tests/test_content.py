@@ -109,6 +109,28 @@ def test_P2_T15_unpublished_pages_are_404_and_translations_follow_the_language(c
     assert row.is_outdated  # the source changed
 
 
+def test_P2_T16_changed_pages_are_machine_translated_but_legal_ones_wait_for_review(
+    french, django_capture_on_commit_callbacks
+):
+    l10n_services.save_machine_translation_config(
+        provider="FAKE", api_key="", enabled=True, auto_publish=True, actor=None
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        about = services.save_page(slug="about", kind="INFO", title="About", body="Hello")
+        terms = services.save_page(slug="terms", kind="LEGAL", title="Terms", body="Rules", policy_version="1")
+    about_fr, terms_fr = about.translations.get(language=french), terms.translations.get(language=french)
+    assert (about_fr.title, about_fr.origin, about_fr.status) == ("[fr] About", "MACHINE", "PUBLISHED")
+    assert (terms_fr.body, terms_fr.status) == ("[fr] Rules", "DRAFT")  # legal text: always staff-reviewed
+
+    services.publish_page_translation(
+        row=services.save_page_translation(page=about, language=french, title="À propos", body="Bonjour")
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        services.save_page(slug="about", kind="INFO", title="About", body="Hello again", page=about)
+    about_fr.refresh_from_db()
+    assert (about_fr.origin, about_fr.body, about_fr.is_outdated) == ("MANUAL", "Bonjour", True)  # never overwritten
+
+
 def _html(message) -> str:
     assert isinstance(message, EmailMultiAlternatives)
     return str(message.alternatives[0][0])

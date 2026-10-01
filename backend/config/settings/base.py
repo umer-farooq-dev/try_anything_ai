@@ -239,6 +239,9 @@ CELERY_TASK_ROUTES = {
 }
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
+# The "Fake" machine translator (no network) is offered in the console only where this is on (OQ-11).
+LOCALIZATION_FAKE_TRANSLATOR = False
+
 # Observability (ADR-020, docs/11 §6)
 LOGGING = configure_logging(env("LOG_LEVEL", default="INFO"))
 if SENTRY_DSN := env("SENTRY_DSN", default=""):

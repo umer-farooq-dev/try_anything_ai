@@ -1,0 +1,39 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.review' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.review' %}{% if language %} · {{ language.name }}{% endif %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.mt.review_intro' %}</p>
+{% if language %}
+<div class="d-flex flex-wrap gap-2 mb-3">{% for lang in languages %}<a class="btn btn-sm {% if lang.code == language.code %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'control:l10n_review_language' lang.code %}">{{ lang.code }}</a>{% endfor %}</div>
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
+    <div class="d-flex flex-wrap gap-3">{% for type, count in missing.items %}{% with key='control.mt.type.'|add:type %}<span>{% t key %}: <strong>{% t 'control.mt.missing_count' count=count %}</strong></span>{% endwith %}{% endfor %}</div>
+    {% if can_translate %}{% if auto_translate %}
+    <form method="post" action="{% url 'control:l10n_review_translate' language.code %}">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="iconoir-translate me-1"></i>{% t 'control.mt.translate_missing' %}</button></form>
+    {% else %}<span class="text-muted">{% t 'control.mt.off_hint' %}</span>{% endif %}{% endif %}
+</div></div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr>
+        <th scope="col">{% t 'control.mt.type' %}</th>
+        <th scope="col">{% t 'control.l10n.key' %}</th>
+        <th scope="col">{% t 'control.l10n.status' %}</th>
+        <th scope="col">{% t 'control.mt.updated' %}</th>
+        <th scope="col"></th>
+    </tr></thead>
+    <tbody>{% for item in items %}
+        <tr>
+            <td>{% with key='control.mt.type.'|add:item.type %}{% t key %}{% endwith %}</td>
+            <td><code class="text-break">{{ item.ident }}</code></td>
+            <td>{% if item.status == 'PUBLISHED' %}<span class="badge bg-success-subtle text-success">{% t 'control.l10n.state.published' %}</span>{% else %}<span class="badge bg-warning-subtle text-warning">{% t 'control.l10n.state.draft' %}</span>{% endif %}{% if item.outdated %} <span class="badge bg-info-subtle text-info">{% t 'control.l10n.state.outdated' %}</span>{% endif %}{% if item.origin == 'MACHINE' %} <span class="badge bg-secondary-subtle text-secondary">{% t 'control.mt.machine' %}</span>{% endif %}</td>
+            <td class="text-nowrap">{{ item.updated_at|date:"Y-m-d H:i" }}</td>
+            <td class="text-end">{% if item.url %}<a class="btn btn-sm btn-outline-primary" href="{{ item.url }}">{% t 'control.mt.review' %}</a>{% endif %}</td>
+        </tr>
+    {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">{% t 'control.mt.queue_empty' %}</td></tr>{% endfor %}</tbody>
+</table></div>
+<nav class="d-flex justify-content-between align-items-center mt-3">
+    <span class="text-muted">{% t 'control.l10n.page' number=items.number total=items.paginator.num_pages %}</span>
+    <div class="btn-group">{% if items.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ items.previous_page_number }}">{% t 'control.activity.previous' %}</a>{% endif %}{% if items.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ items.next_page_number }}">{% t 'control.activity.next' %}</a>{% endif %}</div>
+</nav>
+</div></div>
+{% else %}<div class="alert alert-info">{% t 'control.mt.no_languages' %}</div>{% endif %}
+{% endblock %}

@@ -97,7 +97,7 @@ localization.services.format_money(*, money, locale, display_currency=None) -> M
 localization.services.publish_translation(*, translation, actor) -> Translation
 localization.services.set_defaults(*, language=None, currency=None, actor) -> LocalizationSettings
 localization.selectors.resolve_country(*, request) -> Country | None
-localization.services.translate_content(*, owner, languages=None) -> list[TranslationRow]   # ADR-026
+localization.services.translate_content(*, owner_type, idents, languages=None) -> int   # ADR-026; owners via localization.translatable
 localization.providers.base.TranslationProvider.translate(*, texts, source_lang, target_lang) -> list[str]
 catalog.selectors.available_in(qs, *, country) -> QuerySet                       # ADR-027, used by every product selector
 content.selectors.page(*, slug, language) -> RenderedPage
@@ -167,7 +167,7 @@ ingestion: scrapy, scrapy-playwright, playwright, extruct, price-parser, w3lib;
 assets: trimesh, pygltflib, numpy (gltf-transform via Node CLI in assets image);
 tests: pytest, pytest-django, pytest-xdist, factory-boy, hypothesis, freezegun or time-machine, moto, schemathesis;
 tooling: ruff, mypy, django-stubs, djangorestframework-stubs, pre-commit, pip-audit.
-content: markdown-it-py (HTML disabled). Translation provider SDK: chosen in OQ-11.
+content: markdown-it-py (HTML disabled). Translation providers (DeepL, Google v2): plain HTTPS via requests, no SDK (OQ-11).
 gpu_service: fastapi, uvicorn, pydantic, httpx, torch, rembg, TRELLIS.2 (pinned commit), FASHN VTON (pinned, if self-hosted).
 Website/console (browser, vendored at pinned versions by `ui/`): three, @mediapipe/tasks-vision,
 @google/model-viewer, htmx.org, @sentry/browser, web-vitals, plus the vendor libraries shipped inside the

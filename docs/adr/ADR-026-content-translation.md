@@ -1,6 +1,6 @@
 # ADR-026: The whole website is translated — UI, catalog and content
 
-- **Status:** ACCEPTED (machine-translation provider OPEN: OQ-11)
+- **Status:** ACCEPTED (machine-translation provider: DeepL or Google, chosen in the console — OQ-11 resolved 2026-10-01)
 - **Date:** 2026-09-30
 - **Deciders:** Founder (Muhammad Ali Shah)
 - **Extends:** ADR-025. **Resolves:** OQ-9

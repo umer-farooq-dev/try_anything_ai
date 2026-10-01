@@ -8,7 +8,7 @@ from django.db.models import F, Q
 
 from apps.core.models import BaseModel, ImmutableModel
 
-from .enums import Direction, SymbolPosition, TranslationOrigin, TranslationStatus
+from .enums import Direction, MachineTranslator, SymbolPosition, TranslationOrigin, TranslationStatus
 
 
 class Language(BaseModel):
@@ -162,3 +162,25 @@ class LocalizationSettings(models.Model):
 
     def __str__(self):
         return "Localization settings"
+
+
+class MachineTranslationConfig(BaseModel):
+    """Singleton (pk=1): the machine-translation provider and its API key (OQ-11, ADR-026/031).
+
+    On/off is the `auto_translate` waffle switch, flipped from the same console screen.
+    """
+
+    provider = models.CharField(max_length=10, choices=MachineTranslator.choices, default=MachineTranslator.DEEPL)
+    api_key_encrypted = models.TextField(blank=True)  # core.crypto token; never displayed
+    last_error = models.CharField(max_length=40, blank=True)  # error code of the last failed run, "" = fine
+    last_error_at = models.DateTimeField(null=True, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    def __str__(self):
+        return f"machine-translation({self.provider})"
+
+    @property
+    def has_key(self) -> bool:
+        return bool(self.api_key_encrypted)

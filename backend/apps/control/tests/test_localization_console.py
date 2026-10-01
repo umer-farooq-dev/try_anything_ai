@@ -121,3 +121,24 @@ def test_P2_T14_roles_without_localization_permissions_get_403(client):
     _member(client, roles.SUPPORT)
     for url in ("languages/", "translations/en/", "currencies/", "rates/", "countries/", "defaults/"):
         assert client.get(f"{L10N}/{url}").status_code == 403, url
+
+
+def test_P2_T16_machine_translation_settings_and_review_queue(client, french, django_capture_on_commit_callbacks):
+    root = User.objects.create_superuser("root@example.com", password=PASSWORD)
+    sign_in_staff(client, root)
+    page = client.get("/control/settings/machine-translation/").content.decode()
+    assert "DeepL" in page and "Google Cloud Translation" in page
+    saved = client.post("/control/settings/machine-translation/", {"provider": "DEEPL", "enabled": "on"})
+    assert "Enter the provider" in saved.content.decode()  # no key: stays off
+    with django_capture_on_commit_callbacks(execute=True):  # waffle clears its cache on commit
+        client.post("/control/settings/machine-translation/", {"provider": "FAKE", "enabled": "on"})
+    assert AuditEvent.objects.filter(action="machine_translation.updated").exists()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post(
+            f"{L10N}/review/fr/translate/"
+        )  # French is still disabled: translate before enabling  # French is still disabled: translate before enabling
+    row = Translation.objects.filter(language=french, origin="MACHINE").order_by("-updated_at").first()
+    assert row is not None and row.status == "DRAFT" and row.value.startswith("[fr] ")
+    review = client.get(f"{L10N}/review/fr/").content.decode()
+    assert row.translation_key.full_key in review and "Machine" in review

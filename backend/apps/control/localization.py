@@ -3,17 +3,20 @@
 Every write goes through localization.services (audited, cache-invalidating). Labels and errors are translation keys.
 """
 
+from urllib.parse import quote
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.core.exceptions import DomainError
 from apps.localization import selectors as l10n
 from apps.localization import services as l10n_services
-from apps.localization.enums import Direction, SymbolPosition
+from apps.localization.enums import Direction, MachineTranslator, SymbolPosition
 
 from .access import reauth_required, staff_required
 from .forms import (
@@ -21,6 +24,7 @@ from .forms import (
     CurrencyForm,
     DefaultsForm,
     LanguageForm,
+    MachineTranslationForm,
     RateForm,
     TranslationForm,
     TranslationImportForm,
@@ -183,6 +187,67 @@ def translations_import(request, code):
     else:
         _say(request, messages.SUCCESS, "control.l10n.imported", **counts)
     return redirect("control:l10n_translations", code=code)
+
+
+# --- Machine translation (F11, ADR-026; provider set in System settings, OQ-11)
+
+
+@staff_required("localization.change_machinetranslationconfig")
+@reauth_required
+def machine_translation(request):
+    error = None
+    if request.method == "POST":
+        form = MachineTranslationForm(request.POST)
+        try:
+            if not form.is_valid():
+                raise DomainError("VALIDATION_ERROR")
+            l10n_services.save_machine_translation_config(**form.cleaned_data, actor=request.user, request=request)
+        except DomainError as exc:
+            error = f"control.mt.error.{exc.fields['api_key'][0]}" if "api_key" in exc.fields else "control.mt.invalid"
+        else:
+            _say(request, messages.SUCCESS, "control.mt.saved")
+            return redirect("control:machine_translation")
+    context = {**l10n.machine_translation_settings(), "error": error, "providers": MachineTranslator.values}
+    return render(request, "control/pages/machine_translation.html", context)
+
+
+_REVIEW_LINKS = {  # translatable owner type → its editor in the console
+    "ui": lambda ident, code: (
+        reverse("control:l10n_translations", args=[code]) + "?q=" + quote(ident.partition(".")[2])
+    ),
+    "page": lambda ident, code: reverse("control:content_page_edit", args=[ident]) + f"?lang={code}",
+    "email": lambda ident, code: reverse("control:content_email_edit", args=[ident]) + f"?lang={code}",
+}
+
+
+@staff_required("localization.view_translation")
+def review(request, code=None):
+    default_language = l10n.defaults()[0]
+    languages = [lang for lang in l10n.console_languages() if lang.code != default_language]
+    language = next((lang for lang in languages if lang.code == code), languages[0] if languages else None)
+    queue = l10n.review_queue(language) if language else {"items": [], "missing": {}}
+    page = Paginator(queue["items"], 50).get_page(request.GET.get("page"))
+    for item in page:
+        link = _REVIEW_LINKS.get(item["type"])
+        item["url"] = link(item["ident"], language.code) if link and language else ""
+    context = {
+        "language": language,
+        "languages": languages,
+        "items": page,
+        "missing": queue["missing"],
+        "auto_translate": l10n.machine_translation_settings()["enabled"],
+        "can_translate": request.user.has_perm("localization.add_translation"),
+    }
+    return render(request, "control/pages/l10n/review.html", context)
+
+
+@staff_required("localization.add_translation")
+@require_POST
+def review_translate(request, code):
+    language = get_object_or_404(l10n.console_language_queryset(), code=code)
+    l10n_services.translate_missing(language=language, actor=request.user)
+    _say(request, messages.SUCCESS, "control.mt.requested")
+    return redirect("control:l10n_review_language", code=code)
 
 
 # --- Currencies and rates

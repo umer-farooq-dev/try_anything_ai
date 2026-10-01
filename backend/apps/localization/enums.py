@@ -19,3 +19,11 @@ class TranslationStatus(models.TextChoices):
 class TranslationOrigin(models.TextChoices):
     MANUAL = "MANUAL"
     MACHINE = "MACHINE"
+
+
+class MachineTranslator(models.TextChoices):
+    """OQ-11: staff pick the provider in System settings → Machine translation (ADR-031)."""
+
+    DEEPL = "DEEPL"
+    GOOGLE = "GOOGLE"
+    FAKE = "FAKE"  # local/dev only (settings.LOCALIZATION_FAKE_TRANSLATOR); prefixes text with [lang]
