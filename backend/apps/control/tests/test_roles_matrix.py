@@ -26,6 +26,8 @@ ACTIONS = [
     ("get", "/control/activity/", {roles.SUPER_ADMIN}),
     ("get", "/control/users/", {roles.SUPPORT, roles.BILLING_OPERATOR, roles.SUPER_ADMIN}),
     ("post", "/control/users/{target}/status/", {roles.SUPPORT, roles.SUPER_ADMIN}),
+    ("get", "/control/settings/admins/", {roles.SUPER_ADMIN}),
+    ("get", "/control/settings/admins/new/", {roles.SUPER_ADMIN}),
     ("get", "/control/settings/login-providers/", {roles.SUPER_ADMIN}),
     ("get", "/control/settings/consent-policies/", {roles.SUPER_ADMIN}),
     ("post", "/control/settings/consent-policies/", {roles.SUPER_ADMIN}),

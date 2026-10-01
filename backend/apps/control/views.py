@@ -12,13 +12,14 @@ from django.views.decorators.http import require_POST
 from apps.accounts import selectors as accounts_selectors
 from apps.accounts import services as accounts_services
 from apps.accounts.enums import ConsentPurpose, UserStatus
+from apps.accounts.roles import ROLES
 from apps.core import health
 from apps.core.exceptions import DomainError
 from apps.core.selectors import audit_events
 from apps.localization import selectors as l10n
 
 from .access import reauth_required, staff_required
-from .forms import CaptchaForm, ConsentPolicyForm, LoginProviderForm
+from .forms import CaptchaForm, ConsentPolicyForm, LoginProviderForm, StaffForm
 
 
 class ControlLoginView(AllauthLoginView):
@@ -157,3 +158,109 @@ def consent_policies(request):
         for purpose in ConsentPurpose.values
     ]
     return render(request, "control/pages/consent_policies.html", {"rows": rows})
+
+
+@staff_required("accounts.manage_staff")
+def admins(request):
+    """System settings → Admins: staff accounts. Staff are only ever created here (there is no admin sign-up)."""
+    return render(request, "control/pages/admins.html", {"admins": accounts_selectors.staff_users()})
+
+
+def _staff_form_page(request, form, *, target=None, error_key=None, field_errors=None):
+    context = {
+        "form": form,
+        "target": target,
+        "roles": list(ROLES),
+        "error_key": error_key,
+        "field_errors": field_errors or {},
+        "selected_roles": form.data.getlist("roles")
+        if form.is_bound
+        else (list(target.groups.values_list("name", flat=True)) if target else []),
+    }
+    return render(request, "control/pages/admin_form.html", context)
+
+
+def _domain_error_key(error: DomainError) -> str:
+    if error.code == "ALREADY_EXISTS":
+        return "control.admins.email_taken"
+    if error.code == "PERMISSION_DENIED":
+        return "control.admins.not_allowed"
+    return "control.admins.invalid"
+
+
+@staff_required("accounts.manage_staff")
+@reauth_required
+def admin_new(request):
+    form = StaffForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        if not data["password"]:
+            return _staff_form_page(request, form, error_key="control.admins.password_required")
+        try:
+            accounts_services.create_staff(
+                email=data["email"],
+                display_name=data["display_name"],
+                password=data["password"],
+                roles=data["roles"],
+                is_superuser=data["is_superuser"],
+                actor=request.user,
+                request=request,
+            )
+        except DomainError as error:
+            return _staff_form_page(request, form, error_key=_domain_error_key(error), field_errors=error.fields)
+        messages.success(request, l10n.t("control.admins.created", language=request.locale.language.code))
+        return redirect("control:admins")
+    if request.method == "POST":
+        return _staff_form_page(request, form, error_key="control.admins.invalid")
+    return _staff_form_page(request, form)
+
+
+@staff_required("accounts.manage_staff")
+@reauth_required
+def admin_edit(request, public_id):
+    target = get_object_or_404(accounts_selectors.staff_users(), public_id=public_id)
+    if request.method == "POST":
+        data = request.POST.copy()
+        data["email"] = target.email  # the sign-in email is fixed once the account exists
+        form = StaffForm(data)
+        if form.is_valid():
+            data = form.cleaned_data
+            try:
+                accounts_services.update_staff(
+                    user=target,
+                    display_name=data["display_name"],
+                    roles=data["roles"],
+                    is_active=data["is_active"],
+                    is_superuser=data["is_superuser"],
+                    password=data["password"],
+                    actor=request.user,
+                    request=request,
+                )
+            except DomainError as error:
+                return _staff_form_page(
+                    request, form, target=target, error_key=_domain_error_key(error), field_errors=error.fields
+                )
+            messages.success(request, l10n.t("control.admins.updated", language=request.locale.language.code))
+            return redirect("control:admins")
+        return _staff_form_page(request, form, target=target, error_key="control.admins.invalid")
+    initial = {
+        "email": target.email,
+        "display_name": target.display_name,
+        "is_superuser": target.is_superuser,
+        "is_active": target.is_active,
+    }
+    return _staff_form_page(request, StaffForm(initial=initial), target=target)
+
+
+@staff_required("accounts.manage_staff")
+@reauth_required
+@require_POST
+def admin_delete(request, public_id):
+    target = get_object_or_404(accounts_selectors.staff_users(), public_id=public_id)
+    try:
+        accounts_services.delete_staff(user=target, actor=request.user, request=request)
+    except DomainError:
+        messages.error(request, l10n.t("control.admins.not_allowed", language=request.locale.language.code))
+    else:
+        messages.success(request, l10n.t("control.admins.deleted", language=request.locale.language.code))
+    return redirect("control:admins")

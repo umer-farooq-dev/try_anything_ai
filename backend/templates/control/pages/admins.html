@@ -1,0 +1,39 @@
+{% extends 'control/layout.html' %}
+{% load static localization %}
+{% block title %}{% t 'control.nav.admins' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.admins' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mb-3">
+    <p class="text-muted mb-0">{% t 'control.admins.intro' %}</p>
+    <a class="btn btn-primary" href="{% url 'control:admin_new' %}"><i class="iconoir-plus me-1"></i>{% t 'control.admins.add' %}</a>
+</div>
+<div class="card"><div class="card-body"><div class="table-responsive">
+    <table class="table mb-0 align-middle">
+        <thead class="table-light"><tr>
+            <th scope="col">{% t 'control.admins.name' %}</th>
+            <th scope="col">{% t 'control.admins.roles' %}</th>
+            <th scope="col">{% t 'control.admins.two_factor' %}</th>
+            <th scope="col">{% t 'control.admins.status' %}</th>
+            <th scope="col" class="text-end">{% t 'control.admins.actions' %}</th>
+        </tr></thead>
+        <tbody>{% for admin in admins %}
+            <tr>
+                <td>
+                    <div class="fw-medium">{{ admin.display_name|default:admin.email }}{% if admin.pk == request.user.pk %} <span class="badge bg-info-subtle text-info">{% t 'control.admins.you' %}</span>{% endif %}</div>
+                    <small class="text-muted text-break">{{ admin.email }}</small>
+                </td>
+                <td>{% if admin.is_superuser %}<span class="badge bg-dark-subtle text-dark me-1">{% t 'control.admins.superuser_badge' %}</span>{% endif %}{% for group in admin.groups.all %}<span class="badge bg-primary-subtle text-primary me-1">{{ group.name }}</span>{% endfor %}</td>
+                <td>{% if admin.has_totp %}<span class="badge bg-success-subtle text-success">{% t 'control.admins.mfa_on' %}</span>{% else %}<span class="badge bg-warning-subtle text-warning">{% t 'control.admins.mfa_pending' %}</span>{% endif %}</td>
+                <td>{% if admin.is_active %}<span class="badge bg-success-subtle text-success">{% t 'control.admins.active' %}</span>{% else %}<span class="badge bg-danger-subtle text-danger">{% t 'control.admins.inactive' %}</span>{% endif %}</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'control:admin_edit' admin.public_id %}">{% t 'control.admins.edit' %}</a>
+                    {% if admin.pk != request.user.pk %}
+                    <form class="d-inline" method="post" action="{% url 'control:admin_delete' admin.public_id %}" data-confirm="{% t 'control.admins.delete_confirm' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">{% t 'control.admins.delete' %}</button></form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}</tbody>
+    </table>
+</div></div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

@@ -74,6 +74,7 @@ provider (DPA required, provider must not retain > 24 h).
 | Currencies and currency rates | – | – | – | ✔ | – | ✔ |
 | Default language / default currency | – | – | – | – | – | ✔ (+reauth) |
 | Site settings, feature switches | – | – | – | – | – | ✔ (+reauth) |
+| Staff accounts: add / edit / delete admins and their roles (`accounts.manage_staff`); no staff sign-up exists; superusers only by superusers; never yourself or the last superuser | – | – | – | – | – | ✔ (+reauth) |
 | View VTON photos/results | ✘ never by default | ✘ | ✘ | ✘ | ✘ | ✘ (only with user-granted support ticket consent, audited) |
 Implement as permissions `app.action_model` + group seeds (`accounts/roles.py`, synced on every `migrate` by a
 `post_migrate` seed because permissions of later apps only exist then). Tests assert the full matrix.

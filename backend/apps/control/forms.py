@@ -1,6 +1,16 @@
 from django import forms
 
 from apps.accounts.enums import ConsentPurpose, LoginProvider
+from apps.accounts.roles import ROLES
+
+
+class StaffForm(forms.Form):
+    email = forms.EmailField(max_length=254)  # create only; the edit view ignores it
+    display_name = forms.CharField(max_length=80, required=False)
+    roles = forms.MultipleChoiceField(choices=[(name, name) for name in ROLES], required=False)
+    is_superuser = forms.BooleanField(required=False)
+    is_active = forms.BooleanField(required=False)
+    password = forms.CharField(max_length=128, required=False, strip=False)
 
 
 class CaptchaForm(forms.Form):

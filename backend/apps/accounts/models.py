@@ -53,6 +53,7 @@ class User(PublicIdMixin, BaseModel, AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         constraints = [models.UniqueConstraint(Lower("email"), name="accounts_user_email_ci_unique")]
+        permissions = [("manage_staff", "Can add, edit and delete staff (admin) accounts")]
 
     def __str__(self):
         return self.email

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 import waffle
+from django.contrib.auth.password_validation import validate_password
 from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -338,6 +339,8 @@ def set_user_status(*, user, status: str, actor, request=None):
         raise DomainError("VALIDATION_ERROR", fields={"status": ["invalid_choice"]})
     if user.pk == actor.pk or (user.is_superuser and not actor.is_superuser):
         raise DomainError("PERMISSION_DENIED")
+    if user.is_staff and not actor.has_perm("accounts.manage_staff"):
+        raise DomainError("PERMISSION_DENIED")  # admins are managed only in System settings → Admins
     user = User.objects.select_for_update().get(pk=user.pk)
     before = {"status": user.status}
     if user.status == status:
@@ -372,3 +375,125 @@ def sync_roles() -> None:
             app_label, codename = perm.split(".")
             wanted |= Q(content_type__app_label=app_label, codename=codename)
         group.permissions.set(Permission.objects.filter(wanted) if perms else [])
+
+
+# Staff (admin) accounts — System settings → Admins. There is no staff sign-up anywhere: only these services
+# (used by holders of accounts.manage_staff, with re-auth) create staff. New staff must enrol TOTP on first sign-in.
+
+
+def _check_staff_change(*, actor, user=None, is_superuser: bool) -> None:
+    if (is_superuser or (user is not None and user.is_superuser)) and not actor.is_superuser:
+        raise DomainError("PERMISSION_DENIED")  # only a superuser creates, edits or removes superusers
+
+
+def _last_superuser(user) -> bool:
+    return user.is_superuser and not User.objects.filter(is_superuser=True, is_active=True).exclude(pk=user.pk).exists()
+
+
+def _set_roles(user, roles: list[str]) -> None:
+    from django.contrib.auth.models import Group
+
+    from .roles import ROLES
+
+    if not set(roles) <= set(ROLES):
+        raise DomainError("VALIDATION_ERROR", fields={"roles": ["invalid_choice"]})
+    user.groups.set(Group.objects.filter(name__in=roles))
+
+
+def _staff_snapshot(user) -> dict:
+    return {
+        "display_name": user.display_name,
+        "roles": sorted(user.groups.values_list("name", flat=True)),
+        "is_active": user.is_active,
+        "is_superuser": user.is_superuser,
+    }
+
+
+@transaction.atomic
+def create_staff(
+    *, email: str, display_name: str, password: str, roles: list[str], is_superuser: bool, actor, request=None
+):
+    _check_staff_change(actor=actor, is_superuser=is_superuser)
+    email = User.objects.normalize_email(email.strip())
+    if User.objects.filter(email__iexact=email).exists():
+        raise DomainError("ALREADY_EXISTS", fields={"email": ["already_exists"]})
+    try:
+        validate_password(password)
+    except ValidationError as exc:
+        raise DomainError("VALIDATION_ERROR", fields={"password": list(exc.messages)}) from exc
+    user = User.objects.create_user(
+        email, password=password, display_name=display_name.strip(), is_staff=True, is_superuser=is_superuser
+    )
+    _set_roles(user, roles)
+    record_audit(
+        action="staff.created",
+        target_type="accounts.user",
+        target_public_id=user.public_id,
+        actor=actor,
+        after=_staff_snapshot(user),
+        request=request,
+    )
+    return user
+
+
+@transaction.atomic
+def update_staff(
+    *,
+    user,
+    display_name: str,
+    roles: list[str],
+    is_active: bool,
+    is_superuser: bool,
+    password: str,
+    actor,
+    request=None,
+):
+    """Blank `password` keeps the current one. Nobody can deactivate or demote themselves or the last superuser."""
+    user = User.objects.select_for_update().get(pk=user.pk, is_staff=True)
+    _check_staff_change(actor=actor, user=user, is_superuser=is_superuser)
+    losing_power = (not is_active) or (user.is_superuser and not is_superuser)
+    if losing_power and (user.pk == actor.pk or _last_superuser(user)):
+        raise DomainError("PERMISSION_DENIED")
+    if password:
+        try:
+            validate_password(password, user)
+        except ValidationError as exc:
+            raise DomainError("VALIDATION_ERROR", fields={"password": list(exc.messages)}) from exc
+        user.set_password(password)
+    before = _staff_snapshot(user)
+    user.display_name = display_name.strip()
+    user.is_active = is_active
+    user.status = UserStatus.ACTIVE if is_active else UserStatus.SUSPENDED
+    user.is_superuser = is_superuser
+    user.save()
+    _set_roles(user, roles)
+    if not is_active or password:
+        _revoke(UserSessionMeta.objects.filter(user=user), actor=actor, request=request)
+    after = _staff_snapshot(user) | {"credentials_changed": bool(password)}
+    record_audit(
+        action="staff.updated",
+        target_type="accounts.user",
+        target_public_id=user.public_id,
+        actor=actor,
+        before=before,
+        after=after,
+        request=request,
+    )
+    return user
+
+
+@transaction.atomic
+def delete_staff(*, user, actor, request=None) -> None:
+    user = User.objects.select_for_update().get(pk=user.pk, is_staff=True)
+    _check_staff_change(actor=actor, user=user, is_superuser=False)
+    if user.pk == actor.pk or _last_superuser(user):
+        raise DomainError("PERMISSION_DENIED")
+    record_audit(  # sessions and session meta go with the user (an unknown user id is signed out)
+        action="staff.deleted",
+        target_type="accounts.user",
+        target_public_id=user.public_id,
+        actor=actor,
+        before=_staff_snapshot(user) | {"email": user.email},
+        request=request,
+    )
+    user.delete()

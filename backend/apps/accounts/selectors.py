@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import waffle
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from .enums import ConsentPurpose, LoginProvider
@@ -15,6 +15,19 @@ def users(search: str = ""):
     if search := search.strip():
         rows = rows.filter(Q(email__icontains=search) | Q(display_name__icontains=search))
     return rows
+
+
+def staff_users():
+    """System settings → Admins: every staff account with its roles, newest first."""
+    from allauth.mfa.models import Authenticator
+
+    totp = Authenticator.objects.filter(user=OuterRef("pk"), type=Authenticator.Type.TOTP)
+    return (
+        User.objects.filter(is_staff=True)
+        .annotate(has_totp=Exists(totp))
+        .prefetch_related("groups")
+        .order_by("-created_at", "-id")
+    )
 
 
 def captcha_settings() -> dict:

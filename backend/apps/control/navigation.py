@@ -30,6 +30,7 @@ NAV = (
     Group(
         "control.nav.settings",
         (
+            Item("control.nav.admins", "iconoir-user-crown", "control:admins", "accounts.manage_staff"),
             Item(
                 "control.nav.login_providers",
                 "iconoir-key",

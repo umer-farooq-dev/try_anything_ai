@@ -25,7 +25,7 @@ Guests can use the site safely with limits; users can sign up, sign in (email or
 | P2-T07 | ConsentRecord + `/me/consents` + policy version setting |
 | P2-T08 | Guest risk score + CAPTCHA integration behind `guest_captcha` (OQ-5) |
 | P2-T09 | **DEFERRED (founder, 2026-10-01).** DataRequest export/deletion (F9) with re-auth. For now users cannot export data or delete their account themselves; account status is managed by staff (P2-T13 users screen: Active / Suspended). Revisit before launch in markets that require it |
-| P2-T10 | Staff groups + permissions seed (matrix `09` §3); allauth MFA mandatory for staff before any `/control/` page; control env banner; re-auth decorator |
+| P2-T10 | Staff groups + permissions seed (matrix `09` §3); allauth MFA mandatory for staff before any `/control/` page; control env banner; re-auth decorator. *Plus (founder, 2026-10-01): System settings → Admins — list / add / edit / delete staff with roles; no admin sign-up.* |
 | P2-T11 | Website (Pixio): allauth templates for login, signup, verify, reset, Google callback, MFA, reauth; account/security, account/privacy pages; consent sheet JS module |
 | P2-T12 | Purge tasks: expired guests, revoked session meta (`09` §1) |
 | P2-T13 | Control: users & sessions (view, suspend, revoke), consents/data requests (view), roles matrix (read-only). *Users list + search + Active/Suspended toggle done early (founder, 2026-10-01).* |

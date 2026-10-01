@@ -29,6 +29,7 @@ CURRENCIES_AND_RATES = [
 ]
 DEFAULTS = ["localization.change_localizationsettings"]  # +re-auth
 SITE_SETTINGS = [  # +re-auth
+    "accounts.manage_staff",  # System settings → Admins (add / edit / delete staff accounts)
     "accounts.change_loginproviderconfig",
     "accounts.change_captchaconfig",
     "accounts.change_consentpolicy",

@@ -1,0 +1,48 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% if target %}{% t 'control.admins.edit' %}{% else %}{% t 'control.admins.add' %}{% endif %}{% endblock %}
+{% block page_title %}{% if target %}{% t 'control.admins.edit' %}{% else %}{% t 'control.admins.add' %}{% endif %}{% endblock %}
+{% block page_content %}
+<div class="row pt-3"><div class="col-lg-7"><div class="card"><div class="card-body">
+    <form method="post" autocomplete="off">{% csrf_token %}
+        {% if error_key %}<div class="alert alert-danger" role="alert">{% t error_key %}</div>{% endif %}
+        <div class="mb-3">
+            <label class="form-label" for="email">{% t 'control.admins.email' %}</label>
+            <input class="form-control" id="email" name="email" type="email" maxlength="254" required value="{{ form.email.value|default:'' }}"{% if target %} readonly{% endif %}>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="display-name">{% t 'control.admins.name' %}</label>
+            <input class="form-control" id="display-name" name="display_name" maxlength="80" value="{{ form.display_name.value|default:'' }}">
+        </div>
+        <fieldset class="mb-3">
+            <legend class="form-label fs-14">{% t 'control.admins.roles' %}</legend>
+            {% for role in roles %}<div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" name="roles" value="{{ role }}" id="role-{{ forloop.counter }}"{% if role in selected_roles %} checked{% endif %}>
+                <label class="form-check-label" for="role-{{ forloop.counter }}">{{ role }}</label>
+            </div>{% endfor %}
+        </fieldset>
+        {% if request.user.is_superuser %}
+        <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="is-superuser" name="is_superuser"{% if form.is_superuser.value %} checked{% endif %}>
+            <label class="form-check-label" for="is-superuser">{% t 'control.admins.superuser' %}</label>
+        </div>
+        {% endif %}
+        {% if target %}
+        <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="is-active" name="is_active"{% if form.is_active.value %} checked{% endif %}>
+            <label class="form-check-label" for="is-active">{% t 'control.admins.active_label' %}</label>
+        </div>
+        {% else %}<input type="hidden" name="is_active" value="on">{% endif %}
+        <div class="mb-3">
+            <label class="form-label" for="password">{% t 'control.admins.password' %}</label>
+            <input class="form-control{% if field_errors.password %} is-invalid{% endif %}" id="password" name="password" type="password" maxlength="128" autocomplete="new-password"{% if not target %} required{% endif %}>
+            {% for message in field_errors.password %}<div class="invalid-feedback d-block">{{ message }}</div>{% endfor %}
+            <div class="form-text">{% if target %}{% t 'control.admins.password_edit_help' %}{% else %}{% t 'control.admins.password_new_help' %}{% endif %}</div>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit">{% t 'control.admins.save' %}</button>
+            <a class="btn btn-outline-secondary" href="{% url 'control:admins' %}">{% t 'control.admins.cancel' %}</a>
+        </div>
+    </form>
+</div></div></div></div>
+{% endblock %}
