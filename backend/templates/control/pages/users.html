@@ -22,7 +22,7 @@
             </tr></thead>
             <tbody>{% for user in users %}
                 <tr>
-                    <td class="text-break">{{ user.email }}{% if user.email_verified_at %} <span class="badge bg-info-subtle text-info">{% t 'control.users.verified' %}</span>{% endif %}</td>
+                    <td class="text-break"><a href="{% url 'control:user_detail' user.public_id %}">{{ user.email }}</a>{% if user.email_verified_at %} <span class="badge bg-info-subtle text-info">{% t 'control.users.verified' %}</span>{% endif %}</td>
                     <td>{{ user.display_name }}</td>
                     <td>{% if user.is_staff %}{% t 'control.users.staff' %}{% else %}{% t 'control.users.customer' %}{% endif %}</td>
                     <td class="text-nowrap">{{ user.created_at|date:"Y-m-d" }}</td>

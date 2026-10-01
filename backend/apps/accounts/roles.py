@@ -45,6 +45,19 @@ SITE_SETTINGS = [  # +re-auth
     "core.view_auditevent",
 ]
 
+# Matrix row key (console label `control.roles.row.<key>`) → permissions; the read-only roles page shows these
+MATRIX: dict[str, list[str]] = {
+    "view_people": VIEW_PEOPLE,
+    "manage_users": MANAGE_USERS,
+    "languages_and_translations": LANGUAGES_AND_TRANSLATIONS,
+    "countries": COUNTRIES,
+    "currencies_and_rates": CURRENCIES_AND_RATES,
+    "defaults": DEFAULTS,
+    "content": CONTENT,
+    "legal_pages": LEGAL_PAGES,
+    "site_settings": SITE_SETTINGS,
+}
+
 ROLES: dict[str, list[str]] = {
     SUPPORT: VIEW_PEOPLE + MANAGE_USERS,
     PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT,

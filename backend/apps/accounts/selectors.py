@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from .enums import ConsentPurpose, LoginProvider
 from .models import CaptchaConfig, ConsentPolicy, ConsentRecord, LoginProviderConfig, User, UserSessionMeta
+from .roles import MATRIX, ROLES
 
 
 def users(search: str = ""):
@@ -81,6 +82,23 @@ def active_sessions(user):
     return UserSessionMeta.objects.filter(user=user, revoked_at__isnull=True, last_seen_at__gte=since).order_by(
         "-last_seen_at"
     )
+
+
+def consent_history(subject):
+    """Every ConsentRecord of a subject, newest first (append-only evidence)."""
+    return ConsentRecord.objects.filter(subject_type=subject.type, subject_id=subject.id).order_by("-created_at", "-id")
+
+
+def roles_matrix() -> list[dict]:
+    """docs/09 §3 as seeded: per matrix row, each role's access — "full", "partial" or "" (none)."""
+    rows = []
+    for key, perms in MATRIX.items():
+        cells = []
+        for granted in map(set, ROLES.values()):
+            held = granted & set(perms)
+            cells.append("full" if held == set(perms) else "partial" if held else "")
+        rows.append({"key": key, "cells": cells})
+    return rows
 
 
 def login_providers() -> list[LoginProviderConfig]:

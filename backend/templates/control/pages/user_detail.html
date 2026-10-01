@@ -1,0 +1,96 @@
+{% extends 'control/layout.html' %}
+{% load static localization %}
+{% block title %}{{ target.email }}{% endblock %}
+{% block page_title %}{{ target.email }}{% endblock %}
+{% block page_content %}
+<div class="pt-3 mb-3"><a href="{% url 'control:users' %}"><i class="iconoir-arrow-left me-1"></i>{% t 'control.user.back' %}</a></div>
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card"><div class="card-body">
+            <h5 class="card-title mb-3">{{ target.display_name|default:target.email }}</h5>
+            <dl class="row mb-3">
+                <dt class="col-6 text-muted fw-normal">{% t 'control.users.role' %}</dt><dd class="col-6">{% if target.is_staff %}{% t 'control.users.staff' %}{% else %}{% t 'control.users.customer' %}{% endif %}</dd>
+                <dt class="col-6 text-muted fw-normal">{% t 'control.users.verified' %}</dt><dd class="col-6">{% if target.email_verified_at %}{{ target.email_verified_at|date:"Y-m-d" }}{% else %}<span class="text-muted">{% t 'control.users.never' %}</span>{% endif %}</dd>
+                <dt class="col-6 text-muted fw-normal">{% t 'control.users.joined' %}</dt><dd class="col-6">{{ target.created_at|date:"Y-m-d" }}</dd>
+                <dt class="col-6 text-muted fw-normal">{% t 'control.users.last_login' %}</dt><dd class="col-6">{% if target.last_login %}{{ target.last_login|date:"Y-m-d H:i" }}{% else %}<span class="text-muted">{% t 'control.users.never' %}</span>{% endif %}</dd>
+                <dt class="col-6 text-muted fw-normal">{% t 'control.user.language' %}</dt><dd class="col-6">{{ target.locale|default:"—" }}</dd>
+                <dt class="col-6 text-muted fw-normal">{% t 'control.user.country' %}</dt><dd class="col-6">{{ target.country|default:"—" }}</dd>
+            </dl>
+            {% if perms.accounts.change_user %}
+            <form class="d-flex align-items-center gap-2" method="post" action="{% url 'control:user_status' target.public_id %}">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" name="active" id="active" data-autosubmit{% if target.status == 'ACTIVE' %} checked{% endif %}{% if target.pk == request.user.pk %} disabled{% endif %}>
+                    <label class="form-check-label" for="active">{% t 'control.users.toggle' %}</label>
+                </div>
+                <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.users.apply' %}</button></noscript>
+            </form>
+            {% endif %}
+            {% if target.status == 'ACTIVE' %}<span class="badge bg-success-subtle text-success mt-2">{% t 'control.users.active' %}</span>{% else %}<span class="badge bg-danger-subtle text-danger mt-2">{% t 'control.users.banned' %}</span>{% endif %}
+        </div></div>
+    </div>
+    <div class="col-lg-8">
+        {% if sessions is not None %}
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0">{% t 'control.user.sessions' %}</h4>
+                {% if sessions and perms.accounts.change_usersessionmeta %}
+                <form method="post" action="{% url 'control:user_revoke_sessions' target.public_id %}" data-confirm="{% t 'control.user.revoke_all_confirm' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">{% t 'control.user.revoke_all' %}</button></form>
+                {% endif %}
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-light"><tr>
+                        <th scope="col">{% t 'control.user.device' %}</th>
+                        <th scope="col">{% t 'control.user.network' %}</th>
+                        <th scope="col">{% t 'control.user.last_seen' %}</th>
+                        <th scope="col"></th>
+                    </tr></thead>
+                    <tbody>{% for session in sessions %}
+                        <tr>
+                            <td>{{ session.device_label|default:"—" }}</td>
+                            <td><code>{{ session.ip_prefix|default:"—" }}</code></td>
+                            <td class="text-nowrap">{{ session.last_seen_at|date:"Y-m-d H:i" }}</td>
+                            <td class="text-end">{% if perms.accounts.change_usersessionmeta %}<form method="post" action="{% url 'control:user_revoke_sessions' target.public_id %}">{% csrf_token %}<input type="hidden" name="session" value="{{ session.pk }}"><button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.user.revoke' %}</button></form>{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">{% t 'control.user.no_sessions' %}</td></tr>
+                    {% endfor %}</tbody>
+                </table>
+            </div></div>
+        </div>
+        {% endif %}
+        {% if consents is not None %}
+        <div class="card">
+            <div class="card-header"><h4 class="card-title mb-0">{% t 'control.user.consents' %}</h4></div>
+            <div class="card-body pt-0"><div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-light"><tr>
+                        <th scope="col">{% t 'control.consent_policies.purpose' %}</th>
+                        <th scope="col">{% t 'control.user.decision' %}</th>
+                        <th scope="col">{% t 'control.user.policy_version' %}</th>
+                        <th scope="col">{% t 'control.user.recorded_at' %}</th>
+                    </tr></thead>
+                    <tbody>{% for consent in consents %}
+                        <tr>
+                            <td>{% with key='consent.purpose.'|add:consent.purpose|lower %}{% t key %}{% endwith %}</td>
+                            <td>{% if consent.granted is None %}<span class="text-muted">{% t 'control.user.not_asked' %}</span>{% elif consent.granted %}<span class="badge bg-success-subtle text-success">{% t 'control.user.granted' %}</span>{% if not consent.up_to_date %} <span class="badge bg-warning-subtle text-warning">{% t 'control.user.outdated' %}</span>{% endif %}{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.user.refused' %}</span>{% endif %}</td>
+                            <td>{{ consent.policy_version|default:"—" }}</td>
+                            <td class="text-nowrap">{{ consent.recorded_at|date:"Y-m-d H:i"|default:"—" }}</td>
+                        </tr>
+                    {% endfor %}</tbody>
+                </table>
+            </div>
+            {% if consent_history %}
+            <h5 class="mt-4">{% t 'control.user.consent_history' %}</h5>
+            <ul class="list-unstyled mb-0 small">{% for record in consent_history %}
+                <li class="py-1 border-bottom"><span class="text-muted">{{ record.created_at|date:"Y-m-d H:i" }}</span> · {% with key='consent.purpose.'|add:record.purpose|lower %}{% t key %}{% endwith %} ·{% if record.granted %}{% t 'control.user.granted' %}{% else %}{% t 'control.user.refused' %}{% endif %} · {{ record.policy_version }} · {{ record.source }}</li>
+            {% endfor %}</ul>
+            {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'control/js/autosubmit.js' %}"></script><script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

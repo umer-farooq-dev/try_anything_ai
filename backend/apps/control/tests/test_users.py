@@ -1,6 +1,6 @@
 import pytest
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.test import Client
 
 from apps.accounts.models import UserSessionMeta
@@ -67,6 +67,37 @@ def test_P2_T13_staff_cannot_ban_themselves_or_a_superuser(client, support):
     support.refresh_from_db()
     root.refresh_from_db()
     assert support.status == root.status == "ACTIVE"
+
+
+def test_P2_T13_user_detail_shows_sessions_and_consents_and_revokes(client, ada):
+    from apps.accounts import roles, services
+    from apps.core.subjects import Subject
+
+    services.sync_roles()
+    services.set_consent_policy(purpose="TERMS", version="2026-10-01", actor=None)
+    services.record_consent(
+        subject=Subject("USER", ada.pk), purpose="TERMS", granted=True, policy_version="2026-10-01", source="WEB"
+    )
+    ada_browser = Client()
+    ada_browser.post("/accounts/login/", {"login": "ada@example.com", "password": PASSWORD})
+    ada_browser.get("/")
+    staff = User.objects.create_user("support@example.com", password=PASSWORD, is_staff=True)
+    staff.groups.add(Group.objects.get(name=roles.SUPPORT))
+    sign_in_staff(client, User.objects.get(pk=staff.pk))
+
+    page = client.get(f"/control/users/{ada.public_id}/").content.decode()
+    assert "Terms of service" in page and "2026-10-01" in page and "Sign out everywhere" in page
+    session = UserSessionMeta.objects.get(user=ada)
+    client.post(f"/control/users/{ada.public_id}/sessions/revoke/", {"session": session.pk})
+    assert ada_browser.get("/accounts/email/").status_code == 302  # signed out
+    assert AuditEvent.objects.filter(action="session.revoked", target_public_id=ada.public_id).exists()
+
+
+def test_P2_T13_roles_page_shows_the_matrix(client):
+    root = User.objects.create_superuser("root@example.com", password=PASSWORD)
+    sign_in_staff(client, root)
+    page = client.get("/control/settings/roles/").content.decode()
+    assert "Billing Operator" in page and "Legal pages (terms, privacy)" in page and "Partly" in page
 
 
 def test_P2_T13_users_screen_needs_permissions(client, ada):

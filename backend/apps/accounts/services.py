@@ -1,8 +1,10 @@
 import hashlib
 from dataclasses import dataclass
 from datetime import timedelta
+from importlib import import_module
 
 import waffle
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core import signing
 from django.core.cache import cache
@@ -218,6 +220,37 @@ def revoke_other_sessions(request) -> int:
     current = session_key_hash(request.session.session_key)
     others = UserSessionMeta.objects.filter(user=request.user).exclude(session_key_hash=current)
     return _revoke(others, actor=request.user, request=request)
+
+
+RETENTION = timedelta(days=90)  # docs/09 §1: guests 90 d after expiry, session meta 90 d after revoke
+
+
+def purge_stale_sessions() -> dict[str, int]:
+    """docs/09 §1 retention. Idempotent; ConsentRecords are evidence and are never purged here.
+
+    Session meta that was never revoked but not seen for 90 days belongs to a session that expired long ago
+    (SESSION_COOKIE_AGE is 14 d), so it goes too. Expired Django sessions are cleared on the same run.
+    ponytail: one DELETE per table; chunk it if a single run ever locks too long.
+    """
+    cutoff = timezone.now() - RETENTION
+    stale = UserSessionMeta.objects.filter(
+        Q(revoked_at__lt=cutoff) | Q(revoked_at__isnull=True, last_seen_at__lt=cutoff)
+    )
+    cache.delete_many([_state_key(key_hash) for key_hash in stale.values_list("session_key_hash", flat=True)])
+    sessions, _ = stale.delete()
+    guests, _ = GuestSession.objects.filter(expires_at__lt=cutoff).delete()
+    import_module(settings.SESSION_ENGINE).SessionStore.clear_expired()
+    return {"guests": guests, "session_metas": sessions}
+
+
+def staff_revoke_sessions(*, user, actor, session_id: int | None = None, request=None) -> int:
+    """People → Users: staff sign a user out of one session (`session_id`) or all of them (P2-T13)."""
+    if user.is_staff and user.pk != actor.pk and not actor.has_perm("accounts.manage_staff"):
+        raise DomainError("PERMISSION_DENIED")  # same guard as set_user_status
+    metas = UserSessionMeta.objects.filter(user=user)
+    if session_id is not None:
+        metas = metas.filter(pk=session_id)
+    return _revoke(metas, actor=actor, request=request)
 
 
 def end_current_session(request) -> None:

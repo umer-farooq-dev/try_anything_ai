@@ -1,0 +1,21 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.roles' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.roles' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.roles.intro' %}</p>
+<div class="card"><div class="card-body"><div class="table-responsive">
+    <table class="table mb-0 align-middle text-center">
+        <thead class="table-light"><tr>
+            <th scope="col" class="text-start">{% t 'control.roles.area' %}</th>
+            {% for role in roles %}<th scope="col">{{ role }}</th>{% endfor %}
+        </tr></thead>
+        <tbody>{% for row in rows %}{% with key='control.roles.row.'|add:row.key %}
+            <tr>
+                <th scope="row" class="text-start fw-normal">{% t key %}</th>
+                {% for cell in row.cells %}<td>{% if cell == 'full' %}<i class="iconoir-check text-success fs-18" aria-label="{% t 'control.roles.full' %}"></i>{% elif cell == 'partial' %}<span class="badge bg-warning-subtle text-warning">{% t 'control.roles.partial' %}</span>{% else %}<span class="text-muted" aria-label="{% t 'control.roles.none' %}">—</span>{% endif %}</td>{% endfor %}
+            </tr>
+        {% endwith %}{% endfor %}</tbody>
+    </table>
+</div></div></div>
+{% endblock %}

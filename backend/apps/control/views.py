@@ -14,8 +14,10 @@ from apps.accounts import services as accounts_services
 from apps.accounts.enums import ConsentPurpose, UserStatus
 from apps.accounts.roles import ROLES
 from apps.core import health
+from apps.core.enums import SubjectType
 from apps.core.exceptions import DomainError
 from apps.core.selectors import audit_events
+from apps.core.subjects import Subject
 from apps.localization import selectors as l10n
 
 from .access import reauth_required, staff_required
@@ -97,6 +99,49 @@ def users(request):
     search = request.GET.get("q", "")
     page = Paginator(accounts_selectors.users(search), 25).get_page(request.GET.get("page"))
     return render(request, "control/pages/users.html", {"users": page, "search": search})
+
+
+@staff_required("accounts.view_user")
+def user_detail(request, public_id):
+    """People → Users → one user: status, sessions (revoke) and consent decisions + history (P2-T13)."""
+    target = get_object_or_404(accounts_selectors.users(), public_id=public_id)
+    context = {"target": target, "sessions": None, "consents": None, "consent_history": None}
+    if request.user.has_perm("accounts.view_usersessionmeta"):
+        context["sessions"] = accounts_selectors.active_sessions(target)
+    if request.user.has_perm("accounts.view_consentrecord"):
+        subject = Subject(SubjectType.USER, target.pk)
+        context["consents"] = accounts_selectors.consent_state(subject)
+        context["consent_history"] = accounts_selectors.consent_history(subject)[:50]
+    return render(request, "control/pages/user_detail.html", context)
+
+
+@staff_required("accounts.change_usersessionmeta")
+@require_POST
+def user_revoke_sessions(request, public_id):
+    """One session (`session` in the form) or, without it, every session of the user."""
+    target = get_object_or_404(accounts_selectors.users(), public_id=public_id)
+    session_id = request.POST.get("session")
+    language = request.locale.language.code
+    try:
+        accounts_services.staff_revoke_sessions(
+            user=target,
+            session_id=int(session_id) if session_id and session_id.isdigit() else None,
+            actor=request.user,
+            request=request,
+        )
+    except DomainError:
+        messages.error(request, l10n.t("control.users.not_allowed", language=language))
+    else:
+        messages.success(request, l10n.t("control.users.sessions_revoked", language=language))
+    return redirect("control:user_detail", public_id=target.public_id)
+
+
+@staff_required("accounts.manage_staff")
+def roles(request):
+    """System settings → Roles: the docs/09 §3 permission matrix, read-only (roles change in code + migrate)."""
+    return render(
+        request, "control/pages/roles.html", {"roles": list(ROLES), "rows": accounts_selectors.roles_matrix()}
+    )
 
 
 @staff_required("accounts.change_user")
