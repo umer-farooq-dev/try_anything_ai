@@ -21,3 +21,37 @@ class SourceStatus(models.TextChoices):
 class ShipScope(models.TextChoices):
     WORLDWIDE = "WORLDWIDE"
     LISTED = "LISTED"
+
+
+class RunKind(models.TextChoices):
+    PRICE_DELTA = "PRICE_DELTA"
+    NEW_ARRIVALS = "NEW_ARRIVALS"
+    FULL = "FULL"
+    MEDIA_HEALTH = "MEDIA_HEALTH"
+    MANUAL_UPLOAD = "MANUAL_UPLOAD"
+    ROLLBACK = "ROLLBACK"
+
+
+class RunStatus(models.TextChoices):
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    SUCCEEDED = "SUCCEEDED"
+    PARTIAL = "PARTIAL"
+    FAILED = "FAILED"
+    CANCELED = "CANCELED"
+
+
+class DeadLetterReason(models.TextChoices):
+    SCHEMA_INVALID = "SCHEMA_INVALID"
+    MISSING_PRICE = "MISSING_PRICE"
+    UNKNOWN_CATEGORY = "UNKNOWN_CATEGORY"
+    UNKNOWN_CURRENCY = "UNKNOWN_CURRENCY"
+    BAD_URL = "BAD_URL"
+    MEDIA_FAILED = "MEDIA_FAILED"
+    OTHER = "OTHER"
+
+
+class DeadLetterStatus(models.TextChoices):
+    OPEN = "OPEN"
+    RESOLVED = "RESOLVED"
+    IGNORED = "IGNORED"

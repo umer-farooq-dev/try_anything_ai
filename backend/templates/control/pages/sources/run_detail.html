@@ -1,0 +1,19 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{{ run.public_id }}{% endblock %}
+{% block page_title %}{% t 'control.sources.run' %} {{ run.public_id }}{% endblock %}
+{% block page_content %}
+<div class="pt-3 mb-3"><a href="{% url 'control:source_detail' run.source.public_id %}"><i class="iconoir-arrow-left me-1"></i>{{ run.source.name }}</a></div>
+<div class="row">
+    <div class="col-lg-4"><div class="card"><div class="card-body"><dl class="row mb-0">
+        <dt class="col-6 text-muted fw-normal">{% t 'control.sources.kind' %}</dt><dd class="col-6">{% with key='ingestion.run_kind.'|add:run.kind %}{% t key %}{% endwith %}</dd>
+        <dt class="col-6 text-muted fw-normal">{% t 'control.catalog.status' %}</dt><dd class="col-6">{% with key='ingestion.run_status.'|add:run.status %}{% t key %}{% endwith %}</dd>
+        <dt class="col-6 text-muted fw-normal">{% t 'control.sources.started' %}</dt><dd class="col-6">{{ run.started_at|date:"Y-m-d H:i:s"|default:"—" }}</dd>
+        <dt class="col-6 text-muted fw-normal">{% t 'control.sources.finished' %}</dt><dd class="col-6">{{ run.finished_at|date:"Y-m-d H:i:s"|default:"—" }}</dd>
+    </dl></div></div></div>
+    <div class="col-lg-4"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.sources.counts' %}</h4></div><div class="card-body"><dl class="row mb-0">{% for name, value in run.counts.items %}{% with key='control.sources.count.'|add:name %}<dt class="col-8 text-muted fw-normal">{% t key %}</dt><dd class="col-4">{{ value }}</dd>{% endwith %}{% endfor %}</dl></div></div></div>
+    <div class="col-lg-4"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.sources.http_stats' %}</h4></div><div class="card-body"><dl class="row mb-0">{% for name, value in run.http_stats.items %}<dt class="col-6 text-muted fw-normal">HTTP {{ name }}</dt><dd class="col-6">{{ value }}</dd>{% endfor %}</dl></div></div></div>
+</div>
+{% if run.error_summary %}<div class="alert alert-danger"><pre class="mb-0 small text-wrap">{{ run.error_summary }}</pre></div>{% endif %}
+{% include 'control/pages/sources/_dead_letter_table.html' with records=dead_letters %}
+{% endblock %}

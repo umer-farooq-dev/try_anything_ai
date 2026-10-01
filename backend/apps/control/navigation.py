@@ -36,6 +36,21 @@ NAV = (
         ),
     ),
     Group(
+        "control.nav.sources_group",
+        (
+            Item("control.nav.sources", "iconoir-database", "control:sources", "ingestion.view_merchantsource"),
+            Item(
+                "control.nav.import_runs", "iconoir-refresh-double", "control:import_runs", "ingestion.view_importrun"
+            ),
+            Item(
+                "control.nav.dead_letters",
+                "iconoir-warning-triangle",
+                "control:dead_letters",
+                "ingestion.view_deadletterrecord",
+            ),
+        ),
+    ),
+    Group(
         "control.nav.content",
         (
             Item("control.nav.pages", "iconoir-page", "control:content_pages", "content.view_contentpage"),

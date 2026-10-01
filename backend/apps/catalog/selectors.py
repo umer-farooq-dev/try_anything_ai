@@ -49,3 +49,7 @@ def console_product(public_id: str) -> Product | None:
 
 def category(public_id: str) -> Category | None:
     return Category.objects.select_related("parent").filter(public_id=public_id).first() if public_id else None
+
+
+def brand(public_id: str) -> Brand | None:
+    return Brand.objects.filter(public_id=public_id).first() if public_id else None

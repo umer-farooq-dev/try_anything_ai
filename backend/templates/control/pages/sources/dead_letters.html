@@ -1,0 +1,10 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.dead_letters' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.dead_letters' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.sources.dead_letters_intro' %}</p>
+<div class="d-flex flex-wrap gap-2 mb-3">{% for value in statuses %}{% with key='ingestion.dead_letter_status.'|add:value %}<a class="btn btn-sm {% if value == status %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?status={{ value }}">{% t key %}</a>{% endwith %}{% endfor %}</div>
+{% include 'control/pages/sources/_dead_letter_table.html' with records=records %}
+{% include 'control/pages/catalog/_pager.html' with page=records %}
+{% endblock %}

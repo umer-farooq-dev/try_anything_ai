@@ -1,0 +1,1 @@
+{% load localization %}{% with key='ingestion.source_status.'|add:status %}<span class="badge {% if status == 'ACTIVE' %}bg-success-subtle text-success{% elif status == 'PAUSED' %}bg-warning-subtle text-warning{% elif status == 'TAKEN_DOWN' or status == 'DISABLED' %}bg-danger-subtle text-danger{% else %}bg-info-subtle text-info{% endif %}">{% t key %}</span>{% endwith %}

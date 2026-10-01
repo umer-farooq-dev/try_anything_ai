@@ -1,0 +1,48 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% if source %}{{ source.name }}{% else %}{% t 'control.sources.add' %}{% endif %}{% endblock %}
+{% block page_title %}{% if source %}{{ source.name }}{% else %}{% t 'control.sources.add' %}{% endif %}{% endblock %}
+{% block page_content %}
+<div class="pt-3 mb-3"><a href="{% if source %}{% url 'control:source_detail' source.public_id %}{% else %}{% url 'control:sources' %}{% endif %}"><i class="iconoir-arrow-left me-1"></i>{% t 'control.nav.sources' %}</a></div>
+<form method="post">{% csrf_token %}
+{% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+<div class="row">
+<div class="col-lg-6"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.sources.basics' %}</h4></div><div class="card-body">
+    <div class="mb-3"><label class="form-label" for="name">{% t 'control.catalog.name' %}</label><input class="form-control" id="name" name="name" maxlength="120" required value="{{ form.name.value|default:'' }}"></div>
+    <div class="mb-3"><label class="form-label" for="brand">{% t 'control.catalog.brand' %}</label><select class="form-select" id="brand" name="brand" required><option value=""></option>{% for row in brands %}<option value="{{ row.public_id }}"{% if form.brand.value == row.public_id %} selected{% endif %}>{{ row.name }}</option>{% endfor %}</select></div>
+    <div class="mb-3"><label class="form-label" for="type">{% t 'control.sources.type' %}</label><select class="form-select" id="type" name="type">{% for value in types %}{% with key='ingestion.source_type.'|add:value %}<option value="{{ value }}"{% if form.type.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select><div class="form-text">{% t 'control.sources.type_help' %}</div></div>
+    <div class="mb-3"><label class="form-label" for="base-url">{% t 'control.sources.base_url' %}</label><input class="form-control" id="base-url" name="base_url" type="url" required placeholder="https://" value="{{ form.base_url.value|default:'' }}"></div>
+    <div class="mb-3"><label class="form-label" for="domains">{% t 'control.sources.allowed_domains' %}</label><textarea class="form-control" id="domains" name="allowed_domains" rows="2">{{ form.allowed_domains.value|default:'' }}</textarea><div class="form-text">{% t 'control.sources.allowed_domains_help' %}</div></div>
+    <div class="row">
+        <div class="col-md-6 mb-3"><label class="form-label" for="spider">{% t 'control.sources.spider_name' %}</label><input class="form-control" id="spider" name="spider_name" maxlength="80" value="{{ form.spider_name.value|default:'' }}"></div>
+        <div class="col-md-6 mb-3"><label class="form-label" for="adapter">{% t 'control.sources.adapter' %}</label><input class="form-control" id="adapter" name="adapter" maxlength="80" value="{{ form.adapter.value|default:'' }}"></div>
+    </div>
+    <div class="mb-3"><label class="form-label" for="js">{% t 'control.sources.js_rendered_patterns' %}</label><textarea class="form-control" id="js" name="js_rendered_patterns" rows="2">{{ form.js_rendered_patterns.value|default:'' }}</textarea><div class="form-text">{% t 'control.sources.js_rendered_patterns_help' %}</div></div>
+</div></div></div>
+<div class="col-lg-6">
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.sources.schedule' %}</h4></div><div class="card-body">
+    <p class="text-muted small">{% t 'control.sources.schedule_help' %}</p>
+    <div class="row">
+        <div class="col-6 mb-3"><label class="form-label" for="price">{% t 'control.sources.price_minutes' %}</label><input class="form-control" id="price" name="price_minutes" type="number" min="15" required value="{{ form.price_minutes.value|default_if_none:'' }}"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="arrivals">{% t 'control.sources.new_arrivals_hours' %}</label><input class="form-control" id="arrivals" name="new_arrivals_hours" type="number" min="1" required value="{{ form.new_arrivals_hours.value|default_if_none:'' }}"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="full">{% t 'control.sources.full_hours' %}</label><input class="form-control" id="full" name="full_hours" type="number" min="1" required value="{{ form.full_hours.value|default_if_none:'' }}"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="media">{% t 'control.sources.media_days' %}</label><input class="form-control" id="media" name="media_days" type="number" min="1" required value="{{ form.media_days.value|default_if_none:'' }}"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="concurrency">{% t 'control.sources.max_concurrency' %}</label><input class="form-control" id="concurrency" name="max_concurrency" type="number" min="1" max="2" required value="{{ form.max_concurrency.value|default_if_none:'' }}"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="delay">{% t 'control.sources.download_delay_s' %}</label><input class="form-control" id="delay" name="download_delay_s" type="number" min="2" step="0.5" required value="{{ form.download_delay_s.value|default_if_none:'' }}"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="stale">{% t 'control.sources.stale_after_hours' %}</label><input class="form-control" id="stale" name="stale_after_hours" type="number" min="1" max="720" required value="{{ form.stale_after_hours.value|default_if_none:'' }}"></div>
+    </div>
+</div></div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.sources.alerts_shipping' %}</h4></div><div class="card-body">
+    <div class="row">
+        <div class="col-6 mb-3"><label class="form-label" for="spike">{% t 'control.sources.price_change_alert_percent' %}</label><input class="form-control" id="spike" name="price_change_alert_percent" type="number" min="1" max="100" step="0.01" required value="{{ form.price_change_alert_percent.value|default_if_none:'' }}"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="drop">{% t 'control.sources.catalog_drop_alert_percent' %}</label><input class="form-control" id="drop" name="catalog_drop_alert_percent" type="number" min="1" max="100" step="0.01" required value="{{ form.catalog_drop_alert_percent.value|default_if_none:'' }}"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="language">{% t 'control.sources.content_language' %}</label><select class="form-select" id="language" name="content_language">{% for language in languages %}<option value="{{ language.code }}"{% if form.content_language.value == language.code %} selected{% endif %}>{{ language.name }} ({{ language.code }})</option>{% endfor %}</select></div>
+        <div class="col-6 mb-3"><label class="form-label" for="scope">{% t 'control.sources.ship_scope' %}</label><select class="form-select" id="scope" name="ship_scope">{% for value in scopes %}{% with key='ingestion.ship_scope.'|add:value %}<option value="{{ value }}"{% if form.ship_scope.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select></div>
+        <div class="col-12 mb-3"><label class="form-label" for="countries">{% t 'control.sources.ship_countries' %}</label><input class="form-control text-uppercase" id="countries" name="ship_countries" value="{{ form.ship_countries.value|default:'' }}"><div class="form-text">{% t 'control.sources.ship_countries_help' %}</div></div>
+    </div>
+</div></div>
+</div>
+</div>
+<div class="d-flex gap-2 mb-4"><button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button><a class="btn btn-outline-secondary" href="{% url 'control:sources' %}">{% t 'control.l10n.cancel' %}</a></div>
+</form>
+{% endblock %}

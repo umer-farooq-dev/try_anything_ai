@@ -58,6 +58,11 @@ def countries() -> dict[str, Country]:
     )
 
 
+def language_exists(code: str) -> bool:
+    """Any configured language, enabled or not (e.g. the language a source writes in)."""
+    return Language.objects.filter(code=code).exists()
+
+
 def country_exists(code: str) -> bool:
     """Any ISO 3166 country in the seed list, enabled or not (brand origin, shipping lists)."""
     return Country.objects.filter(code=code).exists()

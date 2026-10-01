@@ -1,0 +1,15 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.import_runs' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.import_runs' %}{% endblock %}
+{% block page_content %}
+<div class="pt-3">
+<form class="d-flex flex-wrap gap-2 mb-3" method="get">
+    <select class="form-select w-auto" name="status" aria-label="{% t 'control.catalog.status' %}"><option value="">{% t 'control.catalog.all_statuses' %}</option>{% for value in statuses %}{% with key='ingestion.run_status.'|add:value %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+    {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
+    <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+</form>
+{% include 'control/pages/sources/_runs_table.html' with runs=runs title='control.nav.import_runs' %}
+{% include 'control/pages/catalog/_pager.html' with page=runs %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% load localization %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.nav.dead_letters' %}</h4></div><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+    <thead class="table-light"><tr>
+        <th scope="col">{% t 'control.sources.reason' %}</th>
+        <th scope="col">{% t 'control.sources.source' %}</th>
+        <th scope="col">{% t 'control.sources.detail' %}</th>
+        <th scope="col">{% t 'control.catalog.status' %}</th>
+        <th scope="col">{% t 'control.sources.when' %}</th>
+        <th scope="col"></th>
+    </tr></thead>
+    <tbody>{% for record in records %}
+        <tr>
+            <td>{% with key='ingestion.dead_letter_reason.'|add:record.reason_code %}{% t key %}{% endwith %}</td>
+            <td><a href="{% url 'control:source_detail' record.source.public_id %}">{{ record.source.name }}</a></td>
+            <td class="text-break">{{ record.detail|truncatechars:160 }}</td>
+            <td>{% with key='ingestion.dead_letter_status.'|add:record.status %}{% t key %}{% endwith %}</td>
+            <td class="text-nowrap">{{ record.created_at|date:"Y-m-d H:i" }}</td>
+            <td class="text-end text-nowrap">{% if record.status == 'OPEN' and perms.ingestion.change_deadletterrecord %}<form method="post" action="{% url 'control:dead_letter_close' record.public_id %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-success" type="submit" name="status" value="RESOLVED">{% t 'control.sources.resolve' %}</button> <button class="btn btn-sm btn-outline-secondary" type="submit" name="status" value="IGNORED">{% t 'control.sources.ignore' %}</button></form>{% endif %}</td>
+        </tr>
+    {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">{% t 'control.sources.no_dead_letters' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>

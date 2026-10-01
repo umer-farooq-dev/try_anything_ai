@@ -39,6 +39,18 @@ LEGAL_PAGES = ["content.manage_legal_pages"]  # +re-auth
 CATALOG = [  # brands, categories, products: edit + publish/archive through the product state machine
     f"catalog.{action}_{model}" for model in ("brand", "category", "product") for action in ("view", "add", "change")
 ]
+SOURCES = [  # create / edit / submit / pause sources, fill in their policy facts, map categories, dead letters
+    "ingestion.view_merchantsource",
+    "ingestion.add_merchantsource",
+    "ingestion.change_merchantsource",
+    "ingestion.change_sourcepolicy",
+    "ingestion.view_importrun",
+    "ingestion.view_deadletterrecord",
+    "ingestion.change_deadletterrecord",
+    "ingestion.change_categorymapping",
+]
+SOURCES_VIEW = ["ingestion.view_merchantsource", "ingestion.view_importrun"]
+SOURCE_POLICY_APPROVE = ["ingestion.approve_sourcepolicy"]  # +re-auth
 SITE_SETTINGS = [  # +re-auth
     "accounts.manage_staff",  # System settings → Admins (add / edit / delete staff accounts)
     "accounts.change_loginproviderconfig",
@@ -61,15 +73,18 @@ MATRIX: dict[str, list[str]] = {
     "content": CONTENT,
     "legal_pages": LEGAL_PAGES,
     "catalog": CATALOG,
+    "sources": SOURCES,
+    "sources_view": SOURCES_VIEW,
+    "source_policy_approve": SOURCE_POLICY_APPROVE,
     "site_settings": SITE_SETTINGS,
 }
 
 ROLES: dict[str, list[str]] = {
     SUPPORT: VIEW_PEOPLE + MANAGE_USERS,
-    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT + CATALOG,
+    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT + CATALOG + SOURCES,
     ASSET_REVIEWER: [],
     BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES,
-    PARTNER_MANAGER: [],
+    PARTNER_MANAGER: SOURCES_VIEW,
     SUPER_ADMIN: VIEW_PEOPLE
     + MANAGE_USERS
     + LANGUAGES_AND_TRANSLATIONS
@@ -79,5 +94,7 @@ ROLES: dict[str, list[str]] = {
     + CONTENT
     + LEGAL_PAGES
     + CATALOG
+    + SOURCES
+    + SOURCE_POLICY_APPROVE
     + SITE_SETTINGS,
 }

@@ -1,0 +1,80 @@
+{% extends 'control/layout.html' %}
+{% load static localization %}
+{% block title %}{{ source.name }}{% endblock %}
+{% block page_title %}{{ source.name }}{% endblock %}
+{% block page_content %}
+<div class="pt-3 mb-3 d-flex justify-content-between"><a href="{% url 'control:sources' %}"><i class="iconoir-arrow-left me-1"></i>{% t 'control.nav.sources' %}</a>{% if perms.ingestion.change_merchantsource %}<a class="btn btn-sm btn-outline-primary" href="{% url 'control:source_edit' source.public_id %}">{% t 'control.sources.edit' %}</a>{% endif %}</div>
+<div class="row">
+<div class="col-lg-4">
+    <div class="card"><div class="card-body">
+        <dl class="row mb-3">
+            <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.status' %}</dt><dd class="col-7">{% include 'control/pages/sources/_status.html' with status=source.status %}</dd>
+            <dt class="col-5 text-muted fw-normal">{% t 'control.sources.can_run' %}</dt><dd class="col-7">{% if can_run %}<span class="badge bg-success-subtle text-success">{% t 'control.sources.yes' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.sources.no' %}</span>{% endif %}</dd>
+            <dt class="col-5 text-muted fw-normal">{% t 'control.catalog.brand' %}</dt><dd class="col-7">{{ source.brand.name }}</dd>
+            <dt class="col-5 text-muted fw-normal">{% t 'control.sources.type' %}</dt><dd class="col-7">{% with key='ingestion.source_type.'|add:source.type %}{% t key %}{% endwith %}</dd>
+            <dt class="col-5 text-muted fw-normal">{% t 'control.sources.base_url' %}</dt><dd class="col-7 text-break"><small>{{ source.base_url }}</small></dd>
+            <dt class="col-5 text-muted fw-normal">{% t 'control.sources.allowed_domains' %}</dt><dd class="col-7 text-break"><small>{{ source.allowed_domains|join:", " }}</small></dd>
+            <dt class="col-5 text-muted fw-normal">{% t 'control.sources.schedule' %}</dt><dd class="col-7"><small>{% t 'control.sources.schedule_summary' price=source.schedule.price_minutes arrivals=source.schedule.new_arrivals_hours full=source.schedule.full_hours %}</small></dd>
+            <dt class="col-5 text-muted fw-normal">{% t 'control.sources.ship_scope' %}</dt><dd class="col-7">{% with key='ingestion.ship_scope.'|add:source.ship_scope %}{% t key %}{% endwith %}{% if source.ship_countries %} <small class="text-muted">{{ source.ship_countries|join:", " }}</small>{% endif %}</dd>
+            <dt class="col-5 text-muted fw-normal">{% t 'control.sources.open_dead_letters' %}</dt><dd class="col-7"><a href="{% url 'control:dead_letters' %}?source={{ source.public_id }}">{{ open_dead_letters }}</a></dd>
+        </dl>
+        {% if source.paused_reason %}<div class="alert alert-warning py-2">{% t 'control.sources.paused_reason' %} {{ source.paused_reason }}</div>{% endif %}
+        {% if moves and perms.ingestion.change_merchantsource %}
+        <form method="post" action="{% url 'control:source_move' source.public_id %}" data-confirm="{% t 'control.sources.move_confirm' %}">{% csrf_token %}
+            <label class="form-label" for="reason">{% t 'control.catalog.reason' %}</label><input class="form-control mb-2" id="reason" name="reason" maxlength="200">
+            <div class="d-flex flex-wrap gap-2">{% for value in moves %}{% with key='control.sources.move_to.'|add:value %}<button class="btn btn-sm {% if value == 'DISABLED' %}btn-outline-danger{% else %}btn-outline-primary{% endif %}" type="submit" name="to" value="{{ value }}">{% t key %}</button>{% endwith %}{% endfor %}</div>
+        </form>
+        {% endif %}
+    </div></div>
+</div>
+<div class="col-lg-8">
+    <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h4 class="card-title mb-0">{% t 'control.sources.policy' %}</h4>
+        {% if policy_valid %}<span class="badge bg-success-subtle text-success">{% t 'control.sources.approved_by' name=policy.approved_by.email|default:'—' date=policy.approved_at|date:'Y-m-d' %}</span>{% elif policy.approved_at %}<span class="badge bg-danger-subtle text-danger">{% t 'control.sources.expired' %}</span>{% else %}<span class="badge bg-warning-subtle text-warning">{% t 'control.sources.not_approved' %}</span>{% endif %}
+    </div><div class="card-body">
+        <p class="text-muted small">{% t 'control.sources.policy_help' %}</p>
+        <form method="post" action="{% url 'control:source_policy' source.public_id %}">{% csrf_token %}
+            <fieldset{% if not perms.ingestion.change_sourcepolicy %} disabled{% endif %}>
+            <div class="row">
+                <div class="col-md-6 mb-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="robots" name="robots_allows"{% if policy.robots_allows %} checked{% endif %}><label class="form-check-label" for="robots">{% t 'control.sources.robots_allows' %}</label></div></div>
+                <div class="col-md-6 mb-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="catalog-ok" name="catalog_display_allowed"{% if policy.catalog_display_allowed %} checked{% endif %}><label class="form-check-label" for="catalog-ok">{% t 'control.sources.catalog_display_allowed' %}</label></div></div>
+                <div class="col-md-6 mb-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="media-show" name="media_display_allowed"{% if policy.media_display_allowed %} checked{% endif %}><label class="form-check-label" for="media-show">{% t 'control.sources.media_display_allowed' %}</label></div></div>
+                <div class="col-md-6 mb-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="media-store" name="media_store_allowed"{% if policy.media_store_allowed %} checked{% endif %}><label class="form-check-label" for="media-store">{% t 'control.sources.media_store_allowed' %}</label></div></div>
+                <div class="col-md-6 mb-3"><div class="form-check"><input class="form-check-input" type="checkbox" id="media-transform" name="media_transform_allowed"{% if policy.media_transform_allowed %} checked{% endif %}><label class="form-check-label" for="media-transform">{% t 'control.sources.media_transform_allowed' %}</label></div></div>
+                <div class="col-md-6 mb-3"><label class="form-label" for="affiliate">{% t 'control.sources.affiliate_program' %}</label><input class="form-control" id="affiliate" name="affiliate_program" maxlength="120" value="{{ policy.affiliate_program }}"></div>
+                <div class="col-12 mb-3"><label class="form-label" for="terms">{% t 'control.sources.terms_url' %}</label><input class="form-control" id="terms" name="terms_url" type="url" value="{{ policy.terms_url }}"></div>
+                <div class="col-12 mb-3"><label class="form-label" for="summary">{% t 'control.sources.terms_summary' %}</label><textarea class="form-control" id="summary" name="terms_summary" rows="3">{{ policy.terms_summary }}</textarea></div>
+                <div class="col-12 mb-3"><label class="form-label" for="notes">{% t 'control.sources.notes' %}</label><textarea class="form-control" id="notes" name="notes" rows="2">{{ policy.notes }}</textarea></div>
+            </div>
+            <button class="btn btn-primary" type="submit">{% t 'control.sources.save_policy' %}</button>
+            </fieldset>
+        </form>
+        {% if perms.ingestion.approve_sourcepolicy %}
+        <hr>
+        <form method="post" action="{% url 'control:source_policy_approve' source.public_id %}" class="row g-2 align-items-end" data-confirm="{% t 'control.sources.approve_confirm' %}">{% csrf_token %}
+            <div class="col-md-6"><label class="form-label" for="expires">{% t 'control.sources.expires_at' %}</label><input class="form-control" id="expires" name="expires_at" type="date" value="{{ policy.expires_at|date:'Y-m-d' }}"></div>
+            <div class="col-md-6"><button class="btn btn-success" type="submit">{% t 'control.sources.approve' %}</button></div>
+            <div class="form-text">{% t 'control.sources.approve_help' %}</div>
+        </form>
+        {% endif %}
+    </div></div>
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.sources.mappings' %}</h4></div><div class="card-body">
+        <p class="text-muted small">{% t 'control.sources.mappings_help' %}</p>
+        <div class="table-responsive"><table class="table mb-3 align-middle small">
+            <thead class="table-light"><tr><th scope="col">{% t 'control.sources.source_category' %}</th><th scope="col">{% t 'control.catalog.category' %}</th><th scope="col"></th></tr></thead>
+            <tbody>{% for mapping in mappings %}
+                <tr><td>{{ mapping.source_category }}</td><td>{{ mapping.category.path }}</td><td class="text-end">{% if perms.ingestion.change_categorymapping %}<form method="post" action="{% url 'control:source_mapping_delete' source.public_id mapping.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">{% t 'control.sources.remove' %}</button></form>{% endif %}</td></tr>
+            {% empty %}<tr><td colspan="3" class="text-center text-muted py-3">{% t 'control.sources.no_mappings' %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% if perms.ingestion.change_categorymapping %}
+        <form method="post" action="{% url 'control:source_mapping' source.public_id %}" class="row g-2">{% csrf_token %}
+            <div class="col-md-5"><input class="form-control" name="source_category" maxlength="255" required placeholder="{% t 'control.sources.source_category_placeholder' %}" aria-label="{% t 'control.sources.source_category' %}"></div>
+            <div class="col-md-5"><select class="form-select" name="category" required aria-label="{% t 'control.catalog.category' %}"><option value=""></option>{% for row in categories %}<option value="{{ row.public_id }}">{{ row.path }}</option>{% endfor %}</select></div>
+            <div class="col-md-2"><button class="btn btn-outline-primary w-100" type="submit">{% t 'control.sources.add_mapping' %}</button></div>
+        </form>
+        {% endif %}
+    </div></div>
+    {% include 'control/pages/sources/_runs_table.html' with runs=runs title='control.sources.recent_runs' %}
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

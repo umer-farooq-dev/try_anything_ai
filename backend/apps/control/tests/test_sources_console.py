@@ -1,0 +1,90 @@
+import pytest
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+
+from apps.accounts import roles, services
+from apps.catalog import services as catalog_services
+from apps.ingestion.models import CategoryMapping, DeadLetterRecord, ImportRun, MerchantSource
+from conftest import sign_in_staff
+
+pytestmark = pytest.mark.django_db
+User = get_user_model()
+PASSWORD = "x" * 12  # test-only
+
+
+def _member(client, role):
+    services.sync_roles()
+    user = User.objects.create_user(f"{role.replace(' ', '').lower()}@example.com", password=PASSWORD, is_staff=True)
+    user.groups.add(Group.objects.get(name=role))
+    sign_in_staff(client, User.objects.get(pk=user.pk))
+    return user
+
+
+def _form(brand, **extra):
+    data = {
+        "brand": brand.public_id, "name": "Ray-Ban feed", "type": "AFFILIATE_FEED",
+        "base_url": "https://feed.example.com/rb.xml", "allowed_domains": "", "spider_name": "", "adapter": "csv",
+        "js_rendered_patterns": "", "price_minutes": 30, "new_arrivals_hours": 6, "full_hours": 24, "media_days": 7,
+        "max_concurrency": 1, "download_delay_s": "2.0", "stale_after_hours": 48,
+        "price_change_alert_percent": 50, "catalog_drop_alert_percent": 30, "content_language": "en",
+        "ship_scope": "LISTED", "ship_countries": "DE, FR",
+    }  # fmt: skip
+    return data | extra
+
+
+@pytest.fixture
+def brand():
+    return catalog_services.save_brand(
+        name="Ray-Ban", slug="", country="", tier="PREMIUM", status="ACTIVE",
+        is_featured=False, featured_rank=None, description="",
+    )  # fmt: skip
+
+
+def test_P3_T02_product_admin_creates_a_source_and_fills_its_policy(client, brand):
+    _member(client, roles.PRODUCT_ADMIN)
+    too_fast = client.post("/control/sources/new/", _form(brand, price_minutes=5))
+    assert "below the allowed minimum" in too_fast.content.decode()
+    client.post("/control/sources/new/", _form(brand))
+    source = MerchantSource.objects.get()
+    assert source.ship_countries == ["DE", "FR"]
+    url = f"/control/sources/{source.public_id}/"
+    client.post(f"{url}policy/", {"catalog_display_allowed": "on", "terms_url": "https://example.com/terms"})
+    client.post(f"{url}move/", {"to": "POLICY_REVIEW"})
+    page = client.get(url).content.decode()
+    assert "Policy Review" in page and "Not approved" in page and "Approve policy" not in page  # Super Admin only
+    assert client.post(f"{url}policy/approve/", {}).status_code == 403
+
+    eyewear = catalog_services.save_category(
+        name="Eyewear", slug="", parent=None, kind="GLASSES", garment_type="NONE",
+        default_tryon_mode="NONE", sort_order=0, is_active=True,
+    )  # fmt: skip
+    client.post(f"{url}mappings/", {"source_category": "Women > Sunglasses", "category": eyewear.public_id})
+    assert CategoryMapping.objects.get().category == eyewear
+
+
+def test_P3_T02_super_admin_approves_and_the_source_becomes_active(client, brand):
+    root = User.objects.create_superuser("root@example.com", password=PASSWORD)
+    sign_in_staff(client, root)
+    client.post("/control/sources/new/", _form(brand))
+    source = MerchantSource.objects.get()
+    url = f"/control/sources/{source.public_id}/"
+    client.post(f"{url}policy/", {"catalog_display_allowed": "on"})
+    client.post(f"{url}move/", {"to": "POLICY_REVIEW"})
+    client.post(f"{url}policy/approve/", {"expires_at": "2099-12-31"})
+    source.refresh_from_db()
+    assert source.status == "ACTIVE" and source.policy.approved_by == root
+    assert "Approved by root@example.com" in client.get(url).content.decode()
+
+
+def test_P3_T02_runs_and_dead_letter_queue(client, brand):
+    _member(client, roles.PRODUCT_ADMIN)
+    client.post("/control/sources/new/", _form(brand))
+    source = MerchantSource.objects.get()
+    run = ImportRun.objects.create(source=source, kind="FULL", status="PARTIAL", counts={"created": 3})
+    record = DeadLetterRecord.objects.create(source=source, run=run, reason_code="MISSING_PRICE", detail="RB3025")
+    assert run.public_id in client.get("/control/sources/runs/").content.decode()
+    assert "Missing Price" in client.get(f"/control/sources/runs/{run.public_id}/").content.decode()
+    client.post(f"/control/sources/dead-letters/{record.public_id}/close/", {"status": "IGNORED"})
+    record.refresh_from_db()
+    assert record.status == "IGNORED"
+    assert "RB3025" not in client.get("/control/sources/dead-letters/").content.decode()  # open only by default

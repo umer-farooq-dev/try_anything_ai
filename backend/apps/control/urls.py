@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import catalog, content, views
+from . import catalog, content, sources, views
 from . import localization as l10n
 
 app_name = "control"
@@ -24,6 +24,23 @@ urlpatterns = [
     path("catalog/products/", catalog.products, name="catalog_products"),
     path("catalog/products/<str:public_id>/", catalog.product_detail, name="catalog_product"),
     path("settings/site/", catalog.site_settings, name="site_settings"),
+    path("sources/", sources.sources, name="sources"),
+    path("sources/new/", sources.source_new, name="source_new"),
+    path("sources/runs/", sources.runs, name="import_runs"),
+    path("sources/runs/<str:public_id>/", sources.run_detail, name="import_run"),
+    path("sources/dead-letters/", sources.dead_letters, name="dead_letters"),
+    path("sources/dead-letters/<str:public_id>/close/", sources.dead_letter_close, name="dead_letter_close"),
+    path("sources/<str:public_id>/", sources.source_detail, name="source_detail"),
+    path("sources/<str:public_id>/edit/", sources.source_edit, name="source_edit"),
+    path("sources/<str:public_id>/move/", sources.source_move, name="source_move"),
+    path("sources/<str:public_id>/policy/", sources.policy_save, name="source_policy"),
+    path("sources/<str:public_id>/policy/approve/", sources.policy_approve, name="source_policy_approve"),
+    path("sources/<str:public_id>/mappings/", sources.mapping_save, name="source_mapping"),
+    path(
+        "sources/<str:public_id>/mappings/<int:mapping_id>/delete/",
+        sources.mapping_delete,
+        name="source_mapping_delete",
+    ),
     path("content/pages/", content.pages, name="content_pages"),
     path("content/pages/new/", content.page_edit, name="content_page_new"),
     path("content/pages/<slug:slug>/", content.page_edit, name="content_page_edit"),

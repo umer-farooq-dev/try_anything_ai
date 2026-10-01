@@ -123,3 +123,41 @@ class SiteSettingsForm(forms.Form):
     past_due_grace_days = forms.IntegerField()
     refund_approval_threshold_amount = forms.DecimalField(max_digits=12, decimal_places=2)
     refund_approval_threshold_currency = forms.CharField(max_length=3)
+
+
+# --- Sources (P3-T02); lists are one value per line or comma-separated
+
+
+class SourceForm(forms.Form):
+    brand = forms.CharField(max_length=40)
+    name = forms.CharField(max_length=120)
+    type = forms.CharField(max_length=14)
+    base_url = forms.URLField(max_length=200, assume_scheme="https")
+    allowed_domains = forms.CharField(required=False, max_length=2000)
+    spider_name = forms.CharField(required=False, max_length=80)
+    adapter = forms.CharField(required=False, max_length=80)
+    js_rendered_patterns = forms.CharField(required=False, max_length=2000)
+    price_minutes = forms.IntegerField()
+    new_arrivals_hours = forms.IntegerField()
+    full_hours = forms.IntegerField()
+    media_days = forms.IntegerField()
+    max_concurrency = forms.IntegerField()
+    download_delay_s = forms.DecimalField(max_digits=5, decimal_places=2)
+    stale_after_hours = forms.IntegerField()
+    price_change_alert_percent = forms.DecimalField(max_digits=5, decimal_places=2)
+    catalog_drop_alert_percent = forms.DecimalField(max_digits=5, decimal_places=2)
+    content_language = forms.CharField(max_length=35)
+    ship_scope = forms.CharField(max_length=9)
+    ship_countries = forms.CharField(required=False, max_length=2000)
+
+
+class PolicyForm(forms.Form):
+    robots_allows = forms.BooleanField(required=False)
+    terms_url = forms.CharField(required=False, max_length=1000)
+    terms_summary = forms.CharField(required=False, max_length=10000)
+    catalog_display_allowed = forms.BooleanField(required=False)
+    media_display_allowed = forms.BooleanField(required=False)
+    media_store_allowed = forms.BooleanField(required=False)
+    media_transform_allowed = forms.BooleanField(required=False)
+    affiliate_program = forms.CharField(required=False, max_length=120)
+    notes = forms.CharField(required=False, max_length=10000)

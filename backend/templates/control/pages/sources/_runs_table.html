@@ -1,0 +1,20 @@
+{% load localization %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t title %}</h4></div><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+    <thead class="table-light"><tr>
+        <th scope="col">{% t 'control.sources.run' %}</th>
+        <th scope="col">{% t 'control.sources.source' %}</th>
+        <th scope="col">{% t 'control.sources.kind' %}</th>
+        <th scope="col">{% t 'control.catalog.status' %}</th>
+        <th scope="col">{% t 'control.sources.counts' %}</th>
+        <th scope="col">{% t 'control.sources.started' %}</th>
+    </tr></thead>
+    <tbody>{% for run in runs %}
+        <tr>
+            <td><a href="{% url 'control:import_run' run.public_id %}"><code>{{ run.public_id }}</code></a></td>
+            <td>{{ run.source.name }}</td>
+            <td>{% with key='ingestion.run_kind.'|add:run.kind %}{% t key %}{% endwith %}</td>
+            <td>{% with key='ingestion.run_status.'|add:run.status %}<span class="badge {% if run.status == 'SUCCEEDED' %}bg-success-subtle text-success{% elif run.status == 'FAILED' %}bg-danger-subtle text-danger{% elif run.status == 'PARTIAL' %}bg-warning-subtle text-warning{% else %}bg-info-subtle text-info{% endif %}">{% t key %}</span>{% endwith %}</td>
+            <td class="text-nowrap">{% t 'control.sources.counts_summary' created=run.counts.created updated=run.counts.updated dead=run.counts.dead_lettered %}</td>
+            <td class="text-nowrap">{{ run.started_at|date:"Y-m-d H:i"|default:"—" }}</td>
+        </tr>
+    {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">{% t 'control.sources.no_runs' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>

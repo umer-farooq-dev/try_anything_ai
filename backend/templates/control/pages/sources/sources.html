@@ -1,0 +1,39 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.sources' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.sources' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.sources.intro' %}</p>
+<div class="card">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <form class="d-flex flex-wrap gap-2" method="get" role="search">
+            <input class="form-control w-auto" type="search" name="q" value="{{ search }}" placeholder="{% t 'control.sources.search' %}" aria-label="{% t 'control.sources.search' %}">
+            <select class="form-select w-auto" name="status" aria-label="{% t 'control.catalog.status' %}"><option value="">{% t 'control.catalog.all_statuses' %}</option>{% for value in statuses %}{% with key='ingestion.source_status.'|add:value %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+            <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+        </form>
+        {% if perms.ingestion.add_merchantsource %}<a class="btn btn-primary" href="{% url 'control:source_new' %}"><i class="iconoir-plus me-1"></i>{% t 'control.sources.add' %}</a>{% endif %}
+    </div>
+    <div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle">
+        <thead class="table-light"><tr>
+            <th scope="col">{% t 'control.sources.source' %}</th>
+            <th scope="col">{% t 'control.catalog.brand' %}</th>
+            <th scope="col">{% t 'control.sources.type' %}</th>
+            <th scope="col">{% t 'control.sources.policy' %}</th>
+            <th scope="col">{% t 'control.sources.open_dead_letters' %}</th>
+            <th scope="col">{% t 'control.catalog.status' %}</th>
+        </tr></thead>
+        <tbody>{% for source in sources %}
+            <tr>
+                <td><a href="{% url 'control:source_detail' source.public_id %}" class="fw-medium">{{ source.name }}</a><div><small class="text-muted text-break">{{ source.base_url }}</small></div></td>
+                <td>{{ source.brand.name }}</td>
+                <td>{% with key='ingestion.source_type.'|add:source.type %}{% t key %}{% endwith %}</td>
+                <td>{% if source.policy.approved_at %}<span class="badge bg-success-subtle text-success">{% t 'control.sources.approved' %}</span>{% else %}<span class="badge bg-warning-subtle text-warning">{% t 'control.sources.not_approved' %}</span>{% endif %}</td>
+                <td>{{ source.open_dead_letters }}</td>
+                <td>{% include 'control/pages/sources/_status.html' with status=source.status %}</td>
+            </tr>
+        {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">{% t 'control.sources.empty' %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% include 'control/pages/catalog/_pager.html' with page=sources %}
+    </div>
+</div>
+{% endblock %}
