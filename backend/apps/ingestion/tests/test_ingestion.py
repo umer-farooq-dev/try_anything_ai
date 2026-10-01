@@ -27,7 +27,7 @@ def brand():
 def _source(brand, **extra):
     fields = {
         "brand": brand, "name": "Ray-Ban feed", "type": "AFFILIATE_FEED", "base_url": "https://feed.example.com/rb.xml",
-        "allowed_domains": [], "spider_name": "", "adapter": "csv", "js_rendered_patterns": [],
+        "allowed_domains": [], "spider_name": "", "adapter": "google_feed", "js_rendered_patterns": [],
         "schedule": {"price_minutes": 30, "new_arrivals_hours": 6, "full_hours": 24, "media_days": 7},
         "max_concurrency": 1, "download_delay_s": Decimal("2.0"), "stale_after_hours": 48,
         "price_change_alert_percent": Decimal(50), "catalog_drop_alert_percent": Decimal(30),

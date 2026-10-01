@@ -13,3 +13,4 @@ _ENUMS = {
 }
 
 KEYS = {f"ingestion.{name}.{value}": str(label) for name, choices in _ENUMS.items() for value, label in choices.choices}
+KEYS["ingestion.adapter.google_feed"] = "Google Merchant feed (CSV, TSV, XML)"

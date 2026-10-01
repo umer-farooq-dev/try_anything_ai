@@ -21,7 +21,7 @@ def source():
     )  # fmt: skip
     source = services.save_source(
         brand=brand, name="Ray-Ban EU", type="BRAND_API", base_url="https://www.ray-ban.example",
-        allowed_domains=["ray-ban.example"], spider_name="", adapter="", js_rendered_patterns=[],
+        allowed_domains=["ray-ban.example"], spider_name="", adapter="google_feed", js_rendered_patterns=[],
         schedule={"price_minutes": 30, "new_arrivals_hours": 6, "full_hours": 24, "media_days": 7},
         max_concurrency=1, download_delay_s=Decimal(2), stale_after_hours=48,
         price_change_alert_percent=Decimal(50), catalog_drop_alert_percent=Decimal(30),

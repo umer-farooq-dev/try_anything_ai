@@ -41,7 +41,7 @@ class MerchantSource(PublicIdMixin, BaseModel):
     max_concurrency = models.SmallIntegerField(default=1)
     download_delay_s = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("2.0"))
     stale_after_hours = models.SmallIntegerField(default=48)
-    credentials_ref = models.CharField(max_length=200, blank=True)  # secret manager reference only
+    credentials_encrypted = models.TextField(blank=True)  # feed/API key (core.crypto, ADR-031); never displayed
     last_cursor = models.JSONField(null=True, blank=True)
     consecutive_failures = models.SmallIntegerField(default=0)
     paused_reason = models.CharField(max_length=200, blank=True)
@@ -63,6 +63,10 @@ class MerchantSource(PublicIdMixin, BaseModel):
 
     def __str__(self):
         return self.name
+
+    @property
+    def has_secret(self) -> bool:
+        return bool(self.credentials_encrypted)
 
 
 class SourcePolicy(BaseModel):

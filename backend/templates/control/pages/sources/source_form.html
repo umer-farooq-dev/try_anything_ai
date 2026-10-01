@@ -15,8 +15,11 @@
     <div class="mb-3"><label class="form-label" for="domains">{% t 'control.sources.allowed_domains' %}</label><textarea class="form-control" id="domains" name="allowed_domains" rows="2">{{ form.allowed_domains.value|default:'' }}</textarea><div class="form-text">{% t 'control.sources.allowed_domains_help' %}</div></div>
     <div class="row">
         <div class="col-md-6 mb-3"><label class="form-label" for="spider">{% t 'control.sources.spider_name' %}</label><input class="form-control" id="spider" name="spider_name" maxlength="80" value="{{ form.spider_name.value|default:'' }}"></div>
-        <div class="col-md-6 mb-3"><label class="form-label" for="adapter">{% t 'control.sources.adapter' %}</label><input class="form-control" id="adapter" name="adapter" maxlength="80" value="{{ form.adapter.value|default:'' }}"></div>
+        <div class="col-md-6 mb-3"><label class="form-label" for="adapter">{% t 'control.sources.adapter' %}</label><select class="form-select" id="adapter" name="adapter"><option value="">—</option>{% for key in adapters %}{% with label='ingestion.adapter.'|add:key %}<option value="{{ key }}"{% if form.adapter.value == key %} selected{% endif %}>{% t label %}</option>{% endwith %}{% endfor %}</select></div>
     </div>
+    <div class="mb-3"><label class="form-label" for="secret">{% t 'control.sources.secret' %}</label><input class="form-control" id="secret" name="secret" type="password" maxlength="500" autocomplete="new-password">
+        <div class="form-text">{% if source.has_secret %}{% t 'control.login_providers.secret_saved' %}{% else %}{% t 'control.login_providers.secret_missing' %}{% endif %} {% t 'control.sources.secret_help' %}</div>
+        {% if source.has_secret %}<div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="clear-secret" name="clear_secret"><label class="form-check-label" for="clear-secret">{% t 'control.sources.clear_secret' %}</label></div>{% endif %}</div>
     <div class="mb-3"><label class="form-label" for="js">{% t 'control.sources.js_rendered_patterns' %}</label><textarea class="form-control" id="js" name="js_rendered_patterns" rows="2">{{ form.js_rendered_patterns.value|default:'' }}</textarea><div class="form-text">{% t 'control.sources.js_rendered_patterns_help' %}</div></div>
 </div></div></div>
 <div class="col-lg-6">

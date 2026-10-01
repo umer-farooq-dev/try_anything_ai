@@ -23,7 +23,8 @@ def _member(client, role):
 def _form(brand, **extra):
     data = {
         "brand": brand.public_id, "name": "Ray-Ban feed", "type": "AFFILIATE_FEED",
-        "base_url": "https://feed.example.com/rb.xml", "allowed_domains": "", "spider_name": "", "adapter": "csv",
+        "base_url": "https://feed.example.com/rb.xml", "allowed_domains": "", "spider_name": "",
+        "adapter": "google_feed",
         "js_rendered_patterns": "", "price_minutes": 30, "new_arrivals_hours": 6, "full_hours": 24, "media_days": 7,
         "max_concurrency": 1, "download_delay_s": "2.0", "stale_after_hours": 48,
         "price_change_alert_percent": 50, "catalog_drop_alert_percent": 30, "content_language": "en",

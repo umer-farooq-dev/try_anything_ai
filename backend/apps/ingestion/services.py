@@ -7,11 +7,13 @@ from urllib.parse import urlsplit
 from django.db import transaction
 from django.utils import timezone
 
+from apps.core import crypto
 from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
 from apps.core.state import StateMachine
 from apps.localization import selectors as l10n
 
+from .adapters import ADAPTERS
 from .enums import DeadLetterStatus, ShipScope, SourceStatus, SourceType
 from .models import CategoryMapping, DeadLetterRecord, MerchantSource, SourcePolicy
 
@@ -35,6 +37,7 @@ STAFF_MOVES: dict[str, list[str]] = {
     S.ACTIVE: [S.PAUSED, S.DISABLED],
     S.PAUSED: [S.ACTIVE, S.DISABLED],
 }
+FEED_TYPES = (SourceType.AFFILIATE_FEED, SourceType.BRAND_API, SourceType.PARTNER_API)  # need an adapter
 SCHEDULE_KEYS = {"price_minutes": 15, "new_arrivals_hours": 1, "full_hours": 1, "media_days": 1}  # key → minimum
 
 
@@ -96,11 +99,16 @@ def save_source(
     content_language: str,
     ship_scope: str,
     ship_countries: list[str],
+    secret: str = "",
+    clear_secret: bool = False,
     source: MerchantSource | None = None,
     actor=None,
     request=None,
 ) -> MerchantSource:
-    """Create (status PROPOSED, with an empty policy) or edit. Politeness limits are enforced (ADR-011)."""
+    """Create (status PROPOSED, with an empty policy) or edit. Politeness limits are enforced (ADR-011).
+
+    `secret` is the feed/API key (ADR-031): encrypted, write-only; blank keeps the stored one. `{secret}` in the
+    address is replaced by it at fetch time."""
     name = name.strip()
     if not name or brand is None:
         raise _invalid("name")
@@ -126,13 +134,25 @@ def save_source(
     if any(not l10n.country_exists(code) for code in countries):
         raise _invalid("ship_countries", "unknown_country")
     if ship_scope == ShipScope.LISTED and not countries:
-        raise _invalid("ship_countries", "required")
+        raise _invalid("ship_countries", "countries_required")
+    adapter, spider_name, secret = adapter.strip(), spider_name.strip(), secret.strip()
+    if type in FEED_TYPES and adapter not in ADAPTERS:
+        raise _invalid("adapter", "unknown_adapter")
+    if type == SourceType.ALLOWED_SCRAPE and not spider_name:
+        raise _invalid("spider_name", "spider_required")
+    keeps_secret = bool(source and source.credentials_encrypted) and not clear_secret
+    if "{secret}" in base_url and not (secret or keeps_secret):
+        raise _invalid("secret", "secret_required")
     domains = _hostnames(allowed_domains) or [urlsplit(base_url).hostname or ""]
     created = source is None
     source = source or MerchantSource()
     before = {"name": source.name, "type": source.type, "schedule": source.schedule}
     source.brand, source.name, source.type, source.base_url = brand, name, type, base_url
-    source.allowed_domains, source.spider_name, source.adapter = domains, spider_name.strip(), adapter.strip()
+    source.allowed_domains, source.spider_name, source.adapter = domains, spider_name, adapter
+    if secret:
+        source.credentials_encrypted = crypto.encrypt(secret)
+    elif clear_secret:
+        source.credentials_encrypted = ""
     source.js_rendered_patterns = [pattern.strip() for pattern in js_rendered_patterns if pattern.strip()]
     source.schedule = validate_schedule(schedule)
     source.max_concurrency, source.download_delay_s = max_concurrency, download_delay_s
@@ -143,7 +163,12 @@ def save_source(
     source.save()
     if created:
         SourcePolicy.objects.create(source=source)
-    after = {"name": name, "type": type, "schedule": source.schedule}
+    after = {
+        "name": name,
+        "type": type,
+        "schedule": source.schedule,
+        "credentials_changed": bool(secret or clear_secret),
+    }
     _audit("source.created" if created else "source.saved", source, actor, before=before, after=after, request=request)
     return source
 
@@ -206,7 +231,7 @@ def approve_policy(*, source: MerchantSource, expires_at, actor, request=None) -
     if not (policy.robots_allows or source.type != SourceType.ALLOWED_SCRAPE):
         raise _invalid("robots_allows", "required_for_scraping")
     if not policy.catalog_display_allowed:
-        raise _invalid("catalog_display_allowed", "required")
+        raise _invalid("catalog_display_allowed", "catalog_display_required")
     if expires_at is not None and expires_at <= timezone.now():
         raise _invalid("expires_at", "in_the_past")
     policy.approved_by, policy.approved_at, policy.expires_at = actor, timezone.now(), expires_at

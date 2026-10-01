@@ -325,7 +325,7 @@ Stored as `refund_approval_threshold_amount` + `refund_approval_threshold_curren
 | max_concurrency | SmallInteger default 1 | ≤ 2 |
 | download_delay_s | Decimal default 2.0 | ≥ 2.0 |
 | stale_after_hours | SmallInteger default 48 | |
-| credentials_ref | CharField blank | secret manager reference only |
+| credentials_encrypted | Text blank | feed/API key entered in the console (core.crypto, write-only, audited; ADR-031); `{secret}` in `base_url` is replaced by it at fetch time |
 | last_cursor | JSON null | feed cursor/etag |
 | consecutive_failures | SmallInteger | |
 | paused_reason | CharField blank | |

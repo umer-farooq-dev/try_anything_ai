@@ -149,6 +149,8 @@ class SourceForm(forms.Form):
     content_language = forms.CharField(max_length=35)
     ship_scope = forms.CharField(max_length=9)
     ship_countries = forms.CharField(required=False, max_length=2000)
+    secret = forms.CharField(required=False, max_length=500, strip=True)  # write-only; blank keeps the stored key
+    clear_secret = forms.BooleanField(required=False)
 
 
 class PolicyForm(forms.Form):
