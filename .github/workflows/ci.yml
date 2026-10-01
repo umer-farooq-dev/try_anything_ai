@@ -65,6 +65,10 @@ jobs:
         run: uv run python manage.py makemigrations --check --dry-run
       - name: Tests (includes the OpenAPI contract drift test)
         run: uv run pytest -q
+      - name: E2E journeys (Playwright, docs/12)
+        run: |
+          uv run playwright install --with-deps chromium
+          uv run pytest e2e -m e2e -q
       - name: Dependency audit
         # CVE-2026-49265: oauthlib's server-side PKCE check. We are only an OAuth client (allauth idp-oidc is not
         # installed), so the path is unused; allauth pins oauthlib<4. Remove once allauth allows oauthlib 4.0.0.

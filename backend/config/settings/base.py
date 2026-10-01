@@ -57,6 +57,7 @@ MIDDLEWARE = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "apps.core.middleware.RequestIDMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -162,6 +163,7 @@ EMAIL_CONFIG = env.email("EMAIL_URL", default="consolemail://")
 vars().update(EMAIL_CONFIG)
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024  # docs/09 §4
+CDN_ORIGIN = env("CDN_ORIGIN", default="")  # e.g. https://cdn.example.com; added to the CSP (docs/09 §4)
 MESSAGE_TAGS = {40: "danger"}  # messages.ERROR → Bootstrap's alert-danger (console + website)
 
 REST_FRAMEWORK = {

@@ -31,3 +31,17 @@ def sign_in_staff(client, user):
 @pytest.fixture
 def staff_login():
     return sign_in_staff
+
+
+@pytest.fixture
+def committed_db(transactional_db):
+    """Real commits (threads, live server). A transactional test flushes the DB afterwards, which re-runs the
+    post_migrate seeds but not the data-migration ones; those are (idempotently) restored first. pytest-django
+    runs transactional tests last, so plain tests never see the flushed state."""
+    import importlib
+
+    from django.apps import apps
+
+    importlib.import_module("apps.core.migrations.0002_feature_switches").seed(apps, None)
+    importlib.import_module("apps.localization.migrations.0002_seed_defaults").seed(apps, None)
+    yield

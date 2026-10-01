@@ -23,6 +23,9 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 
+# Media lives in object storage; a prefix keeps the live server (E2E) from treating every URL as a media file.
+MEDIA_URL = "/media/"
+
 # No collected static dir in tests; serve from finders instead of warning.
 WHITENOISE_AUTOREFRESH = True
 

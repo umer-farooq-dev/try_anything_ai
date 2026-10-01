@@ -86,3 +86,11 @@ def test_P1_T08_web_404_is_a_page_and_api_404_is_an_envelope(client):
     assert page.status_code == 404
     assert "Page not found" in page.content.decode()
     assert client.get("/api/v1/no-such-endpoint").json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_P2_exit_security_headers_are_set_on_every_page(client):
+    response = client.get("/")
+    csp = response["Content-Security-Policy"]
+    assert "default-src 'self'" in csp and "script-src 'self' 'wasm-unsafe-eval'" in csp
+    assert "frame-ancestors 'none'" in csp and "unsafe-inline" not in csp
+    assert response["Permissions-Policy"] == "camera=(self), microphone=()"

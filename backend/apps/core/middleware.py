@@ -3,6 +3,7 @@ import secrets
 import time
 
 import structlog
+from django.conf import settings
 
 from .api.exceptions import json_error_response
 from .observability import current_trace_id
@@ -64,3 +65,22 @@ class RequestIDMiddleware:
             logger.error("http.unhandled_exception", exc_info=exception)
             return json_error_response(request, "INTERNAL_ERROR")
         return None
+
+
+class SecurityHeadersMiddleware:
+    """docs/09 §4 headers Django does not set itself: Content-Security-Policy and Permissions-Policy."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+        cdn = f" {settings.CDN_ORIGIN}" if settings.CDN_ORIGIN else ""
+        self.csp = (
+            f"default-src 'self'; img-src 'self' data: blob:{cdn}; connect-src 'self'{cdn}; "
+            "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; "
+            "frame-ancestors 'none'; base-uri 'self'"  # no form-action: it would block the Google sign-in redirect
+        )
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response.setdefault("Content-Security-Policy", self.csp)
+        response.setdefault("Permissions-Policy", "camera=(self), microphone=()")
+        return response

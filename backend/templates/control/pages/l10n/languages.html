@@ -11,7 +11,7 @@
             <td><code>{{ lang.code }}</code>{% if lang.code == default_code %} <span class="badge bg-primary-subtle text-primary">{% t 'control.l10n.default' %}</span>{% endif %}</td>
             <td>{{ lang.name }} <small class="text-muted">· {{ lang.native_name }}</small></td>
             <td>{% if lang.direction == 'RTL' %}{% t 'control.l10n.direction.rtl' %}{% else %}{% t 'control.l10n.direction.ltr' %}{% endif %}</td>
-            <td style="min-width:140px"><div class="progress" style="height:6px" role="progressbar" aria-valuenow="{{ lang.coverage }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ lang.coverage }}%"></div></div><small class="text-muted">{{ lang.coverage }}% · {{ lang.published }}</small></td>
+            <td class="text-nowrap"><progress class="w-100 d-block" value="{{ lang.coverage }}" max="100" aria-label="{{ lang.coverage }}%"></progress><small class="text-muted">{{ lang.coverage }}% · {{ lang.published }}</small></td>
             <td>
                 <form method="post" action="{% url 'control:l10n_language_toggle' lang.code %}" class="d-flex align-items-center gap-2">{% csrf_token %}
                     <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="enabled" data-autosubmit{% if lang.enabled %} checked{% endif %}{% if not perms.localization.change_language %} disabled{% endif %} aria-label="{% t 'control.l10n.enabled' %}"></div>
