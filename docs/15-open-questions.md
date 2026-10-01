@@ -41,7 +41,16 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
 - Blocking: Phase 2 (verification emails in staging). Status: OPEN.
 
 ### OQ-7: First 2–3 sources and their policy evidence
-- Blocking: Phase 3 production data. Development can use fixtures. Status: OPEN.
+- Blocking: Phase 3 production data. Development can use fixtures. Status: RESOLVED (founder, 2026-10-02).
+- Decision: launch with public-website scraping of brand sites **without asking brands first** (ADR-011 "start
+  with free scraping"); partnerships come later, once real user analytics exist. "Policy approval" is our own
+  check, not brand consent: staff record robots.txt and terms review per source, a Super Admin approves.
+- Kept rules (ADR-011): robots.txt obeyed, ≥ 2 s delay, ≤ 2 parallel requests, honest bot user agent + `/pages/bot/`
+  contact page, auto-pause on 403/429 and **no bypassing blocks** (no proxy rotation, CAPTCHA solving or
+  anti-bot evasion), takedown honoured within 24 h (F10). Open-source scraper code may be reused inside our
+  Scrapy spiders when it follows these rules. Images are shown from the merchant (no stored copy) unless a
+  source allows storing.
+- Still needed: the founder's list of first brands/websites to add as sources.
 
 ### OQ-8: Retention of invoices/payment records required by tax law
 - Blocking: Phase 5 deletion flow finalisation. Status: OPEN (legal).
