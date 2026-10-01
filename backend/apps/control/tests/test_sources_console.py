@@ -157,3 +157,14 @@ def test_P3_T12_source_health_shows_yield_refusals_and_last_run(client):
     assert "18%" in page and "(2/11)" in page  # 2 of 11 requests refused
     assert 'class="table-warning"' in page  # a failed run puts the source on top, highlighted
     assert client.get("/control/sources/health/?days=999").status_code == 200  # unknown window → 7 days
+
+
+def test_P3_T13_source_form_offers_the_registered_spiders(client, brand):
+    _member(client, roles.PRODUCT_ADMIN)
+    page = client.get("/control/sources/new/").content.decode()
+    assert "Shopify store" in page and "Website with schema.org microdata / RDFa" in page
+    website = {"type": "ALLOWED_SCRAPE", "adapter": "", "base_url": "https://shop.example.com/collections/all"}
+    page = client.post("/control/sources/new/", _form(brand, **website, spider_name="nope")).content.decode()
+    assert "Choose one of the listed website spiders." in page and not MerchantSource.objects.exists()
+    client.post("/control/sources/new/", _form(brand, **website, spider_name="shopify"))
+    assert MerchantSource.objects.get().spider_name == "shopify"

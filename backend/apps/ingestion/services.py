@@ -21,6 +21,7 @@ from apps.core.services import record_audit
 from apps.core.state import StateMachine
 from apps.localization import selectors as l10n
 from scrapers.middlewares import bucket
+from scrapers.run import spider_names
 
 from . import media
 from .adapters import ADAPTERS, AdapterError, FeedResult, get_adapter
@@ -172,6 +173,8 @@ def save_source(
         raise _invalid("adapter", "unknown_adapter")
     if type == SourceType.ALLOWED_SCRAPE and not spider_name:
         raise _invalid("spider_name", "spider_required")
+    if spider_name and spider_name not in spider_names():
+        raise _invalid("spider_name", "unknown_spider")
     keeps_secret = bool(source and source.credentials_encrypted) and not clear_secret
     if "{secret}" in base_url and not (secret or keeps_secret):
         raise _invalid("secret", "secret_required")

@@ -1,0 +1,15 @@
+<!doctype html><html><head><title>Round Metal</title></head><body>
+<div itemscope itemtype="https://schema.org/Product">
+  <h1 itemprop="name">Round Metal</h1>
+  <span itemprop="brand" itemscope itemtype="https://schema.org/Brand"><span itemprop="name">Ray-Ban</span></span>
+  <meta itemprop="sku" content="RB3447-029"><meta itemprop="gtin13" content="8053672611212">
+  <meta itemprop="category" content="Women &gt; Sunglasses"><span itemprop="color">Black</span>
+  <img itemprop="image" src="/media/round-metal.jpg" alt="Round Metal">
+  <p itemprop="description">Classic round frame, 50□21-145.</p>
+  <div itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+    <span itemprop="price" content="129.00">€129.00</span><meta itemprop="priceCurrency" content="EUR">
+    <link itemprop="availability" href="https://schema.org/InStock">
+  </div>
+</div>
+<a href="/category/eyewear">More eyewear</a>
+</body></html>

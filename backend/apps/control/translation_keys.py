@@ -622,6 +622,7 @@ KEYS = {
     "control.sources.error.catalog_display_required": "Approve only when the source allows showing its products.",
     "control.sources.error.secret_required": "The address contains {secret}: enter the feed key.",
     "control.sources.error.unknown_adapter": "Choose the feed format (adapter) for this source.",
+    "control.sources.error.unknown_spider": "Choose one of the listed website spiders.",
     "control.sources.secret": "Feed / API key",
     "control.sources.secret_help": "Write {secret} in the address where the key goes. The key is stored encrypted and "
     "never shown again.",

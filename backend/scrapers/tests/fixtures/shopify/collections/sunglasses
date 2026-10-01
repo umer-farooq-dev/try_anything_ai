@@ -1,0 +1,8 @@
+<!doctype html><html><head><title>Sunglasses – Demo Eyewear</title></head><body>
+<h1>Sunglasses</h1>
+<ul class="grid">
+  <li><a href="/products/aviator-classic">Aviator Classic</a></li>
+  <li><a href="/products/clubmaster?variant=4002">Clubmaster</a></li>
+</ul>
+<a href="/cart">Cart</a> <a href="https://elsewhere.example/products/other">Partner shop</a>
+</body></html>

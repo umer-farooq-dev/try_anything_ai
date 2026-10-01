@@ -63,6 +63,7 @@ def _form_page(request, form, source=None, error=None):
         "brands": catalog.console_brands(),
         "types": SourceType.values,
         "adapters": sorted(ADAPTERS),
+        "spiders": ingestion.spiders(),
         "scopes": ShipScope.values,
         "languages": l10n.console_languages(),
     }

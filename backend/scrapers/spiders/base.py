@@ -31,11 +31,12 @@ def _text(value) -> str:
     return "" if value is None else str(value)
 
 
-def json_ld_products(html: str, url: str) -> list[dict]:
-    """Every schema.org Product / ProductGroup in the page's JSON-LD (including @graph)."""
-    data = extruct.extract(html, base_url=get_base_url(html, url), syntaxes=["json-ld"], uniform=True)
+def json_ld_products(html: str, url: str, syntaxes: tuple[str, ...] = ("json-ld",)) -> list[dict]:
+    """Every schema.org Product / ProductGroup in the page's JSON-LD (including @graph), or in the other extruct
+    `syntaxes` asked for (microdata, rdfa) — extruct's uniform output has the same shape for all of them."""
+    data = extruct.extract(html, base_url=get_base_url(html, url), syntaxes=list(syntaxes), uniform=True)
     found: list[dict] = []
-    stack = list(data.get("json-ld", []))
+    stack = [node for syntax in syntaxes for node in data.get(syntax, [])]
     while stack:
         node = stack.pop(0)
         if not isinstance(node, dict):
@@ -98,6 +99,7 @@ class JsonLdProductSpider(scrapy.Spider):
 
     name = "jsonld"
     follow_patterns: tuple[str, ...] = ()
+    syntaxes: tuple[str, ...] = ("json-ld",)
 
     def __init__(self, config: SourceConfig, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -117,11 +119,17 @@ class JsonLdProductSpider(scrapy.Spider):
 
     def parse(self, response):
         fetched_at = datetime.now(UTC)
-        for product in json_ld_products(response.text, response.url):
+        for product in json_ld_products(response.text, response.url, self.syntaxes):
             yield from raw_items(product, page_url=response.url, fetched_at=fetched_at)
+        yield from self.follow_links(response)
+
+    def follow_links(self, response):
+        """Links on the source's own domains that match `follow_patterns` (none when `config.follow` is off)."""
+        if not self.config.follow:
+            return
         for href in response.css("a::attr(href)").getall():
             url = response.urljoin(href)
-            if self.config.follow and self._allowed(url) and any(fnmatch(url, p) for p in self.follow_patterns):
+            if self._allowed(url) and any(fnmatch(url, pattern) for pattern in self.follow_patterns):
                 yield self.request(url, callback=self.parse)
 
     def _allowed(self, url: str) -> bool:

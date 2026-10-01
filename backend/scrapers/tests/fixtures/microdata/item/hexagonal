@@ -1,0 +1,15 @@
+<!doctype html><html><head><title>Hexagonal Flat Lenses</title></head><body>
+<div itemscope itemtype="https://schema.org/Product">
+  <h1 itemprop="name">Hexagonal Flat Lenses</h1>
+  <span itemprop="brand" itemscope itemtype="https://schema.org/Brand"><span itemprop="name">Ray-Ban</span></span>
+  <meta itemprop="sku" content="RB3548N-001"><meta itemprop="gtin13" content="8053672611229">
+  <meta itemprop="category" content="Women &gt; Sunglasses"><span itemprop="color">Gold</span>
+  <img itemprop="image" src="/media/hexagonal.jpg" alt="Hexagonal Flat Lenses">
+  <p itemprop="description">Flat lenses, 54□21-145.</p>
+  <div itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+    <span itemprop="price" content="139.00">€139.00</span><meta itemprop="priceCurrency" content="EUR">
+    <link itemprop="availability" href="https://schema.org/OutOfStock">
+  </div>
+</div>
+<a href="/category/eyewear">More eyewear</a>
+</body></html>

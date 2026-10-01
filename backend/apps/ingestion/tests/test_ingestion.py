@@ -89,7 +89,7 @@ def test_P3_T02_policy_approval_activates_and_changes_withdraw_it(brand):
 
 
 def test_P3_T02_scraping_needs_robots_and_expired_policies_stop_the_source(brand):
-    source = _source(brand, type="ALLOWED_SCRAPE", spider_name="rayban")
+    source = _source(brand, type="ALLOWED_SCRAPE", spider_name="jsonld")
     services.save_policy(
         source=source, facts={name: "" for name in services.POLICY_FACTS} | {"catalog_display_allowed": True},
         actor=None,

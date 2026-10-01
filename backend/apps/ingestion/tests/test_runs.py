@@ -144,3 +144,37 @@ def test_P3_T06_allowed_website_end_to_end(source):
     assert run is not None and run.status == "SUCCEEDED", run and run.error_summary
     assert run.counts["created"] == 2 and run.http_stats["2xx"] >= 1
     assert Variant.objects.filter(source=site).count() == 2
+
+
+def test_P3_T13_shopify_store_imports_into_the_catalog(source):
+    """The sample Shopify spider through the whole import: crawl subprocess → records → normalized products."""
+    shop = Path(__file__).resolve().parents[3] / "scrapers" / "tests" / "fixtures" / "shopify"
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Handler, directory=str(shop)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    site = MerchantSource.objects.create(
+        brand=source.brand, name="Ray-Ban Shopify", type="ALLOWED_SCRAPE", spider_name="shopify",
+        base_url=f"http://127.0.0.1:{server.server_port}/collections/sunglasses", allowed_domains=["127.0.0.1"],
+        ship_scope="WORLDWIDE",
+    )  # fmt: skip
+    SourcePolicy.objects.create(source=site)
+    services.save_category_mapping(
+        source=site, source_category="Women > Sunglasses", category=Category.objects.get(path="sunglasses"), actor=None
+    )
+    services.save_policy(
+        source=site, actor=None,
+        facts={name: "" for name in services.POLICY_FACTS} | {"catalog_display_allowed": True, "robots_allows": True},
+    )  # fmt: skip
+    services.move_source(source=site, to="POLICY_REVIEW", actor=None)
+    services.approve_policy(source=site, expires_at=None, actor=None)
+    site.refresh_from_db()
+    try:
+        run = services.run_source(source=site)
+    finally:
+        server.shutdown()
+    assert run is not None and run.status == "SUCCEEDED", run and run.error_summary
+    assert run.counts["created"] == 3
+    aviator = Product.objects.get(title="Aviator Classic")
+    assert aviator.variants.count() == 2  # two colours of one Shopify product
+    offer = Offer.objects.get(variant__sku="RB3025-001-58")
+    assert (offer.amount, offer.compare_at_amount, offer.currency) == (Decimal("153.00"), Decimal("180.00"), "EUR")
+    assert not Offer.objects.get(variant__sku="RB3025-002-58").in_stock

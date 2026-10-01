@@ -7,6 +7,7 @@ from django.utils import timezone
 from django_celery_beat.models import PeriodicTask
 
 from apps.catalog import selectors as catalog_selectors
+from scrapers.run import spider_names
 
 from .enums import DeadLetterStatus, RunStatus
 from .models import CategoryMapping, DeadLetterRecord, ImportRun, MerchantSource
@@ -117,3 +118,8 @@ def source_health(*, days: int = 7, now=None) -> list[dict]:
             or row["source"].status == "PAUSED"
         )
     return sorted(rows.values(), key=lambda row: (not row["warn"], row["source"].name.lower()))
+
+
+def spiders() -> list[str]:
+    """Website spiders a source can use (scrapers/spiders)."""
+    return spider_names()

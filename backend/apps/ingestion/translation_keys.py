@@ -14,3 +14,8 @@ _ENUMS = {
 
 KEYS = {f"ingestion.{name}.{value}": str(label) for name, choices in _ENUMS.items() for value, label in choices.choices}
 KEYS["ingestion.adapter.google_feed"] = "Google Merchant feed (CSV, TSV, XML)"
+KEYS |= {  # website spiders (scrapers/spiders), offered on the source form
+    "ingestion.spider.jsonld": "Website with schema.org JSON-LD",
+    "ingestion.spider.microdata": "Website with schema.org microdata / RDFa",
+    "ingestion.spider.shopify": "Shopify store",
+}

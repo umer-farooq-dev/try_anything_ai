@@ -22,6 +22,11 @@ def spider_class(name: str):
     return loader.load(name)
 
 
+def spider_names() -> list[str]:
+    """Registered spiders (the console offers these; labels are `ingestion.spider.<name>` translation keys)."""
+    return sorted(SpiderLoader.from_settings(Settings({"SPIDER_MODULES": ["scrapers.spiders"]})).list())
+
+
 def crawl(config: SourceConfig, output_path: str) -> dict:
     process = CrawlerProcess(crawl_settings(config, output_path=output_path), install_root_handler=False)
     crawler = process.create_crawler(spider_class(config.spider_name))
