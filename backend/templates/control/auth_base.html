@@ -12,6 +12,9 @@
         <div class="card-body control-auth">
             {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>{% endfor %}{% endif %}
             {% block auth_content %}{% endblock %}
+            {% if request.user.is_authenticated and request.user.is_staff %}
+            <a class="btn btn-outline-secondary w-100 mt-3" href="{% url 'control:dashboard' %}">{% t 'control.auth.go_to_console' %}</a>
+            {% endif %}
         </div>
     </div>
 </div></div></div></div></div>

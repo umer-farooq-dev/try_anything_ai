@@ -69,6 +69,7 @@ KEYS = {
     "control.login_providers.saved": "Sign-in settings saved.",
     "control.login_providers.missing_credentials": "Enter the client ID and secret before turning this provider on.",
     "control.login_providers.invalid": "Please check the values and try again.",
+    "control.auth.go_to_console": "Go to the console",
     "control.nav.admins": "Admins",
     "control.admins.intro": "Staff who can sign in to this console. There is no admin sign-up: admins are added here. "
     "New admins set up two-factor authentication at their first sign-in.",

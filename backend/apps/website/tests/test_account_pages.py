@@ -41,6 +41,18 @@ def test_P2_T11_staff_two_factor_step_uses_the_console_design(client):
     assert RIZZ in page and PIXIO not in page
 
 
+def test_P2_T11_staff_recovery_codes_page_links_back_to_the_console(client):
+    from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+
+    from conftest import sign_in_staff
+
+    staff = User.objects.create_user("staff@example.com", password=PASSWORD, is_staff=True)
+    sign_in_staff(client, staff)
+    RecoveryCodes.activate(staff)
+    page = client.get("/accounts/2fa/recovery-codes/").content.decode()
+    assert RIZZ in page and 'href="/control/"' in page
+
+
 def test_P2_T11_customer_two_factor_step_uses_the_website_design(client, ada):
     TOTP.activate(ada, generate_totp_secret())
     client.post("/accounts/login/", {"login": "ada@example.com", "password": PASSWORD})
