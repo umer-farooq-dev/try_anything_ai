@@ -55,3 +55,10 @@ class DeadLetterStatus(models.TextChoices):
     OPEN = "OPEN"
     RESOLVED = "RESOLVED"
     IGNORED = "IGNORED"
+
+
+class AlertKind(models.TextChoices):
+    PRICE_SPIKE = "PRICE_SPIKE"
+    CATALOG_DROP = "CATALOG_DROP"
+    SOURCE_PAUSED = "SOURCE_PAUSED"
+    SOURCE_STALE = "SOURCE_STALE"

@@ -10,7 +10,16 @@ from django.db.models import Q
 
 from apps.core.models import BaseModel, ImmutableModel, PublicIdMixin
 
-from .enums import DeadLetterReason, DeadLetterStatus, RunKind, RunStatus, ShipScope, SourceStatus, SourceType
+from .enums import (
+    AlertKind,
+    DeadLetterReason,
+    DeadLetterStatus,
+    RunKind,
+    RunStatus,
+    ShipScope,
+    SourceStatus,
+    SourceType,
+)
 
 
 def default_counts() -> dict:
@@ -174,3 +183,23 @@ class CategoryMapping(BaseModel):
 
     def __str__(self):
         return f"{self.source_id}:{self.source_category}"
+
+
+class CatalogAlert(BaseModel):
+    """ADR-028. P3-T08 raises SOURCE_PAUSED; the other rules and the console acknowledge screen are P3-T18."""
+
+    source = models.ForeignKey(MerchantSource, on_delete=models.CASCADE, related_name="alerts")
+    run = models.ForeignKey(ImportRun, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    kind = models.CharField(max_length=13, choices=AlertKind.choices)
+    details = models.JSONField(default=dict, blank=True)
+    offer = models.ForeignKey("catalog.Offer", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    acknowledged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["source", "acknowledged_at"], name="alert_source_acknowledged")]
+
+    def __str__(self):
+        return f"{self.kind}:{self.source_id}"

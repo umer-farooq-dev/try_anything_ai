@@ -2,10 +2,11 @@
 
 import hashlib
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Value
+from django.db.models import DateTimeField, Exists, ExpressionWrapper, F, OuterRef, Value
 from django.db.models.functions import Concat, Substr
 from django.utils import timezone
 from django.utils.text import slugify
@@ -16,6 +17,7 @@ from apps.core.services import record_audit
 from apps.core.state import StateMachine
 from apps.localization import selectors as l10n
 
+from . import quality
 from .enums import (
     BrandStatus,
     BrandTier,
@@ -27,6 +29,7 @@ from .enums import (
     ProductStatus,
     RightsStatus,
     TryOnMode,
+    UnpublishedReason,
 )
 from .models import Brand, Category, Offer, Product, ProductDimension, ProductMedia, SiteSetting, Variant
 from .schemas import NormalizedProduct
@@ -349,8 +352,69 @@ def _upsert_media(product: Product, variant: Variant, urls: list[str], media_all
             product.save(update_fields=["primary_media", "updated_at"])
 
 
-def confirm_offer(*, source, source_variant_id: str) -> None:
-    """The source still lists the variant with unchanged data: the offer is fresh again (docs/04 Offer.checked_at)."""
-    Offer.objects.filter(source=source, variant__source_variant_id=source_variant_id).update(
-        checked_at=timezone.now(), is_stale=False
+def confirm_offer(*, source, source_variant_id: str) -> Product | None:
+    """The source still lists the variant with unchanged data: the offer is fresh again (docs/04 Offer.checked_at).
+    → its product when that product was STALE and needs re-evaluating."""
+    offers = Offer.objects.filter(source=source, variant__source_variant_id=source_variant_id)
+    was_stale = (
+        offers.filter(is_stale=True, variant__product__status=S.STALE).select_related("variant__product").first()
     )
+    offers.update(checked_at=timezone.now(), is_stale=False)
+    return was_stale.variant.product if was_stale else None
+
+
+# --- Automatic product states (docs/06 Product, P3-T08)
+
+STALE_ARCHIVE_AFTER = timedelta(days=14)
+BLOCKING = {UnpublishedReason.NO_PRICE, UnpublishedReason.NO_TAXONOMY, UnpublishedReason.NO_PERMISSION}
+
+
+def evaluate_product(*, product: Product, policy_ok: bool = True) -> Product:
+    """Score the product and take the automatic steps of docs/06. Staff decisions (REVIEW, ARCHIVED) stay."""
+    product = (
+        Product.objects.select_related("brand", "category")
+        .prefetch_related("variants__offers", "media").get(pk=product.pk)
+    )  # fmt: skip
+    threshold = SiteSetting.objects.get_or_create(pk=1)[0].publish_min_quality
+    points, reasons = quality.score(product, threshold=threshold, policy_ok=policy_ok)
+    if (product.quality_score, product.unpublished_reasons) != (points, reasons):
+        product.quality_score, product.unpublished_reasons = points, reasons
+        product.save(update_fields=["quality_score", "unpublished_reasons", "updated_at"])
+    if product.status == S.IMPORTED:
+        transition_product(product=product, to=S.REVIEW if BLOCKING & set(reasons) else S.VALIDATED,
+                           reason=",".join(reasons))  # fmt: skip
+    if product.status == S.VALIDATED:
+        if reasons:
+            transition_product(product=product, to=S.REVIEW, reason=",".join(reasons))
+        elif product.brand.status == BrandStatus.ACTIVE:  # else it waits, validated, for the brand
+            transition_product(product=product, to=S.PUBLISHED, reason="quality")
+    elif product.status == S.STALE and UnpublishedReason.NO_PRICE not in reasons:
+        transition_product(product=product, to=S.PUBLISHED, reason="fresh offer")
+    return product
+
+
+def mark_stale_offers(*, now=None) -> dict[str, int]:
+    """Offers not confirmed within their source's `stale_after_hours` go stale; a published product whose offers
+    are all stale becomes STALE, and one STALE for 14 days is ARCHIVED (docs/04 Offer, docs/06)."""
+    now = now or timezone.now()
+    offers = (
+        Offer.objects.filter(is_stale=False)
+        .annotate(
+            stale_at=ExpressionWrapper(
+                F("checked_at") + F("source__stale_after_hours") * timedelta(hours=1), output_field=DateTimeField()
+            )  # fmt: skip
+        )
+        .filter(stale_at__lt=now)
+    )
+    stale_offers = offers.update(is_stale=True)
+    fresh = Offer.objects.filter(variant__product=OuterRef("pk"), is_stale=False)
+    hidden = archived = 0
+    for product in Product.objects.filter(status=S.PUBLISHED).exclude(Exists(fresh)):
+        product.unpublished_reasons = sorted(set(product.unpublished_reasons) | {UnpublishedReason.NO_PRICE})
+        product.save(update_fields=["unpublished_reasons", "updated_at"])
+        transition_product(product=product, to=S.STALE, reason="all offers stale")
+        hidden += 1
+    for product in Product.objects.filter(status=S.STALE, updated_at__lt=now - STALE_ARCHIVE_AFTER):
+        transition_product(product=product, to=S.ARCHIVED, reason="stale for 14 days")
+        archived += 1
+    return {"offers": stale_offers, "hidden": hidden, "archived": archived}

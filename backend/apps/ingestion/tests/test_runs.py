@@ -7,12 +7,10 @@ from pathlib import Path
 import pytest
 from django.core.cache import cache
 
-from apps.catalog import services as catalog_services
 from apps.catalog.models import Category, Offer, Product, ProductDimension, ProductMedia, Variant
 from apps.ingestion import services
 from apps.ingestion.adapters import base as adapter_base
 from apps.ingestion.models import DeadLetterRecord, MerchantSource, SourcePolicy, SourceProductRecord
-from apps.localization.models import Currency
 from scrapers.tests.test_scrapers import _Handler
 
 pytestmark = pytest.mark.django_db
@@ -36,41 +34,6 @@ FEED = _feed(_item("RB3025-001"), _item("RB3025-002", color="Black"), _item("RB9
 
 
 @pytest.fixture
-def source():
-    brand = catalog_services.save_brand(
-        name="Ray-Ban", slug="", country="", tier="PREMIUM", status="ACTIVE",
-        is_featured=False, featured_rank=None, description="",
-    )  # fmt: skip
-    source = services.save_source(
-        brand=brand, name="Ray-Ban feed", type="AFFILIATE_FEED", base_url="https://feeds.network.example/rb.xml",
-        allowed_domains=["ray-ban.example"], spider_name="", adapter="google_feed", js_rendered_patterns=[],
-        schedule={"price_minutes": 30, "new_arrivals_hours": 6, "full_hours": 24, "media_days": 7},
-        max_concurrency=1, download_delay_s=Decimal(2), stale_after_hours=48,
-        price_change_alert_percent=Decimal(50), catalog_drop_alert_percent=Decimal(30),
-        content_language="en", ship_scope="WORLDWIDE", ship_countries=[],
-    )  # fmt: skip
-    sunglasses = catalog_services.save_category(
-        name="Sunglasses", slug="", parent=None, kind="SUNGLASSES", garment_type="NONE",
-        default_tryon_mode="LIVE_3D", sort_order=0, is_active=True,
-    )  # fmt: skip
-    services.save_category_mapping(source=source, source_category="Women > Sunglasses", category=sunglasses, actor=None)
-    Currency.objects.create(code="EUR", name="Euro", symbol="€", symbol_position="AFTER")
-    _approve(source)
-    return source
-
-
-def _approve(source):
-    facts = {name: "" for name in services.POLICY_FACTS} | {
-        "catalog_display_allowed": True,
-        "media_display_allowed": True,
-    }
-    services.save_policy(source=source, facts=facts, actor=None)
-    services.move_source(source=source, to="POLICY_REVIEW", actor=None)
-    services.approve_policy(source=source, expires_at=None, actor=None)
-    source.refresh_from_db()
-
-
-@pytest.fixture
 def feed(monkeypatch):
     served = {"body": FEED}
     monkeypatch.setattr(adapter_base, "download", lambda source: (served["body"], 200, {"etag": '"v1"'}))
@@ -90,7 +53,7 @@ def test_P3_T06_the_same_feed_twice_creates_nothing_new(source, feed):
     }  # fmt: skip
     assert first.http_stats["2xx"] == 1
     product = Product.objects.get()  # both variants of RB3025 share one product
-    assert (product.status, product.brand, product.variants.count()) == ("IMPORTED", source.brand, 2)
+    assert (product.status, product.brand, product.variants.count()) == ("PUBLISHED", source.brand, 2)
     assert product.primary_media is not None and ProductDimension.objects.filter(product=product).count() == 3
     rows = _rows()
 

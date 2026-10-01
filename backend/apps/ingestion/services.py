@@ -22,8 +22,25 @@ from apps.localization import selectors as l10n
 
 from .adapters import ADAPTERS, AdapterError, FeedResult, get_adapter
 from .crawl import run_spider
-from .enums import DeadLetterReason, DeadLetterStatus, RunKind, RunStatus, ShipScope, SourceStatus, SourceType
-from .models import CategoryMapping, DeadLetterRecord, ImportRun, MerchantSource, SourcePolicy, SourceProductRecord
+from .enums import (
+    AlertKind,
+    DeadLetterReason,
+    DeadLetterStatus,
+    RunKind,
+    RunStatus,
+    ShipScope,
+    SourceStatus,
+    SourceType,
+)
+from .models import (
+    CatalogAlert,
+    CategoryMapping,
+    DeadLetterRecord,
+    ImportRun,
+    MerchantSource,
+    SourcePolicy,
+    SourceProductRecord,
+)
 from .normalizers import NormalizationError, normalize
 from .schemas import RawProductItem
 
@@ -361,6 +378,33 @@ def _finish(run: ImportRun, source: MerchantSource, status: str, *, error_summar
         if cursor is not None:
             source.last_cursor = cursor or None
     source.save(update_fields=["consecutive_failures", "last_cursor", "updated_at"])
+    _auto_pause(run, source)
+
+
+BLOCKED_RATIO = 0.2  # ADR-011: ≥ 20% 403/429 in a run …
+MAX_FAILED_RUNS = 3  # … or 3 failed runs in a row → PAUSED + alert; never bypass
+
+
+def _auto_pause(run: ImportRun, source: MerchantSource) -> None:
+    total = sum(run.http_stats.values())
+    blocked = run.http_stats.get("403", 0) + run.http_stats.get("429", 0)
+    if total and blocked / total >= BLOCKED_RATIO:
+        reason = f"auto: {round(100 * blocked / total)}% of requests refused (403/429)"
+    elif source.consecutive_failures >= MAX_FAILED_RUNS:
+        reason = f"auto: {source.consecutive_failures} failed runs in a row"
+    else:
+        return
+    if source.status != S.ACTIVE:
+        return
+    SOURCE_STATES.transition(source, S.PAUSED, actor=None, reason=reason)
+    source.paused_reason = reason[:200]
+    source.save(update_fields=["paused_reason", "updated_at"])
+    sync_schedules(source)
+    CatalogAlert.objects.create(
+        source=source, run=run, kind=AlertKind.SOURCE_PAUSED,
+        details={"reason": reason, "http_stats": run.http_stats, "failures": source.consecutive_failures},
+    )  # fmt: skip
+    logger.warning("ingestion.source_paused", source=source.public_id, reason=reason)
 
 
 def _store(run: ImportRun, source: MerchantSource, feed: FeedResult) -> None:
@@ -384,9 +428,9 @@ def _store_item(run: ImportRun, source: MerchantSource, raw: RawProductItem, med
     digest = _payload_hash(raw)
     if SourceProductRecord.objects.filter(source=source, source_variant_id=raw.source_variant_id,
                                           payload_hash=digest).exists():  # fmt: skip
-        catalog_services.confirm_offer(
-            source=source, source_variant_id=raw.source_variant_id
-        )  # still listed, unchanged
+        stale_product = catalog_services.confirm_offer(source=source, source_variant_id=raw.source_variant_id)
+        if stale_product is not None:  # still listed, unchanged: a STALE product can come back
+            catalog_services.evaluate_product(product=stale_product, policy_ok=policy_is_valid(source.policy))
         return "unchanged"
     previous = (
         SourceProductRecord.objects.filter(source=source, source_variant_id=raw.source_variant_id)
@@ -420,6 +464,7 @@ def _store_item(run: ImportRun, source: MerchantSource, raw: RawProductItem, med
         text_changed=text != (raw.title, raw.description),
         media_allowed=media_allowed,
     )
+    catalog_services.evaluate_product(product=result.product, policy_ok=policy_is_valid(source.policy))
     return "created" if result.created else "updated"
 
 
