@@ -151,6 +151,7 @@ def _regions(mask: np.ndarray) -> int:
 
 
 def count_people(image: Image.Image) -> int:
+    os.environ.setdefault("GLOG_minloglevel", "2")  # MediaPipe's native INFO/WARNING lines flood worker logs
     from mediapipe import Image as MpImage
     from mediapipe import ImageFormat
     from mediapipe.tasks.python import BaseOptions, vision

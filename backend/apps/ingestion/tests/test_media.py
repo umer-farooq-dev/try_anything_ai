@@ -111,3 +111,13 @@ def test_P3_T09_pose_model_finds_nobody_in_a_product_shot(monkeypatch):
     """The real MediaPipe model (downloaded once, hash-checked)."""
     monkeypatch.undo()  # drop the test double from conftest
     assert media.count_people(_image((640, 480), [(200, 150, 440, 330)])) == 0
+
+
+def test_P3_T09_a_product_waits_for_its_images_instead_of_going_to_review(source, feed, images):
+    from apps.catalog.models import SiteSetting
+
+    SiteSetting.objects.update_or_create(pk=1, defaults={"publish_min_quality": 90})  # needs the image points
+    images["body"] = png((1200, 900), [(300, 200, 900, 700)])
+    services.run_source(source=source)
+    product = Product.objects.get()
+    assert (product.status, product.quality_score, product.unpublished_reasons) == ("PUBLISHED", 95, [])

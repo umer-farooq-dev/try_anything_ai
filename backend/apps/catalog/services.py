@@ -561,6 +561,11 @@ def evaluate_product(*, product: Product, policy_ok: bool = True) -> Product:
     if product.status == S.IMPORTED:
         transition_product(product=product, to=S.REVIEW if BLOCKING & set(reasons) else S.VALIDATED,
                            reason=",".join(reasons))  # fmt: skip
+    # Images not downloaded yet have no size: a score held back only by that waits for the media step (P3-T09)
+    # instead of sending the product to staff review.
+    media_pending = any(m.width == 0 and m.rights_status == RightsStatus.APPROVED for m in product.media.all())
+    if product.status == S.VALIDATED and media_pending and not BLOCKING & set(reasons):
+        return product
     if product.status == S.VALIDATED:
         if reasons:
             transition_product(product=product, to=S.REVIEW, reason=",".join(reasons))
