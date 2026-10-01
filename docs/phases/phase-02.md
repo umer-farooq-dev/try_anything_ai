@@ -29,7 +29,7 @@ Guests can use the site safely with limits; users can sign up, sign in (email or
 | P2-T11 | Website (Pixio): allauth templates for login, signup, verify, reset, Google callback, MFA, reauth; account/security, account/privacy pages; consent sheet JS module |
 | P2-T12 | Purge tasks: expired guests, revoked session meta (`09` §1) |
 | P2-T13 | Control: users & sessions (view, suspend, revoke), consents/data requests (view), roles matrix (read-only). *Users list + search + Active/Suspended toggle done early (founder, 2026-10-01).* |
-| P2-T14 | Control: languages (add/edit/enable), translation keys, translations (draft/publish, CSV import/export, coverage per language), currencies, currency rates, countries, default language/currency (Super Admin + re-auth) — all audited |
+| P2-T14 | Control: languages (add/edit/enable), translation keys, translations (draft/publish, CSV import/export, coverage per language), currencies, currency rates, countries, default language/currency (Super Admin + re-auth) — all audited. *New languages/currencies start disabled; language codes must be ones Django's i18n engine knows (`settings.LANGUAGES`). Translation keys are code-declared (read-only in the console); staff translate them.* |
 | P2-T15 | `content` app: ContentPage, EmailTemplate + translations, safe markdown rendering, control screens; all account emails (verify, reset, security notices) sent from EmailTemplate in the recipient's language |
 | P2-T16 | `TranslationProvider` interface + FakeTranslationProvider; `localization.translate_content` task (F11); control translation review queue (DRAFT/outdated rows per language); real provider once OQ-11 is resolved |
 

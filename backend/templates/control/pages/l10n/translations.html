@@ -1,0 +1,45 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.translations' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.translations' %} · {{ language.name }}{% endblock %}
+{% block page_content %}
+<div class="d-flex flex-wrap gap-2 pt-3 mb-3">{% for lang in languages %}<a class="btn btn-sm {% if lang.code == language.code %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'control:l10n_translations' lang.code %}">{{ lang.code }} · {{ lang.coverage }}%</a>{% endfor %}</div>
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-center justify-content-between">
+    <form class="d-flex flex-wrap gap-2" method="get" role="search">
+        <select class="form-select w-auto" name="state" aria-label="{% t 'control.l10n.status' %}">{% for value in states %}{% with key='control.l10n.state.'|add:value %}<option value="{{ value }}"{% if value == state %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+        <input class="form-control w-auto" type="search" name="q" value="{{ search }}" placeholder="{% t 'control.l10n.search' %}" aria-label="{% t 'control.l10n.search' %}">
+        <button class="btn btn-outline-primary" type="submit">{% t 'control.l10n.search_button' %}</button>
+    </form>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'control:l10n_export' language.code %}">{% t 'control.l10n.export' %}</a>
+        {% if can_edit %}
+        <form method="post" action="{% url 'control:l10n_import' language.code %}" enctype="multipart/form-data" class="d-flex gap-2">{% csrf_token %}
+            <input class="form-control" type="file" name="file" accept=".csv,text/csv" required aria-label="{% t 'control.l10n.import' %}" title="{% t 'control.l10n.import_help' %}">
+            <button class="btn btn-outline-secondary text-nowrap" type="submit">{% t 'control.l10n.import' %}</button>
+        </form>
+        <form method="post" action="{% url 'control:l10n_publish_all' language.code %}">{% csrf_token %}<button class="btn btn-primary text-nowrap" type="submit">{% t 'control.l10n.publish_all' %}</button></form>
+        {% endif %}
+    </div>
+</div></div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table mb-0 align-top">
+    <thead class="table-light"><tr><th scope="col" style="width:22%">{% t 'control.l10n.key' %}</th><th scope="col" style="width:30%">{% t 'control.l10n.source' %}</th><th scope="col">{% t 'control.l10n.translation' %}</th></tr></thead>
+    <tbody>{% for row in rows %}
+        <tr>
+            <td><code class="text-break">{{ row.namespace }}.{{ row.key }}</code><div class="mt-1">{% if not row.translation_id %}<span class="badge bg-danger-subtle text-danger">{% t 'control.l10n.state.missing' %}</span>{% elif row.status == 'PUBLISHED' %}<span class="badge bg-success-subtle text-success">{% t 'control.l10n.state.published' %}</span>{% else %}<span class="badge bg-warning-subtle text-warning">{% t 'control.l10n.state.draft' %}</span>{% endif %}{% if row.outdated %} <span class="badge bg-info-subtle text-info">{% t 'control.l10n.state.outdated' %}</span>{% endif %}</div></td>
+            <td class="text-break">{{ row.source_text }}{% if row.placeholders %}<div class="form-text">{% t 'control.l10n.placeholders' placeholders=row.placeholders|join:', ' %}</div>{% endif %}</td>
+            <td>{% if can_edit %}
+                <form method="post">{% csrf_token %}<input type="hidden" name="key_id" value="{{ row.pk }}">
+                    <textarea class="form-control mb-2" name="value" rows="2" required aria-label="{% t 'control.l10n.translation' %} {{ row.namespace }}.{{ row.key }}"{% if language.direction == 'RTL' %} dir="rtl"{% endif %}>{{ row.value|default:'' }}</textarea>
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.l10n.save_draft' %}</button>
+                    <button class="btn btn-sm btn-primary" type="submit" name="publish" value="1">{% t 'control.l10n.publish' %}</button>
+                </form>
+            {% else %}<span{% if language.direction == 'RTL' %} dir="rtl"{% endif %}>{{ row.value|default:'—' }}</span>{% endif %}</td>
+        </tr>
+    {% empty %}<tr><td colspan="3" class="text-center text-muted py-4">{% t 'control.l10n.empty' %}</td></tr>{% endfor %}</tbody>
+</table></div>
+<nav class="d-flex justify-content-between align-items-center mt-3">
+    <span class="text-muted">{% t 'control.l10n.page' number=rows.number total=rows.paginator.num_pages %}</span>
+    <div class="btn-group">{% if rows.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?state={{ state }}&amp;q={{ search|urlencode }}&amp;page={{ rows.previous_page_number }}">{% t 'control.activity.previous' %}</a>{% endif %}{% if rows.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?state={{ state }}&amp;q={{ search|urlencode }}&amp;page={{ rows.next_page_number }}">{% t 'control.activity.next' %}</a>{% endif %}</div>
+</nav>
+</div></div>
+{% endblock %}

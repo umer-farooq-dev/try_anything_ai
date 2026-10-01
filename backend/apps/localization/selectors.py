@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import Q
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.utils import timezone
 from django.utils.translation.trans_real import parse_accept_lang_header
 
@@ -201,3 +201,77 @@ def summary() -> dict:
         "default_language": languages()[default_language],
         "default_currency": currencies()[default_currency],
     }
+
+
+# --- Control console (P2-T14)
+
+
+def console_languages() -> list[Language]:
+    """All languages (disabled too) with `published` count and `coverage` % of translation keys."""
+    total = TranslationKey.objects.count() or 1
+    rows = Language.objects.annotate(
+        published=Count("translations", filter=Q(translations__status=TranslationStatus.PUBLISHED))
+    ).order_by("code")
+    for row in rows:
+        row.coverage = round(row.published * 100 / total)  # type: ignore[attr-defined]
+    return list(rows)
+
+
+TRANSLATION_FILTERS = ("all", "missing", "draft", "outdated", "published")
+
+
+def console_translations(language: Language, *, state: str = "all", search: str = ""):
+    """Every key with this language's translation (value/status/outdated) for the editor, filtered."""
+    mine = Translation.objects.filter(language=language, translation_key=OuterRef("pk"))
+    rows = TranslationKey.objects.annotate(
+        translation_id=Subquery(mine.values("id")[:1]),
+        value=Subquery(mine.values("value")[:1]),
+        status=Subquery(mine.values("status")[:1]),
+        outdated=Subquery(mine.values("is_outdated")[:1]),
+    ).order_by("namespace", "key")
+    if state == "missing":
+        rows = rows.filter(translation_id__isnull=True)
+    elif state == "draft":
+        rows = rows.filter(status=TranslationStatus.DRAFT)
+    elif state == "outdated":
+        rows = rows.filter(outdated=True)
+    elif state == "published":
+        rows = rows.filter(status=TranslationStatus.PUBLISHED)
+    if search := search.strip():
+        rows = rows.filter(Q(namespace__icontains=search) | Q(key__icontains=search) | Q(source_text__icontains=search))
+    return rows
+
+
+def console_currencies():
+    return Currency.objects.order_by("code")
+
+
+def console_rates():
+    return CurrencyRate.objects.select_related("base_currency", "quote_currency").order_by("-effective_at", "-id")
+
+
+def console_countries(search: str = ""):
+    rows = Country.objects.select_related("default_language", "default_currency").order_by("name")
+    if search := search.strip():
+        rows = rows.filter(Q(code__iexact=search) | Q(name__icontains=search))
+    return rows
+
+
+def console_settings() -> LocalizationSettings:
+    return LocalizationSettings.objects.select_related("default_language", "default_currency").get(id=1)
+
+
+def console_language_queryset():
+    return Language.objects.all()
+
+
+def translation_for(language: Language, key_id: int) -> Translation | None:
+    return (
+        Translation.objects.select_related("translation_key", "language")
+        .filter(language=language, translation_key_id=key_id)
+        .first()
+    )
+
+
+def translation_key(key_id: int) -> TranslationKey | None:
+    return TranslationKey.objects.filter(pk=key_id).first()

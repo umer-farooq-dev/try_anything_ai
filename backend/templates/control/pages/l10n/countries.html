@@ -1,0 +1,23 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.countries' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.countries' %}{% endblock %}
+{% block page_content %}
+<div class="card mt-3"><div class="card-header">
+    <form class="d-flex gap-2" method="get" role="search"><input class="form-control" type="search" name="q" value="{{ search }}" placeholder="{% t 'control.l10n.search' %}" aria-label="{% t 'control.l10n.search' %}"><button class="btn btn-primary" type="submit">{% t 'control.l10n.search_button' %}</button></form>
+</div><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.l10n.country' %}</th><th scope="col">{% t 'control.l10n.default_language' %}</th><th scope="col">{% t 'control.l10n.default_currency' %}</th><th scope="col">{% t 'control.l10n.enabled' %}</th><th scope="col"><span class="visually-hidden">{% t 'control.l10n.actions' %}</span></th></tr></thead>
+    <tbody>{% for country in countries %}
+        <tr>
+            <td><code>{{ country.code }}</code> {{ country.name }}</td>
+            <td><select class="form-select form-select-sm" name="default_language" form="country-{{ country.code }}"{% if not can_edit %} disabled{% endif %} aria-label="{% t 'control.l10n.default_language' %}"><option value="">{% t 'control.l10n.site_default' %}</option>{% for lang in languages %}<option value="{{ lang.code }}"{% if country.default_language and country.default_language.code == lang.code %} selected{% endif %}>{{ lang.code }} · {{ lang.name }}</option>{% endfor %}</select></td>
+            <td><select class="form-select form-select-sm" name="default_currency" form="country-{{ country.code }}"{% if not can_edit %} disabled{% endif %} aria-label="{% t 'control.l10n.default_currency' %}"><option value="">{% t 'control.l10n.site_default' %}</option>{% for cur in currencies %}<option value="{{ cur.code }}"{% if country.default_currency and country.default_currency.code == cur.code %} selected{% endif %}>{{ cur.code }}</option>{% endfor %}</select></td>
+            <td><div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="enabled" form="country-{{ country.code }}"{% if country.enabled %} checked{% endif %}{% if not can_edit %} disabled{% endif %} aria-label="{% t 'control.l10n.enabled' %}"></div></td>
+            <td class="text-end">{% if can_edit %}<form id="country-{{ country.code }}" method="post">{% csrf_token %}<input type="hidden" name="code" value="{{ country.code }}"><button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.l10n.save' %}</button></form>{% endif %}</td>
+        </tr>
+    {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">{% t 'control.l10n.empty' %}</td></tr>{% endfor %}</tbody>
+</table></div>
+<nav class="d-flex justify-content-between align-items-center mt-3"><span class="text-muted">{% t 'control.l10n.page' number=countries.number total=countries.paginator.num_pages %}</span>
+<div class="btn-group">{% if countries.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ search|urlencode }}&amp;page={{ countries.previous_page_number }}">{% t 'control.activity.previous' %}</a>{% endif %}{% if countries.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ search|urlencode }}&amp;page={{ countries.next_page_number }}">{% t 'control.activity.next' %}</a>{% endif %}</div></nav>
+</div></div>
+{% endblock %}

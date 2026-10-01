@@ -1,0 +1,22 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% if currency %}{% t 'control.l10n.edit_currency' %}{% else %}{% t 'control.l10n.add_currency' %}{% endif %}{% endblock %}
+{% block page_title %}{% if currency %}{% t 'control.l10n.edit_currency' %}{% else %}{% t 'control.l10n.add_currency' %}{% endif %}{% endblock %}
+{% block page_content %}
+<div class="row pt-3"><div class="col-lg-6"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+        {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+        <div class="mb-3"><label class="form-label" for="code">{% t 'control.l10n.code' %}</label>
+            <input class="form-control text-uppercase" id="code" name="code" minlength="3" maxlength="3" required value="{{ form.code.value|default:'' }}"{% if currency %} readonly{% endif %}>
+            <div class="form-text">{% t 'control.l10n.currency_code_help' %}</div></div>
+        <div class="mb-3"><label class="form-label" for="name">{% t 'control.l10n.name' %}</label><input class="form-control" id="name" name="name" maxlength="80" required value="{{ form.name.value|default:'' }}"></div>
+        <div class="row">
+            <div class="col-md-4 mb-3"><label class="form-label" for="symbol">{% t 'control.l10n.symbol' %}</label><input class="form-control" id="symbol" name="symbol" maxlength="8" required value="{{ form.symbol.value|default:'' }}"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="minor-units">{% t 'control.l10n.minor_units' %}</label><input class="form-control" id="minor-units" name="minor_units" type="number" min="0" max="4" required value="{{ form.minor_units.value|default_if_none:2 }}"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="position">{% t 'control.l10n.symbol_position' %}</label>
+                <select class="form-select" id="position" name="symbol_position">{% for value in positions %}{% with key='control.l10n.position.'|add:value|lower %}<option value="{{ value }}"{% if form.symbol_position.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select></div>
+        </div>
+        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">{% t 'control.l10n.save' %}</button><a class="btn btn-outline-secondary" href="{% url 'control:l10n_currencies' %}">{% t 'control.l10n.cancel' %}</a></div>
+    </form>
+</div></div></div></div>
+{% endblock %}

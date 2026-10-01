@@ -1,10 +1,13 @@
 """Write side of localization. Every staff change is audited and invalidates the cached catalog."""
 
+import csv
 import hashlib
+import io
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import formats, timezone, translation
@@ -74,7 +77,9 @@ def save_translation(
 def publish_translation(*, translation: Translation, actor=None) -> Translation:
     expected = translation.translation_key.placeholders
     if placeholders(translation.value) != sorted(expected):
-        raise DomainError("VALIDATION_ERROR", fields={"value": [f"Placeholders must be exactly: {expected}"]})
+        raise DomainError(
+            "VALIDATION_ERROR", fields={"value": ["placeholders_mismatch"]}, details={"placeholders": expected}
+        )
     translation.status = TranslationStatus.PUBLISHED
     translation.published_by = actor
     translation.published_at = timezone.now()
@@ -97,11 +102,11 @@ def set_defaults(*, language: Language | None = None, currency: Currency | None 
         before = {"language": row.default_language_id, "currency": row.default_currency_id}
         if language is not None:
             if not language.enabled:
-                raise DomainError("VALIDATION_ERROR", fields={"language": ["The default language must be enabled."]})
+                raise DomainError("VALIDATION_ERROR", fields={"language": ["must_be_enabled"]})
             row.default_language = language
         if currency is not None:
             if not currency.enabled:
-                raise DomainError("VALIDATION_ERROR", fields={"currency": ["The default currency must be enabled."]})
+                raise DomainError("VALIDATION_ERROR", fields={"currency": ["must_be_enabled"]})
             row.default_currency = currency
         row.save()
         record_audit(
@@ -119,7 +124,7 @@ def set_enabled(*, obj: Language | Currency, enabled: bool, actor=None):
     if not enabled:
         default_language, default_currency = selectors.defaults()
         if obj.code in (default_language, default_currency):
-            raise DomainError("VALIDATION_ERROR", fields={"enabled": ["The default cannot be disabled."]})
+            raise DomainError("VALIDATION_ERROR", fields={"enabled": ["default_cannot_be_disabled"]})
     obj.enabled = enabled
     obj.save(update_fields=["enabled", "updated_at"])
     record_audit(
@@ -143,11 +148,11 @@ def add_rate(
     actor=None,
 ) -> CurrencyRate:
     if base == quote:
-        raise DomainError("VALIDATION_ERROR", fields={"quote_currency": ["Must differ from the base currency."]})
+        raise DomainError("VALIDATION_ERROR", fields={"quote_currency": ["same_as_base"]})
     if rate <= 0:
-        raise DomainError("VALIDATION_ERROR", fields={"rate": ["Must be greater than zero."]})
+        raise DomainError("VALIDATION_ERROR", fields={"rate": ["must_be_positive"]})
     if expires_at is not None and expires_at <= effective_at:
-        raise DomainError("VALIDATION_ERROR", fields={"expires_at": ["Must be after the effective time."]})
+        raise DomainError("VALIDATION_ERROR", fields={"expires_at": ["must_be_after_effective"]})
     row = CurrencyRate.objects.create(
         base_currency=base,
         quote_currency=quote,
@@ -196,3 +201,130 @@ def format_money(*, amount: Decimal, currency: str, language: str, display_curre
     converted = format_amount(Decimal(amount) * rate.rate, all_currencies[display_currency], language=language)
     estimate = selectors.t("money.approx", language=language, amount=converted)
     return MoneyDisplay(original, estimate, rate.effective_at)
+
+
+# --- Control console (P2-T14). Languages/currencies are never deleted (rows are referenced); they are disabled.
+
+
+def _audit(action: str, obj, actor, before=None, after=None) -> None:
+    record_audit(
+        action=action,
+        target_type=obj._meta.label_lower,
+        target_public_id=getattr(obj, "code", str(obj.pk)),
+        actor=actor,
+        before=before,
+        after=after,
+    )
+
+
+def save_language(
+    *, code: str, name: str, native_name: str, direction: str, language: Language | None = None, actor=None
+) -> Language:
+    """Create (language=None) or edit. Codes must be ones Django's i18n engine knows (its catalogs, plural rules)."""
+    code = code.strip().lower()
+    if language is None:
+        if code not in dict(settings.LANGUAGES):
+            raise DomainError("VALIDATION_ERROR", fields={"code": ["unknown_language"]})
+        if Language.objects.filter(code=code).exists():
+            raise DomainError("ALREADY_EXISTS", fields={"code": ["already_exists"]})
+        language = Language(code=code, enabled=False)  # added disabled: translate first, then enable
+    before = {"name": language.name, "native_name": language.native_name, "direction": language.direction}
+    language.name, language.native_name, language.direction = name.strip(), native_name.strip(), direction
+    language.full_clean()
+    language.save()
+    _audit("language.saved", language, actor, before=before, after={"name": language.name, "direction": direction})
+    invalidate_cache()
+    return language
+
+
+def save_currency(
+    *, code: str, name: str, symbol: str, minor_units: int, symbol_position: str, currency=None, actor=None
+) -> Currency:
+    code = code.strip().upper()
+    if currency is None:
+        if Currency.objects.filter(code=code).exists():
+            raise DomainError("ALREADY_EXISTS", fields={"code": ["already_exists"]})
+        currency = Currency(code=code, enabled=False)
+    before = {"name": currency.name, "symbol": currency.symbol, "minor_units": currency.minor_units}
+    currency.name, currency.symbol = name.strip(), symbol.strip()
+    currency.minor_units, currency.symbol_position = minor_units, symbol_position
+    currency.full_clean()
+    currency.save()
+    after = {"name": currency.name, "symbol": currency.symbol, "minor_units": minor_units}
+    _audit("currency.saved", currency, actor, before=before, after=after)
+    invalidate_cache()
+    return currency
+
+
+def save_country(*, country, enabled: bool, default_language: str, default_currency: str, actor=None):
+    """ADR-027: enabled countries appear in the viewer switcher; per-country default language/currency (optional)."""
+    language = Language.objects.filter(code=default_language, enabled=True).first() if default_language else None
+    currency = Currency.objects.filter(code=default_currency, enabled=True).first() if default_currency else None
+    if (default_language and language is None) or (default_currency and currency is None):
+        raise DomainError("VALIDATION_ERROR", fields={"default": ["must_be_enabled"]})
+    before = {"enabled": country.enabled}
+    country.enabled, country.default_language, country.default_currency = enabled, language, currency
+    country.save()
+    after = {"enabled": enabled, "default_language": default_language, "default_currency": default_currency}
+    _audit("country.saved", country, actor, before=before, after=after)
+    invalidate_cache()
+    return country
+
+
+def publish_drafts(*, language: Language, actor=None) -> tuple[int, int]:
+    """Publish every DRAFT of a language; rows whose placeholders do not match stay DRAFT. → (published, skipped)."""
+    published = skipped = 0
+    for row in Translation.objects.filter(language=language, status=TranslationStatus.DRAFT).select_related(
+        "translation_key", "language"
+    ):
+        try:
+            publish_translation(translation=row, actor=actor)
+            published += 1
+        except DomainError:
+            skipped += 1
+    return published, skipped
+
+
+CSV_FIELDS = ["key", "source_text", "value", "status"]
+
+
+def export_translations_csv(*, language: Language) -> str:
+    """One row per key: translators fill `value`; import turns non-empty values into DRAFTs."""
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=CSV_FIELDS)
+    writer.writeheader()
+    existing = {
+        row.translation_key_id: row for row in Translation.objects.filter(language=language).only("value", "status")
+    }
+    for key in TranslationKey.objects.all():
+        row = existing.get(key.pk)
+        writer.writerow(
+            {
+                "key": key.full_key,
+                "source_text": key.source_text,
+                "value": row.value if row else "",
+                "status": row.status if row else "",
+            }
+        )
+    return buffer.getvalue()
+
+
+def import_translations_csv(*, language: Language, text: str, actor=None) -> dict[str, int]:
+    """Saves changed, non-empty values as MANUAL drafts (publish separately). Unknown keys are skipped."""
+    keys = {key.full_key: key for key in TranslationKey.objects.all()}
+    current = dict(Translation.objects.filter(language=language).values_list("translation_key_id", "value"))
+    counts = {"saved": 0, "unchanged": 0, "unknown": 0}
+    try:
+        rows = list(csv.DictReader(io.StringIO(text)))
+    except csv.Error as exc:
+        raise DomainError("VALIDATION_ERROR", fields={"file": ["invalid_csv"]}) from exc
+    for row in rows:
+        key, value = keys.get((row.get("key") or "").strip()), (row.get("value") or "").strip()
+        if key is None:
+            counts["unknown"] += 1
+        elif not value or current.get(key.pk) == value:
+            counts["unchanged"] += 1
+        else:
+            save_translation(translation_key=key, language=language, value=value, actor=actor)
+            counts["saved"] += 1
+    return counts

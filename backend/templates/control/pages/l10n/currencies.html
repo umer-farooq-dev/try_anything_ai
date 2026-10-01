@@ -1,0 +1,24 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.currencies' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.currencies' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex justify-content-end pt-3 mb-3">{% if perms.localization.add_currency %}<a class="btn btn-primary" href="{% url 'control:l10n_currency_new' %}"><i class="iconoir-plus me-1"></i>{% t 'control.l10n.add_currency' %}</a>{% endif %}</div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.l10n.code' %}</th><th scope="col">{% t 'control.l10n.name' %}</th><th scope="col">{% t 'control.l10n.symbol' %}</th><th scope="col">{% t 'control.l10n.minor_units' %}</th><th scope="col">{% t 'control.l10n.status' %}</th><th scope="col" class="text-end">{% t 'control.l10n.actions' %}</th></tr></thead>
+    <tbody>{% for cur in currencies %}
+        <tr>
+            <td><code>{{ cur.code }}</code>{% if cur.code == default_code %} <span class="badge bg-primary-subtle text-primary">{% t 'control.l10n.default' %}</span>{% endif %}</td><td>{{ cur.name }}</td><td>{{ cur.symbol }}</td><td>{{ cur.minor_units }}</td>
+            <td>
+                <form method="post" action="{% url 'control:l10n_currency_toggle' cur.code %}" class="d-flex align-items-center gap-2">{% csrf_token %}
+                    <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="enabled" data-autosubmit{% if cur.enabled %} checked{% endif %}{% if not perms.localization.change_currency %} disabled{% endif %} aria-label="{% t 'control.l10n.enabled' %}"></div>
+                    {% if cur.enabled %}<span class="badge bg-success-subtle text-success">{% t 'control.l10n.enabled' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.l10n.disabled' %}</span>{% endif %}
+                    <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.l10n.save' %}</button></noscript>
+                </form>
+            </td>
+            <td class="text-end">{% if perms.localization.change_currency %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'control:l10n_currency_edit' cur.code %}">{% t 'control.l10n.edit' %}</a>{% endif %}</td>
+        </tr>
+    {% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'control/js/autosubmit.js' %}"></script>{% endblock %}

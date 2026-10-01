@@ -28,6 +28,27 @@ NAV = (
         ),
     ),
     Group(
+        "control.nav.localization",
+        (
+            Item("control.nav.languages", "iconoir-language", "control:l10n_languages", "localization.view_language"),
+            Item(
+                "control.nav.translations",
+                "iconoir-translate",
+                "control:l10n_translations_home",
+                "localization.view_translation",
+            ),
+            Item("control.nav.currencies", "iconoir-coins", "control:l10n_currencies", "localization.view_currency"),
+            Item("control.nav.rates", "iconoir-graph-up", "control:l10n_rates", "localization.view_currencyrate"),
+            Item("control.nav.countries", "iconoir-globe", "control:l10n_countries", "localization.view_country"),
+            Item(
+                "control.nav.defaults",
+                "iconoir-settings",
+                "control:l10n_defaults",
+                "localization.change_localizationsettings",
+            ),
+        ),
+    ),
+    Group(
         "control.nav.settings",
         (
             Item("control.nav.admins", "iconoir-user-crown", "control:admins", "accounts.manage_staff"),

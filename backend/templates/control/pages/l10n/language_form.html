@@ -1,0 +1,19 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% if language %}{% t 'control.l10n.edit_language' %}{% else %}{% t 'control.l10n.add_language' %}{% endif %}{% endblock %}
+{% block page_title %}{% if language %}{% t 'control.l10n.edit_language' %}{% else %}{% t 'control.l10n.add_language' %}{% endif %}{% endblock %}
+{% block page_content %}
+<div class="row pt-3"><div class="col-lg-6"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+        {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+        <div class="mb-3"><label class="form-label" for="code">{% t 'control.l10n.code' %}</label>
+            <input class="form-control" id="code" name="code" maxlength="35" required value="{{ form.code.value|default:'' }}"{% if language %} readonly{% endif %}>
+            <div class="form-text">{% t 'control.l10n.language_code_help' %}</div></div>
+        <div class="mb-3"><label class="form-label" for="name">{% t 'control.l10n.name' %}</label><input class="form-control" id="name" name="name" maxlength="80" required value="{{ form.name.value|default:'' }}"></div>
+        <div class="mb-3"><label class="form-label" for="native-name">{% t 'control.l10n.native_name' %}</label><input class="form-control" id="native-name" name="native_name" maxlength="80" required value="{{ form.native_name.value|default:'' }}"></div>
+        <div class="mb-3"><label class="form-label" for="direction">{% t 'control.l10n.direction' %}</label>
+            <select class="form-select" id="direction" name="direction">{% for value in directions %}{% with key='control.l10n.direction.'|add:value|lower %}<option value="{{ value }}"{% if form.direction.value == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select></div>
+        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">{% t 'control.l10n.save' %}</button><a class="btn btn-outline-secondary" href="{% url 'control:l10n_languages' %}">{% t 'control.l10n.cancel' %}</a></div>
+    </form>
+</div></div></div></div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.defaults' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.defaults' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.l10n.defaults_intro' %}</p>
+<div class="row"><div class="col-lg-6"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="language">{% t 'control.l10n.default_language' %}</label>
+            <select class="form-select" id="language" name="language">{% for lang in languages %}<option value="{{ lang.code }}"{% if lang.code == settings.default_language.code %} selected{% endif %}>{{ lang.code }} · {{ lang.name }}</option>{% endfor %}</select></div>
+        <div class="mb-3"><label class="form-label" for="currency">{% t 'control.l10n.default_currency' %}</label>
+            <select class="form-select" id="currency" name="currency">{% for cur in currencies %}<option value="{{ cur.code }}"{% if cur.code == settings.default_currency.code %} selected{% endif %}>{{ cur.code }} · {{ cur.name }}</option>{% endfor %}</select></div>
+        <button class="btn btn-primary" type="submit">{% t 'control.l10n.save' %}</button>
+    </form>
+</div></div></div></div>
+{% endblock %}

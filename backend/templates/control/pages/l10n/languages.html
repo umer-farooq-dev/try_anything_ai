@@ -1,0 +1,30 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.languages' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.languages' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex justify-content-end pt-3 mb-3">{% if perms.localization.add_language %}<a class="btn btn-primary" href="{% url 'control:l10n_language_new' %}"><i class="iconoir-plus me-1"></i>{% t 'control.l10n.add_language' %}</a>{% endif %}</div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.l10n.code' %}</th><th scope="col">{% t 'control.l10n.name' %}</th><th scope="col">{% t 'control.l10n.direction' %}</th><th scope="col">{% t 'control.l10n.coverage' %}</th><th scope="col">{% t 'control.l10n.status' %}</th><th scope="col" class="text-end">{% t 'control.l10n.actions' %}</th></tr></thead>
+    <tbody>{% for lang in languages %}
+        <tr>
+            <td><code>{{ lang.code }}</code>{% if lang.code == default_code %} <span class="badge bg-primary-subtle text-primary">{% t 'control.l10n.default' %}</span>{% endif %}</td>
+            <td>{{ lang.name }} <small class="text-muted">· {{ lang.native_name }}</small></td>
+            <td>{% if lang.direction == 'RTL' %}{% t 'control.l10n.direction.rtl' %}{% else %}{% t 'control.l10n.direction.ltr' %}{% endif %}</td>
+            <td style="min-width:140px"><div class="progress" style="height:6px" role="progressbar" aria-valuenow="{{ lang.coverage }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ lang.coverage }}%"></div></div><small class="text-muted">{{ lang.coverage }}% · {{ lang.published }}</small></td>
+            <td>
+                <form method="post" action="{% url 'control:l10n_language_toggle' lang.code %}" class="d-flex align-items-center gap-2">{% csrf_token %}
+                    <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="enabled" data-autosubmit{% if lang.enabled %} checked{% endif %}{% if not perms.localization.change_language %} disabled{% endif %} aria-label="{% t 'control.l10n.enabled' %}"></div>
+                    {% if lang.enabled %}<span class="badge bg-success-subtle text-success">{% t 'control.l10n.enabled' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.l10n.disabled' %}</span>{% endif %}
+                    <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.l10n.save' %}</button></noscript>
+                </form>
+            </td>
+            <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'control:l10n_translations' lang.code %}">{% t 'control.l10n.translate' %}</a>
+                {% if perms.localization.change_language %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'control:l10n_language_edit' lang.code %}">{% t 'control.l10n.edit' %}</a>{% endif %}
+            </td>
+        </tr>
+    {% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'control/js/autosubmit.js' %}"></script>{% endblock %}
