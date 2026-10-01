@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><title>Aviator Classic</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProductGroup",
+  "productGroupID": "RB3025",
+  "name": "Aviator Classic",
+  "description": "<p>Metal frame. Size 58□14-135</p>",
+  "brand": {"@type": "Brand", "name": "Ray-Ban"},
+  "category": "Women > Sunglasses",
+  "audience": {"@type": "PeopleAudience", "suggestedGender": "female"},
+  "image": ["/img/rb3025-gold.jpg"],
+  "additionalProperty": [{"@type": "PropertyValue", "name": "Bridge", "value": "14 mm"}],
+  "hasVariant": [
+    {"@type": "Product", "sku": "RB3025-001-58", "gtin13": "8053672000014", "color": "Gold / Green", "size": "58",
+     "offers": {"@type": "Offer", "price": "153.00", "priceCurrency": "EUR", "availability": "https://schema.org/InStock",
+                "url": "/p/aviator?sku=RB3025-001-58"}},
+    {"@type": "Product", "sku": "RB3025-002-58", "color": "Black", "size": "58",
+     "offers": {"@type": "Offer", "price": "153.00", "priceCurrency": "EUR", "availability": "https://schema.org/OutOfStock",
+                "url": "/p/aviator?sku=RB3025-002-58"}}
+  ]
+}
+</script></head>
+<body><a href="/p/round">Round</a> <a href="/private/secret">Hidden</a> <a href="https://elsewhere.example/p/x">Other</a></body></html>

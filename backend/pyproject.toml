@@ -31,6 +31,11 @@ dependencies = [
     "markdown-it-py>=3,<5",
     "pydantic>=2.9,<3",
     "price-parser>=0.4,<1",
+    "scrapy>=2.13,<3",
+    "scrapy-playwright>=0.0.43,<1",
+    "extruct>=0.18,<1",
+    "w3lib>=2.2,<3",
+    "playwright>=1.50,<2",
 ]
 
 [dependency-groups]

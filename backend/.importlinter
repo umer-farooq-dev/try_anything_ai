@@ -3,6 +3,7 @@
 root_packages =
     apps
     config
+    scrapers
 
 [importlinter:contract:core-is-independent]
 name = core imports no other app
@@ -58,6 +59,24 @@ forbidden_modules =
     apps.content
     apps.website
     apps.control
+
+[importlinter:contract:scrapers-touch-no-database]
+name = scrapers (crawl subprocess) import only the RawProductItem schema, never models or services
+type = forbidden
+source_modules = scrapers
+forbidden_modules =
+    config
+    apps.core
+    apps.accounts
+    apps.localization
+    apps.content
+    apps.catalog
+    apps.website
+    apps.control
+    apps.ingestion.models
+    apps.ingestion.services
+    apps.ingestion.selectors
+    apps.ingestion.normalizers
 
 [importlinter:contract:nobody-imports-the-ui-apps]
 name = domain apps never import website or control

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><title>Round Metal</title>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [
+  {"@type": "WebPage", "name": "Round Metal"},
+  {"@type": "Product", "name": "Round Metal", "sku": "RB3447-029", "color": "Gold", "category": "Unisex/Sunglasses",
+   "image": "/img/rb3447.jpg",
+   "offers": {"@type": "AggregateOffer", "offers": [{"@type": "Offer", "price": "1.299,00", "priceCurrency": "EUR",
+              "availability": "LimitedAvailability"}]}}
+]}
+</script></head><body><a href="/private/secret">Hidden</a></body></html>
