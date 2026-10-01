@@ -24,6 +24,7 @@ class SourceConfig:
     max_concurrency: int = 1
     download_delay_s: float = MIN_DELAY_S
     start_urls: list[str] = field(default_factory=list)
+    follow: bool = True  # False: read only the start URLs (price re-checks of known product pages)
 
 
 def crawl_settings(config: SourceConfig, *, output_path: str, dev_cache: bool = False) -> dict:

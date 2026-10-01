@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 import structlog
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django_celery_beat.models import IntervalSchedule, PeriodicTask
 
 from apps.catalog import selectors as catalog_selectors
 from apps.catalog import services as catalog_services
@@ -174,6 +175,7 @@ def save_source(
     source.save()
     if created:
         SourcePolicy.objects.create(source=source)
+    sync_schedules(source)
     after = {
         "name": name,
         "type": type,
@@ -197,6 +199,7 @@ def move_source(*, source: MerchantSource, to: str, actor, reason: str = "", req
         elif to == S.ACTIVE:
             source.paused_reason, source.consecutive_failures = "", 0
         source.save(update_fields=["paused_reason", "consecutive_failures", "updated_at"])
+        sync_schedules(source)
     return source
 
 
@@ -232,6 +235,8 @@ def save_policy(*, source: MerchantSource, facts: dict, actor, request=None) -> 
         policy.approved_at, policy.approved_by = None, None
     policy.save()
     _audit("source_policy.saved", source, actor, before=before, after=facts, request=request)
+    source.policy = policy  # the cached relation is stale now
+    sync_schedules(source)
     return policy
 
 
@@ -250,6 +255,8 @@ def approve_policy(*, source: MerchantSource, expires_at, actor, request=None) -
     _audit("source_policy.approved", source, actor, after={"expires_at": str(expires_at or "")}, request=request)
     if source.status == S.POLICY_REVIEW:
         SOURCE_STATES.transition(source, S.ACTIVE, actor=actor, reason="policy approved", request=request)
+    source.policy = policy  # the cached relation is stale now
+    sync_schedules(source)
     return policy
 
 
@@ -306,9 +313,10 @@ def _payload_hash(raw: RawProductItem) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
-def fetch(source: MerchantSource) -> FeedResult:
+def fetch(source: MerchantSource, kind: str = RunKind.FULL) -> FeedResult:
+    """Feeds are read whole for every kind (conditional GET keeps repeats cheap); websites per `spider_config`."""
     if source.type == SourceType.ALLOWED_SCRAPE:
-        return run_spider(source)
+        return run_spider(source, kind)
     if source.type in FEED_TYPES:
         return get_adapter(source.adapter).fetch(source)
     return FeedResult()  # MANUAL: products arrive by upload, not by a run
@@ -327,7 +335,7 @@ def run_source(*, source: MerchantSource, kind: str = RunKind.FULL, task_id: str
             source=source, kind=kind, status=RunStatus.RUNNING, started_at=timezone.now(), celery_task_id=task_id
         )
         try:
-            feed = fetch(source)
+            feed = fetch(source, kind)
             _store(run, source, feed)
         except AdapterError as error:
             _finish(run, source, RunStatus.FAILED, error_summary=error.code)
@@ -423,3 +431,33 @@ def request_run(*, source: MerchantSource, actor, request=None) -> None:
 
     transaction.on_commit(lambda: sync_source.delay(source.public_id, RunKind.FULL))
     _audit("source.run_requested", source, actor, request=request)
+
+
+# --- Beat schedules (P3-T07, ADR-007): one PeriodicTask per source and run kind, on only while the source can run
+
+SCHEDULED_KINDS = {  # run kind → (schedule key, interval unit). MEDIA_HEALTH joins with the media task (P3-T09).
+    RunKind.PRICE_DELTA: ("price_minutes", "minutes"),
+    RunKind.NEW_ARRIVALS: ("new_arrivals_hours", "hours"),
+    RunKind.FULL: ("full_hours", "hours"),
+}
+
+
+def schedule_name(source: MerchantSource, kind: str) -> str:
+    return f"ingestion.sync_source:{source.public_id}:{kind}"
+
+
+def sync_schedules(source: MerchantSource) -> None:
+    """Create/update the source's periodic runs from `source.schedule`; enabled exactly when `can_run`."""
+    enabled = can_run(source)
+    for kind, (key, period) in SCHEDULED_KINDS.items():
+        interval, _ = IntervalSchedule.objects.get_or_create(every=source.schedule[key], period=period)
+        PeriodicTask.objects.update_or_create(
+            name=schedule_name(source, kind),
+            defaults={
+                "task": "ingestion.sync_source",
+                "interval": interval,
+                "args": json.dumps([source.public_id, kind]),
+                "queue": "ingestion",
+                "enabled": enabled,
+            },
+        )

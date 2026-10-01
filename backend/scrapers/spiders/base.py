@@ -121,7 +121,7 @@ class JsonLdProductSpider(scrapy.Spider):
             yield from raw_items(product, page_url=response.url, fetched_at=fetched_at)
         for href in response.css("a::attr(href)").getall():
             url = response.urljoin(href)
-            if self._allowed(url) and any(fnmatch(url, pattern) for pattern in self.follow_patterns):
+            if self.config.follow and self._allowed(url) and any(fnmatch(url, p) for p in self.follow_patterns):
                 yield self.request(url, callback=self.parse)
 
     def _allowed(self, url: str) -> bool:

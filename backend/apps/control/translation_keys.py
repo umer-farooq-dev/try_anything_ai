@@ -575,6 +575,14 @@ KEYS = {
     "never shown again.",
     "control.sources.clear_secret": "Remove the saved key",
     "control.sources.run_now": "Run import now",
+    "control.sources.automatic_runs": "Automatic runs",
+    "control.sources.automatic_runs_help": "Runs start on their own while the source is active and its policy is "
+    "approved; pausing, disabling or changing the policy stops them. Price checks of websites re-read only the "
+    "product pages already imported.",
+    "control.sources.every": "Every",
+    "control.sources.every_minutes": "{every} minutes",
+    "control.sources.every_hours": "{every} hours",
+    "control.sources.last_started": "Last started",
     "control.sources.run_requested": "Import started. It appears under recent runs when it finishes.",
     "control.sources.error.cannot_run": "This source cannot run: it must be active with an approved policy.",
     "control.sources.error.not_approved": "The policy must be approved (and not expired) first.",

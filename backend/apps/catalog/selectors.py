@@ -2,7 +2,7 @@
 
 from django.db.models import Count, Q
 
-from .models import Brand, Category, Product, SiteSetting, Variant
+from .models import Brand, Category, Offer, Product, SiteSetting, Variant
 
 
 def site_settings() -> SiteSetting:
@@ -69,3 +69,8 @@ def product_of_variants(*, source, source_variant_ids: list[str]) -> Product | N
         .first()
     )
     return variant.product if variant else None
+
+
+def offer_urls(*, source) -> list[str]:
+    """The merchant pages of a source's current offers (price re-checks visit only these)."""
+    return list(Offer.objects.filter(source=source).values_list("product_url", flat=True).distinct())

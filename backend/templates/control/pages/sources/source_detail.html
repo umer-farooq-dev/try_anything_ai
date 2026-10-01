@@ -74,6 +74,17 @@
         </form>
         {% endif %}
     </div></div>
+    <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h4 class="card-title mb-0">{% t 'control.sources.automatic_runs' %}</h4>{% if can_run %}<span class="badge bg-success-subtle text-success">{% t 'control.login_providers.on' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.login_providers.off' %}</span>{% endif %}</div><div class="card-body pt-0">
+        <p class="text-muted small mt-2">{% t 'control.sources.automatic_runs_help' %}</p>
+        <div class="table-responsive"><table class="table mb-0 align-middle small">
+            <thead class="table-light"><tr><th scope="col">{% t 'control.sources.kind' %}</th><th scope="col">{% t 'control.sources.every' %}</th><th scope="col">{% t 'control.sources.last_started' %}</th></tr></thead>
+            <tbody>{% for row in schedules %}
+                <tr><td>{% with key='ingestion.run_kind.'|add:row.kind %}{% t key %}{% endwith %}</td>
+                    <td>{% if row.period == 'minutes' %}{% t 'control.sources.every_minutes' every=row.every %}{% else %}{% t 'control.sources.every_hours' every=row.every %}{% endif %}</td>
+                    <td>{{ row.last_run_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>
+            {% endfor %}</tbody>
+        </table></div>
+    </div></div>
     {% include 'control/pages/sources/_runs_table.html' with runs=runs title='control.sources.recent_runs' %}
 </div>
 </div>

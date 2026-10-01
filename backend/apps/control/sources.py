@@ -121,6 +121,7 @@ def source_detail(request, public_id):
         "can_run": ingestion_services.can_run(source),
         "moves": ingestion_services.STAFF_MOVES.get(source.status, []),
         "mappings": ingestion.category_mappings(source),
+        "schedules": ingestion.schedules(source),
         "categories": catalog.console_categories(),
         "runs": ingestion.runs(source.public_id)[:10],
         "open_dead_letters": ingestion.dead_letters(DeadLetterStatus.OPEN, source.public_id).count(),

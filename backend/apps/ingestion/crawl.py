@@ -10,14 +10,19 @@ from pathlib import Path
 from django.conf import settings
 from pydantic import ValidationError
 
+from apps.catalog import selectors as catalog_selectors
+
 from .adapters import AdapterError, FeedResult
+from .enums import RunKind
 from .models import MerchantSource
 from .schemas import RawProductItem
 
 CRAWL_TIMEOUT_S = 6 * 60 * 60
 
 
-def run_spider(source: MerchantSource) -> FeedResult:
+def spider_config(source: MerchantSource, kind: str) -> dict:
+    """PRICE_DELTA re-reads only the product pages already imported (no following); other kinds crawl from the
+    source address (ADR-011: frequent runs must stay light on the merchant's site)."""
     config = {
         "source_id": source.public_id,
         "spider_name": source.spider_name,
@@ -27,6 +32,15 @@ def run_spider(source: MerchantSource) -> FeedResult:
         "max_concurrency": source.max_concurrency,
         "download_delay_s": float(source.download_delay_s),
     }
+    if kind == RunKind.PRICE_DELTA:
+        config |= {"start_urls": catalog_selectors.offer_urls(source=source), "follow": False}
+    return config
+
+
+def run_spider(source: MerchantSource, kind: str = RunKind.FULL) -> FeedResult:
+    config = spider_config(source, kind)
+    if not config.get("start_urls", True):
+        return FeedResult()  # a price check with nothing imported yet
     with tempfile.TemporaryDirectory(prefix="crawl-") as folder:
         config_path, out = Path(folder) / "source.json", Path(folder) / "items.jsonl"
         config_path.write_text(json.dumps(config), encoding="utf-8")
