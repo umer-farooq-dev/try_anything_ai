@@ -1,6 +1,7 @@
 {% extends 'storefront/base.html' %}
 {% load localization %}
 {% block title %}{% if brand %}{{ brand.name }} · {% endif %}{% if category %}{{ category.name }}{% elif search %}{{ search }}{% else %}{% t 'site.search.title' %}{% endif %} · {% t 'site.name' %}{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'storefront/js/listing.js' %}" defer></script>{% endblock %}
 {% block main %}
 <section class="content-inner-3 listing-page"><div class="container">
     <nav class="breadcrumb-row mb-2" aria-label="{% t 'site.breadcrumb' %}">{% if brand %}<a href="{% url 'website:brands' %}">{% t 'site.brands.title' %}</a> / <a href="{% url 'website:brand' brand.slug %}">{{ brand.name }}</a>{% if category %} / {% endif %}{% endif %}{% if category %}<span>{{ category.name }}</span>{% endif %}</nav>
@@ -14,7 +15,6 @@
         <label class="form-check align-self-center ms-1"><input class="form-check-input" type="checkbox" name="in_stock" value="true"{% if filters.in_stock %} checked{% endif %}> {% t 'site.listing.in_stock' %}</label>
         <button class="btn btn-secondary" type="submit">{% t 'site.listing.apply' %}</button>
     </form>
-    {% include 'storefront/partials/product_grid.html' with products=page %}
-    {% include 'storefront/partials/pager.html' with page=page query=query %}
+    <div class="row" data-listing>{% include 'storefront/partials/listing_page.html' %}</div>
 </div></section>
 {% endblock %}

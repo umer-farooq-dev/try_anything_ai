@@ -1,14 +1,19 @@
 """Website catalog pages (docs/08 §3, P4-T01/T02/T04): server-rendered from the catalog selectors, in the viewer's
 language and country (ADR-026/027) — the same rules as the public API."""
 
+from urllib.parse import parse_qs, urlsplit
+
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
+from rest_framework.request import Request
+from rest_framework.views import APIView
 
 from apps.affiliate import services as affiliate
 from apps.catalog import selectors as catalog
 from apps.catalog.api.serializers import ProductFiltersIn, media_url
 from apps.catalog.enums import BrandTier, ColorFamily, Gender
+from apps.core.api.pagination import CursorPagination
 from apps.localization import selectors as l10n
 
 PAGE_SIZE = 24
@@ -28,21 +33,26 @@ def _filters(request, **fixed) -> dict:
     return {**data, **fixed}
 
 
-def _cards(request, rows, filters: dict, *, since=None):
-    """One page of product cards for a listing (page numbers in the URL keep filters shareable)."""
+def _cards(request, rows, filters: dict, *, since=None) -> tuple[list, str | None]:
+    """One cursor page of product cards (docs/05 §1.4, the same cursor as the API) → (products, next cursor)."""
     languages, country = _viewer(request)
     rows, ordering = catalog.filter_products(rows, filters=filters, since=since, country=country)
-    page = Paginator(rows.order_by(*ordering), PAGE_SIZE).get_page(request.GET.get("page"))
-    catalog.localize(languages=languages, products=page.object_list)
-    return page
+    pager, view = CursorPagination(), APIView()
+    view.cursor_ordering = ordering  # type: ignore[attr-defined]  # read by CursorPagination.get_ordering
+    products = pager.paginate_queryset(rows.order_by(*ordering), Request(request), view=view) or []
+    catalog.localize(languages=languages, products=products)
+    next_link = pager.get_next_link()
+    return products, (parse_qs(urlsplit(next_link).query).get("cursor", [None])[0] if next_link else None)
 
 
 def _listing(request, template: str, rows, context: dict, **fixed):
     filters = _filters(request, **fixed)
     query = request.GET.copy()
-    query.pop("page", None)
+    query.pop("cursor", None)
+    products, next_cursor = _cards(request, rows, filters)
     context |= {
-        "page": _cards(request, rows, filters),
+        "products": products,
+        "next_cursor": next_cursor,
         "filters": filters,
         "query": query.urlencode(),
         "colors": ColorFamily.values,
@@ -50,6 +60,8 @@ def _listing(request, template: str, rows, context: dict, **fixed):
         "sorts": ("newest", "price_asc", "price_desc"),
         "since": catalog.new_arrival_since(),
     }
+    if request.headers.get("X-Fragment") == "listing":  # "Load more": only the next cards and link
+        template = "storefront/partials/listing_page.html"
     return render(request, template, context)
 
 

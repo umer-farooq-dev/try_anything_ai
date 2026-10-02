@@ -49,3 +49,18 @@ def test_P4_T04_product_page_and_its_country_and_merge_rules(client, catalog):  
 
 def test_P4_T02_merchant_images_are_allowed_by_the_csp(client, catalog):  # noqa: F811
     assert "img-src 'self' data: blob: https:" in client.get("/").headers["Content-Security-Policy"]
+
+
+def test_P4_T03_load_more_appends_the_next_cursor_page(client, catalog):  # noqa: F811
+    import re
+
+    first = _page(client, "/search/?limit=2&sort=price_asc")
+    assert first.count('class="shop-card') == 2 and "data-load-more" in first
+    found = re.search(r'data-load-more href="([^"]+)"', first)
+    assert found is not None
+    link = found.group(1).replace("&amp;", "&")
+    fragment = client.get(f"/search/{link}", headers={"X-Fragment": "listing"}).content.decode()
+    assert "<html" not in fragment and fragment.count('class="shop-card') == 2
+    titles = re.findall(r'class="title"><a [^>]+>([^<]+)<', first + fragment)
+    assert titles == ["Optical Frame RX", "Wayfarer", "Aviator Classic", "Holbrook"]  # cheapest first, no repeats
+    assert "data-load-more" not in fragment  # nothing left after the second page
