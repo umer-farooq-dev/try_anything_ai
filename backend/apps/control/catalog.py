@@ -28,6 +28,7 @@ from apps.core.exceptions import DomainError
 from apps.ingestion import services as ingestion_services
 from apps.localization import selectors as l10n
 from apps.localization import services as l10n_services
+from apps.subscriptions import selectors as subscriptions
 
 from .access import reauth_required, reauth_response, staff_required
 from .forms import BrandForm, CategoryForm, HomepageForm, ProductForm, SiteSettingsForm
@@ -50,6 +51,12 @@ TRANSLATED = {  # owner type → (lookup by public id, change permission, page t
     "brand": (catalog.brand, "catalog.change_brand", "control:catalog_brand_edit", ("name", "description")),
     "category": (catalog.category, "catalog.change_category", "control:catalog_category_edit", ("name",)),
     "product": (catalog.console_product, "catalog.change_product", "control:catalog_product", ("title", "description")),
+    "plan": (
+        subscriptions.console_plan,
+        "subscriptions.change_plan",
+        "control:plan_detail",
+        ("name", "tagline", "bullets"),
+    ),
 }
 
 

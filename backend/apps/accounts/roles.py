@@ -54,6 +54,21 @@ SOURCES = [  # create / edit / submit / pause sources, fill in their policy fact
 SOURCES_VIEW = ["ingestion.view_merchantsource", "ingestion.view_importrun", "ingestion.view_catalogalert"]
 SOURCE_POLICY_APPROVE = ["ingestion.approve_sourcepolicy"]  # +re-auth
 TAKEDOWN = ["ingestion.takedown_merchantsource", "catalog.view_brand"]  # +re-auth; F10 for a source or a brand
+PLANS = [  # plans, drafts, prices (Super Admin, docs/09 §3)
+    "subscriptions.view_plan",
+    "subscriptions.add_plan",
+    "subscriptions.change_plan",
+    "subscriptions.view_planversion",
+    "subscriptions.change_planversion",
+    "subscriptions.add_planprice",
+    "subscriptions.change_planprice",
+]
+PLAN_PUBLISH = ["subscriptions.publish_planversion"]  # +re-auth, preview first
+GATEWAYS = ["billing.view_gatewayconfig", "billing.change_gatewayconfig"]  # +re-auth
+SUBSCRIPTIONS_VIEW = ["subscriptions.view_subscription", "billing.view_invoice", "billing.view_refund"]
+RECONCILE = ["subscriptions.change_subscription"]
+REFUND = ["billing.add_refund"]  # up to the threshold; above it waits for an approver
+REFUND_APPROVE = ["billing.approve_refund"]  # +re-auth
 HOMEPAGE = ["catalog.change_homepage"]  # Catalog → Home page (sections, hero, banners)
 AFFILIATE_REPORT = ["affiliate.view_affiliateclick"]
 SITE_SETTINGS = [  # +re-auth
@@ -82,16 +97,23 @@ MATRIX: dict[str, list[str]] = {
     "sources_view": SOURCES_VIEW,
     "source_policy_approve": SOURCE_POLICY_APPROVE,
     "takedown": TAKEDOWN,
+    "plans": PLANS,
+    "plan_publish": PLAN_PUBLISH,
+    "gateways": GATEWAYS,
+    "subscriptions_view": SUBSCRIPTIONS_VIEW,
+    "reconcile": RECONCILE,
+    "refund": REFUND,
+    "refund_approve": REFUND_APPROVE,
     "homepage": HOMEPAGE,
     "affiliate_report": AFFILIATE_REPORT,
     "site_settings": SITE_SETTINGS,
 }
 
 ROLES: dict[str, list[str]] = {
-    SUPPORT: VIEW_PEOPLE + MANAGE_USERS,
+    SUPPORT: VIEW_PEOPLE + MANAGE_USERS + SUBSCRIPTIONS_VIEW,
     PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT + CATALOG + SOURCES + HOMEPAGE,
     ASSET_REVIEWER: [],
-    BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES,
+    BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES + SUBSCRIPTIONS_VIEW + RECONCILE + REFUND,
     PARTNER_MANAGER: SOURCES_VIEW + TAKEDOWN + AFFILIATE_REPORT,
     SUPER_ADMIN: VIEW_PEOPLE
     + MANAGE_USERS
@@ -106,6 +128,13 @@ ROLES: dict[str, list[str]] = {
     + SOURCE_POLICY_APPROVE
     + TAKEDOWN
     + HOMEPAGE
+    + PLANS
+    + PLAN_PUBLISH
+    + GATEWAYS
+    + SUBSCRIPTIONS_VIEW
+    + RECONCILE
+    + REFUND
+    + REFUND_APPROVE
     + AFFILIATE_REPORT
     + SITE_SETTINGS,
 }

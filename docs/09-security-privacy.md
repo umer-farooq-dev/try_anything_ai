@@ -61,7 +61,7 @@ provider (DPA required, provider must not retain > 24 h).
 | Asset approve/reject/publish/rollback | – | – | ✔ | – | – | ✔ |
 | Plans/entitlements draft | – | – | – | – | – | ✔ |
 | Plan publish | – | – | – | – | – | ✔ (+reauth, preview) |
-| Gateways config | – | – | – | – | – | ✔ (+reauth, dual approval) |
+| Gateways config | – | – | – | – | – | ✔ (+reauth; dual approval deferred while there is one Super Admin, OQ-2) |
 | Subscriptions view / reconcile | view | – | – | ✔ | – | ✔ |
 | Refund ≤ threshold | – | – | – | ✔ | – | ✔ |
 | Refund > threshold | – | – | – | request | – | approve |

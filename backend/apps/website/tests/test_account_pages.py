@@ -30,7 +30,7 @@ def test_P2_T11_header_offers_sign_in_or_my_account(client, ada):
     assert "/accounts/login/" in page and "/accounts/signup/" in page
     client.force_login(ada)
     page = client.get("/").content.decode()
-    assert "/account/security/" in page and "/accounts/signup/" not in page
+    assert 'href="/account/"' in page and "/accounts/signup/" not in page  # My account → dashboard (P5-T12)
 
 
 def test_P2_T11_staff_two_factor_step_uses_the_console_design(client):

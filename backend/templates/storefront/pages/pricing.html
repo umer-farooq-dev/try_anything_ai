@@ -1,0 +1,51 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{% t 'site.pricing.title' %} · {% t 'site.name' %}{% endblock %}
+{% block og_title %}{% t 'site.pricing.title' %}{% endblock %}
+{% block main %}
+<section class="content-inner-1 pricing-page"><div class="container">
+    <div class="text-center mb-5">
+        <h1 class="title">{% t 'site.pricing.title' %}</h1>
+        <p class="text-muted mb-0">{% t 'site.pricing.subtitle' %}</p>
+    </div>
+    {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>{% endfor %}
+    <div class="row justify-content-center">
+    {% for item in plans %}{% with plan=item.plan %}
+        <div class="col-md-6 col-xl-4 m-b30"><div class="pricing-card h-100{% if plan.audience == 'PAID' %} is-paid{% endif %}">
+            <h2 class="h4 mb-1">{{ plan.name }}</h2>
+            {% if plan.tagline %}<p class="text-muted">{{ plan.tagline }}</p>{% endif %}
+            {% if plan.audience == 'FREE' %}<p class="pricing-amount mb-1">{% money 0 request.locale.currency.code %}</p>{% endif %}
+            {% for price in plan.active_prices %}
+                {% with interval_key='subscriptions.interval.'|add:price.interval %}
+                <p class="pricing-amount mb-1">{% money price.amount price.currency %} <span class="text-muted fs-6">/ {% if price.interval_count > 1 %}{{ price.interval_count }} {% endif %}{% t interval_key %}</span></p>
+                {% endwith %}
+            {% endfor %}
+            {% if plan.trial_days %}<p class="small text-success mb-2">{% t 'site.pricing.trial' days=plan.trial_days %}</p>{% endif %}
+            <ul class="pricing-features list-unstyled my-3">
+                {% for row in item.rows %}<li class="{% if not row.included %}text-muted{% endif %}"><span aria-hidden="true">{% if row.included %}✓{% else %}–{% endif %}</span> {{ row.label }}: <strong>{{ row.text }}</strong></li>{% endfor %}
+                {% for bullet in plan.bullet_list %}<li><span aria-hidden="true">✓</span> {{ bullet }}</li>{% endfor %}
+            </ul>
+            <div class="mt-auto">
+            {% if plan.audience == 'FREE' %}
+                {% if not request.user.is_authenticated %}<a class="btn btn-outline-secondary btnhover w-100" href="{% url 'account_signup' %}">{% t 'site.pricing.start_free' %}</a>
+                {% elif not current %}<span class="btn btn-outline-secondary w-100 disabled" aria-disabled="true">{% t 'site.pricing.current' %}</span>{% endif %}
+            {% else %}
+                {% for price in plan.active_prices %}
+                    {% if current and current.price_id == price.pk %}<span class="btn btn-outline-secondary w-100 mb-2 disabled" aria-disabled="true">{% t 'site.pricing.current' %}</span>
+                    {% elif gateway %}<form method="post" action="{% url 'website:choose_plan' %}" class="mb-2">{% csrf_token %}
+                        <input type="hidden" name="price" value="{{ price.public_id }}"><input type="hidden" name="key" value="{{ checkout_key }}-{{ forloop.counter }}">
+                        {% with interval_key='subscriptions.interval.'|add:price.interval %}<button type="submit" class="btn btn-secondary btnhover w-100">{% if current %}{% t 'site.pricing.switch' %}{% else %}{% t 'site.pricing.choose' %}{% endif %} · {% t interval_key %}</button>{% endwith %}
+                    </form>{% endif %}
+                {% empty %}<p class="small text-muted mb-0">{% t 'site.pricing.not_on_sale' %}</p>
+                {% endfor %}
+            {% endif %}
+            </div>
+        </div></div>
+    {% endwith %}{% empty %}
+        <div class="col-12"><p class="text-center text-muted py-5">{% t 'site.pricing.empty' %}</p></div>
+    {% endfor %}
+    </div>
+    {% if gateway %}<p class="text-center small text-muted mt-2 pricing-gateway">{% t 'site.pricing.secure_payment' title=gateway.title %}{% if gateway.has_image %} <img src="{% url 'website:gateway_logo' gateway.provider %}" alt="{{ gateway.title }}" height="28" loading="lazy">{% endif %}</p>{% endif %}
+    <p class="text-center small text-muted">{% t 'site.pricing.note' %}</p>
+</div></section>
+{% endblock %}

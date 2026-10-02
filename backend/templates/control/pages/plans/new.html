@@ -1,0 +1,15 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.plans.new' %}{% endblock %}
+{% block page_title %}{% t 'control.plans.new' %}{% endblock %}
+{% block page_content %}
+<div class="row pt-3"><div class="col-lg-7"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+        {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+        <div class="mb-3"><label class="form-label" for="p-code">{% t 'control.plans.code' %}</label><input class="form-control" id="p-code" name="code" maxlength="40" pattern="[a-z0-9-]+" required value="{{ data.code|default:'' }}"><div class="form-text">{% t 'control.plans.code_help' %}</div></div>
+        {% include 'control/pages/plans/_plan_fields.html' with values=data %}
+        <p class="form-text">{% t 'control.plans.new_help' %}</p>
+        <button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+    </form>
+</div></div></div></div>
+{% endblock %}

@@ -24,7 +24,10 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
 - Blocking: Phase 5. Worldwide sales (ADR-025). Shortlist to evaluate: merchant-of-record (e.g. Paddle,
   Lemon Squeezy), Stripe via an eligible entity, regional gateways where needed. Criteria: entity eligibility,
   countries served, recurring billing, multi-currency (USD default), tax handling, payout, webhooks, fees, refunds.
-  Status: OPEN.
+  Status: **RESOLVED 2026-10-02 — Stripe** (founder: "stripe ke setting krni hai admin mein"). Credentials (secret,
+  publishable, webhook signing secret, sandbox/live mode, title, logo) are entered in the console (ADR-031), never
+  in `.env`. Stripe Billing gives native recurring billing, so no ManualRenewalStrategy. Open: dual approval for
+  gateway changes (docs/09 §3) is deferred while there is a single Super Admin.
 
 ### OQ-3: Cloud provider & region (ADR-022)
 - Blocking: Phase 1 staging deploy. Criteria: latency to target markets (CDN for global reach), managed Postgres/Redis, GPU availability,

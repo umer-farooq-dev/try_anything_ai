@@ -309,6 +309,7 @@ refund_approval_threshold (money, default 100.00 USD), homepage_config JSON`. Ed
 hero_product: slug|"", banners: [{title ≤ 80, text ≤ 160, link: /path or https, image_url: https}] ≤ 3}`; defaults in
 `catalog.selectors.HOMEPAGE_DEFAULTS`. Edited in Catalog → Home page (`catalog.change_homepage`, audited).
 Stored as `refund_approval_threshold_amount` + `refund_approval_threshold_currency` (money convention, §0).
+`renewal_reminder_days` (default 3, 0 = off): renewal reminder emails (P5-T11).
 
 ---
 
@@ -452,9 +453,11 @@ SAVED_LOOKS_MAX (COUNT), FAVORITES_MAX (COUNT), PRIORITY_QUEUE (BOOLEAN), RESULT
 
 ### Plan (prefix `pln`)
 `code SlugField unique, name, audience enum GUEST, FREE, PAID, is_public bool, rank SmallInteger, trial_days,
-marketing JSON {tagline, bullets[]}, status enum ACTIVE, ARCHIVED, current_version FK PlanVersion null`.
+tagline CharField(160), bullets Text (one per line), status enum ACTIVE, ARCHIVED, current_version FK PlanVersion null`.
+(`marketing {tagline, bullets[]}` in the API is built from tagline + bullets, which the translation registry can
+translate field by field.)
 Exactly one ACTIVE plan with audience GUEST and one with FREE (DB constraint via partial unique index).
-**PlanTranslation**: `name CharField(80), marketing JSON {tagline, bullets[]}`.
+**PlanTranslation**: `name CharField(80), tagline, bullets` (always staff-reviewed, never auto-published).
 
 ### PlanVersion (prefix `plv`)
 `plan FK, version PositiveInteger, status enum DRAFT, PUBLISHED, SUPERSEDED, effective_from DateTime,
@@ -477,7 +480,7 @@ provider_price_ref CharField, status enum ACTIVE, RETIRED`.
 `user FK, plan_version FK, price FK PlanPrice null, provider, provider_subscription_ref (unique with provider),
 status enum TRIALING, ACTIVE, PAST_DUE, SUSPENDED, CANCEL_AT_PERIOD_END, CANCELED, INCOMPLETE,
 current_period_start, current_period_end, trial_end null, cancel_at_period_end bool, canceled_at null,
-provider_updated_at DateTime (ordering guard)`.
+provider_updated_at DateTime (ordering guard), renewal_reminded_for DateTime null (one reminder per period)`.
 Effective plan: newest subscription with status in ACCESSIBLE = {TRIALING, ACTIVE, PAST_DUE (grace),
 CANCEL_AT_PERIOD_END}; otherwise FREE plan current version. (Users never have status FREE stored; FREE/GUEST are
 computed.) Grace days for PAST_DUE: `SiteSetting.past_due_grace_days` (default 3).
@@ -501,7 +504,10 @@ Expired reservations (>30 min without commit/release) auto-released by task `usa
 ## 7. `billing`
 
 - **GatewayConfig**: `provider CharField unique, enabled, mode enum SANDBOX, LIVE, countries Array, currencies Array,
-  display_order, secret_ref, webhook_secret_ref, last_webhook_at`.
+  display_order, title (shown to customers), image_png (logo ≤ 600×200), publishable_key, secret_encrypted,
+  webhook_secret_encrypted, last_webhook_at, last_check_at/ok`. Secrets are Fernet-encrypted and write-only (ADR-031);
+  Stripe keys must match the mode (sk_test_/pk_test_ in SANDBOX, sk_live_/pk_live_ in LIVE); switching the mode clears
+  the saved secrets. Turning a gateway on needs secret, publishable key, webhook secret and title.
 - **BillingCustomer**: `user FK, provider, provider_customer_ref`. Unique `(provider, provider_customer_ref)`.
 - **PaymentEvent** (immutable after processed): `provider, event_id, event_type, payload JSON (redacted: no card
   data, no full emails), signature_verified bool, status enum RECEIVED, PROCESSED, IGNORED, FAILED, error Text,

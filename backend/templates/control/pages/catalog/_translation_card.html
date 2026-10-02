@@ -8,6 +8,8 @@
         {% for name in tab.fields %}{% with label='control.catalog.'|add:name %}
         <div class="mb-3"><label class="form-label" for="t-{{ name }}">{% t label %}</label>
             {% if name == 'description' %}<textarea class="form-control" id="t-{{ name }}" name="{{ name }}" rows="5"{% if tab.language.direction == 'RTL' %} dir="rtl"{% endif %}>{% if tab.row %}{{ tab.row.description }}{% endif %}</textarea>
+            {% elif name == 'bullets' %}<textarea class="form-control" id="t-{{ name }}" name="{{ name }}" rows="4"{% if tab.language.direction == 'RTL' %} dir="rtl"{% endif %}>{% if tab.row %}{{ tab.row.bullets }}{% endif %}</textarea>
+            {% elif name == 'tagline' %}<input class="form-control" id="t-{{ name }}" name="{{ name }}" maxlength="160" value="{{ tab.row.tagline|default:'' }}"{% if tab.language.direction == 'RTL' %} dir="rtl"{% endif %}>
             {% elif name == 'title' %}<input class="form-control" id="t-{{ name }}" name="{{ name }}" maxlength="255" required value="{{ tab.row.title|default:'' }}"{% if tab.language.direction == 'RTL' %} dir="rtl"{% endif %}>
             {% else %}<input class="form-control" id="t-{{ name }}" name="{{ name }}" maxlength="120" required value="{{ tab.row.name|default:'' }}"{% if tab.language.direction == 'RTL' %} dir="rtl"{% endif %}>{% endif %}
         </div>{% endwith %}{% endfor %}

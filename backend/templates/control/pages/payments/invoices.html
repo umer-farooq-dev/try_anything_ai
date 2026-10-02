@@ -1,0 +1,19 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.invoices' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.invoices' %}{% endblock %}
+{% block page_content %}
+{% if pending %}<div class="alert alert-warning mt-3">{% t 'control.billing.pending_refunds' count=pending|length %}
+    <ul class="mb-0">{% for refund in pending %}<li><a href="{% url 'control:billing_invoice' refund.invoice.public_id %}">{{ refund.invoice.user.email }} — {% money refund.amount refund.invoice.currency %}</a></li>{% endfor %}</ul></div>{% endif %}
+<form class="d-flex flex-wrap gap-2 pt-3 mb-3" method="get">
+    <input class="form-control w-auto" name="q" value="{{ search }}" placeholder="{% t 'control.billing.search' %}" aria-label="{% t 'control.billing.search' %}">
+    <select class="form-select w-auto" name="status" aria-label="{% t 'control.plans.status' %}"><option value="">{% t 'control.billing.all_statuses' %}</option>{% for s in statuses %}{% with k='billing.invoice_status.'|add:s %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{% t k %}</option>{% endwith %}{% endfor %}</select>
+    <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+</form>
+<div class="card"><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.billing.date' %}</th><th scope="col">{% t 'control.billing.customer' %}</th><th scope="col">{% t 'control.billing.number' %}</th><th scope="col">{% t 'control.billing.amount' %}</th><th scope="col">{% t 'control.plans.status' %}</th></tr></thead>
+    <tbody>{% for invoice in invoices %}{% with k='billing.invoice_status.'|add:invoice.status %}
+        <tr><td>{{ invoice.issued_at|date:'Y-m-d'|default:'—' }}</td><td>{{ invoice.user.email }}</td><td><a href="{% url 'control:billing_invoice' invoice.public_id %}">{{ invoice.number|default:invoice.public_id }}</a></td><td>{% money invoice.amount_due invoice.currency %}</td><td>{% t k %}</td></tr>
+    {% endwith %}{% empty %}<tr><td colspan="5" class="text-center text-muted py-3">{% t 'control.billing.no_invoices' %}</td></tr>{% endfor %}</tbody>
+</table></div>{% include 'control/pages/catalog/_pager.html' with page=invoices %}</div></div>
+{% endblock %}

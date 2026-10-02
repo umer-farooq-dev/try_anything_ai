@@ -1,0 +1,64 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.payment_gateways' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.payment_gateways' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.payments.intro' %}</p>
+<div class="row">
+<div class="col-xl-6"><div class="card">
+    <div class="card-header"><div class="row align-items-center">
+        <div class="col"><h4 class="card-title mb-0">Stripe</h4></div>
+        <div class="col-auto">{% if config.enabled %}<span class="badge bg-success-subtle text-success">{% t 'control.payments.active' %}</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">{% t 'control.payments.inactive' %}</span>{% endif %}
+            {% with mode_key='billing.mode.'|add:config.mode %}<span class="badge {% if config.mode == 'LIVE' %}bg-danger-subtle text-danger{% else %}bg-info-subtle text-info{% endif %}">{% t mode_key %}</span>{% endwith %}</div>
+    </div></div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data" autocomplete="off">{% csrf_token %}
+            {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+            <fieldset class="mb-3"><legend class="form-label fs-6">{% t 'control.payments.status' %}</legend>
+                <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="enabled" id="g-on" value="1"{% if config.enabled %} checked{% endif %}><label class="form-check-label" for="g-on">{% t 'control.payments.active' %}</label></div>
+                <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="enabled" id="g-off" value="0"{% if not config.enabled %} checked{% endif %}><label class="form-check-label" for="g-off">{% t 'control.payments.inactive' %}</label></div>
+            </fieldset>
+            <div class="mb-3"><label class="form-label" for="g-mode">{% t 'control.payments.mode' %}</label>
+                <select class="form-select" id="g-mode" name="mode">{% for mode in modes %}{% with mode_key='billing.mode.'|add:mode %}<option value="{{ mode }}"{% if mode == config.mode %} selected{% endif %}>{% t mode_key %}</option>{% endwith %}{% endfor %}</select>
+                <div class="form-text">{% t 'control.payments.mode_help' %}</div></div>
+            <div class="mb-3"><label class="form-label" for="g-secret">{% t 'control.payments.secret' %} *</label>
+                <input class="form-control" id="g-secret" name="secret" type="password" maxlength="255" autocomplete="new-password" placeholder="{% if config.has_secret %}••••••••••••{% else %}sk_…{% endif %}">
+                <div class="form-text">{% if config.has_secret %}{% t 'control.payments.secret_saved' %}{% else %}{% t 'control.payments.secret_missing' %}{% endif %}</div></div>
+            <div class="mb-3"><label class="form-label" for="g-public">{% t 'control.payments.publishable' %} *</label>
+                <input class="form-control" id="g-public" name="publishable_key" maxlength="255" value="{{ config.publishable_key }}" placeholder="pk_…"></div>
+            <div class="mb-3"><label class="form-label" for="g-webhook">{% t 'control.payments.webhook_secret' %} *</label>
+                <input class="form-control" id="g-webhook" name="webhook_secret" type="password" maxlength="255" autocomplete="new-password" placeholder="{% if config.has_webhook_secret %}••••••••••••{% else %}whsec_…{% endif %}">
+                <div class="form-text">{% if config.has_webhook_secret %}{% t 'control.payments.secret_saved' %}{% else %}{% t 'control.payments.webhook_secret_help' %}{% endif %}</div></div>
+            <div class="mb-3"><label class="form-label" for="g-url">{% t 'control.payments.webhook_url' %}</label>
+                <input class="form-control" id="g-url" value="{{ webhook_url }}" readonly>
+                <div class="form-text">{% t 'control.payments.webhook_url_help' %}</div></div>
+            <div class="mb-3"><label class="form-label" for="g-title">{% t 'control.payments.title' %} *</label>
+                <input class="form-control" id="g-title" name="title" maxlength="80" value="{{ config.title }}"><div class="form-text">{% t 'control.payments.title_help' %}</div></div>
+            <div class="mb-3"><label class="form-label" for="g-image">{% t 'control.payments.image' %}</label>
+                {% if config.has_image %}<div class="mb-2"><img src="{% url 'website:gateway_logo' config.provider %}?v={{ config.updated_at|date:'U' }}" alt="" height="40"></div>{% endif %}
+                <input class="form-control" id="g-image" name="image" type="file" accept="image/png,image/jpeg,image/webp">
+                <div class="form-text">{% t 'control.payments.image_help' %}</div>
+                {% if config.has_image %}<div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="g-remove" name="remove_image"><label class="form-check-label" for="g-remove">{% t 'control.payments.remove_image' %}</label></div>{% endif %}</div>
+            <div class="row">
+                <div class="col-md-6 mb-3"><label class="form-label" for="g-currencies">{% t 'control.payments.currencies' %}</label><input class="form-control" id="g-currencies" name="currencies" value="{{ config.currencies|join:' ' }}"><div class="form-text">{% t 'control.payments.empty_any' %}</div></div>
+                <div class="col-md-6 mb-3"><label class="form-label" for="g-countries">{% t 'control.payments.countries' %}</label><input class="form-control" id="g-countries" name="countries" value="{{ config.countries|join:' ' }}"><div class="form-text">{% t 'control.payments.empty_any' %}</div></div>
+            </div>
+            <input type="hidden" name="display_order" value="{{ config.display_order }}">
+            <button class="btn btn-primary" type="submit">{% t 'control.payments.update' %}</button>
+        </form>
+    </div>
+</div></div>
+<div class="col-xl-6">
+    <div class="card"><div class="card-body">
+        <h4 class="card-title">{% t 'control.payments.check' %}</h4>
+        <p class="text-muted small">{% if config.last_check_at %}{% if config.last_check_ok %}✓{% else %}✗{% endif %} {{ config.last_check_at|date:'Y-m-d H:i' }}{% else %}{% t 'control.payments.never_checked' %}{% endif %}
+        · {% t 'control.payments.last_webhook' %} {{ config.last_webhook_at|date:'Y-m-d H:i'|default:'—' }}</p>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="check"><button class="btn btn-outline-primary" type="submit"{% if not config.has_secret %} disabled{% endif %}>{% t 'control.payments.check_button' %}</button></form>
+    </div></div>
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.payments.events' %}</h4></div><div class="card-body pt-0"><div class="table-responsive"><table class="table table-sm small mb-0">
+        <tbody>{% for event in events %}{% with status_key='billing.event_status.'|add:event.status %}<tr><td>{{ event.created_at|date:'m-d H:i' }}</td><td><code>{{ event.event_type }}</code></td><td>{% t status_key %}{% if event.error %} <span class="text-danger">{{ event.error }}</span>{% endif %}</td></tr>{% endwith %}
+        {% empty %}<tr><td class="text-muted">{% t 'control.payments.no_events' %}</td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+</div>
+</div>
+{% endblock %}

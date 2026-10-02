@@ -97,7 +97,7 @@ def test_P3_T01_site_settings_are_super_admin_only(client, product_admin):
     root = User.objects.create_superuser("root@example.com", password=PASSWORD)
     sign_in_staff(client, root)
     client.post("/control/settings/site/", {
-        "new_arrival_days": 14, "publish_min_quality": 65, "past_due_grace_days": 3,
+        "new_arrival_days": 14, "publish_min_quality": 65, "past_due_grace_days": 3, "renewal_reminder_days": 3,
         "refund_approval_threshold_amount": "120.00", "refund_approval_threshold_currency": "USD",
     })  # fmt: skip
     assert (site_settings().new_arrival_days, site_settings().publish_min_quality) == (14, 65)

@@ -71,6 +71,30 @@ EMAILS: dict[str, dict] = {
         "subject": "A sign-in method was removed",
         "body": "Hi {name},\n\n{provider} sign-in was just removed from your {site_name} account.",
     },
+    "billing.receipt": {
+        "placeholders": ["name", "site_name", "amount", "number", "link"],
+        "subject": "Your receipt from {site_name}",
+        "body": "Hi {name},\n\nThank you! We received your payment of {amount} (invoice {number}).\n\n"
+        "[View your invoice]({link})",
+    },
+    "billing.payment_failed": {
+        "placeholders": ["name", "site_name", "amount", "link"],
+        "subject": "Your payment did not go through",
+        "body": "Hi {name},\n\nWe could not collect {amount} for your {site_name} plan. Please update your "
+        "payment method to keep your plan.\n\n[Pay now]({link})",
+    },
+    "billing.renewal_reminder": {
+        "placeholders": ["name", "site_name", "plan", "amount", "date"],
+        "subject": "Your {plan} plan renews on {date}",
+        "body": "Hi {name},\n\nYour {site_name} {plan} plan renews on {date} for {amount}. "
+        "You can change or cancel it any time in your account.",
+    },
+    "billing.subscription_canceled": {
+        "placeholders": ["name", "site_name", "plan"],
+        "subject": "Your {plan} plan has ended",
+        "body": "Hi {name},\n\nYour {site_name} {plan} plan has ended and your account is back on the free plan. "
+        "You can subscribe again any time.",
+    },
 }
 
 # allauth template prefix → (our key, which allauth context value is the {link})

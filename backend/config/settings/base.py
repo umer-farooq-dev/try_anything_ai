@@ -53,6 +53,8 @@ INSTALLED_APPS = [
     "apps.ingestion",
     "apps.affiliate",
     "apps.analytics",
+    "apps.subscriptions",
+    "apps.billing",
     "apps.website",
     "apps.control",
 ]

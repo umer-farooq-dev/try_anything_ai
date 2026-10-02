@@ -193,6 +193,7 @@ Polling guidance: client polls every 2 s up to 60 s, then every 5 s.
 |---|---|---|---|
 | GET | `/plans` | P | public PAID/FREE plans: `[{code, name, marketing, prices[{id, money, interval}], features[{key, value}]}]` |
 | GET | `/me/entitlements` | S | `{plan:{code,name,audience}, features:{TRYON_LIVE:{limit, used, reserved, remaining, resets_at}, ...}, brands:"ALL"|[...], categories:"ALL"|[...]}` |
+| GET | `/guest/entitlements` | S | same shape as `/me/entitlements` (the app calls it before sign-in) |
 | GET | `/me/usage` | U | per feature per window |
 | GET | `/me/dashboard` | U | plan, renewal/cancel date, entitlements summary, recent try-ons, saved counts, invoices summary |
 
@@ -203,6 +204,7 @@ Polling guidance: client polls every 2 s up to 60 s, then every 5 s.
 | POST | `/billing/portal` | U | – | `{portal_url}` if provider supports; else 503 FEATURE_DISABLED |
 | POST | `/subscription/cancel` | U + reauth | – | at period end |
 | POST | `/subscription/change` | U + reauth | – | `{price}` effective per provider policy |
+| POST | `/subscription/resume` | U | – | undo a cancel before the period ends |
 | GET | `/me/invoices` | U | – | paginated |
 | POST | `/billing/webhooks/{provider}` | provider signature | – | raw body; always 200 after durable insert |
 

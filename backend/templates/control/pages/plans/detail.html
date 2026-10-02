@@ -1,0 +1,53 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{{ plan.name }}{% endblock %}
+{% block page_title %}{{ plan.name }} <code class="fs-6">{{ plan.code }}</code>{% endblock %}
+{% block page_content %}
+<div class="row pt-3">
+<div class="col-xl-6">
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.plans.details' %}</h4></div><div class="card-body">
+        <form method="post">{% csrf_token %}
+            {% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+            <fieldset{% if not perms.subscriptions.change_plan %} disabled{% endif %}>
+            {% include 'control/pages/plans/_plan_fields.html' with values=plan %}
+            {% if plan.audience == 'PAID' %}<div class="mb-3"><label class="form-label" for="p-status">{% t 'control.plans.status' %}</label><select class="form-select" id="p-status" name="status">{% for s in statuses %}<option value="{{ s }}"{% if s == plan.status %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>{% endif %}
+            <button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+            </fieldset>
+        </form>
+    </div></div>
+    {% include 'control/pages/catalog/_translation_card.html' with tab=translation %}
+</div>
+<div class="col-xl-6">
+    <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h4 class="card-title mb-0">{% t 'control.plans.versions' %}</h4>
+        {% if perms.subscriptions.change_planversion %}{% if draft %}<a class="btn btn-sm btn-primary" href="{% url 'control:plan_version' draft.public_id %}">{% t 'control.plans.open_draft' %}</a>{% else %}<form method="post" action="{% url 'control:plan_draft' plan.public_id %}">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">{% t 'control.plans.new_draft' %}</button></form>{% endif %}{% endif %}
+    </div><div class="card-body pt-0"><table class="table table-sm mb-0">
+        <tbody>{% for version in versions %}{% with status_key='subscriptions.version.'|add:version.status %}
+            <tr><td><a href="{% url 'control:plan_version' version.public_id %}">v{{ version.version }}</a></td><td>{% t status_key %}</td><td class="text-muted small">{{ version.published_at|date:'Y-m-d H:i'|default:'' }}</td></tr>
+        {% endwith %}{% endfor %}</tbody>
+    </table></div></div>
+    {% if plan.current_version %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.plans.current_values' version=plan.current_version.version %}</h4></div><div class="card-body pt-0"><table class="table table-sm mb-0">
+        {% for item in current_rows %}{% if item.row %}{% with label='subscriptions.feature.'|add:item.key reset='subscriptions.reset.'|add:item.reset %}
+        <tr><th scope="row" class="fw-normal">{% t label %}</th><td><code>{{ item.value }}</code></td><td class="text-muted small">{% if item.type == 'COUNT' %}{% t reset %}{% endif %}</td></tr>
+        {% endwith %}{% endif %}{% endfor %}
+    </table></div></div>{% endif %}
+    {% if plan.audience == 'PAID' %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.plans.prices' %}</h4></div><div class="card-body pt-0">
+        <p class="form-text">{% t 'control.plans.prices_help' %}</p>
+        <table class="table table-sm align-middle">
+            <tbody>{% for price in prices %}{% with interval_key='subscriptions.interval.'|add:price.interval %}
+            <tr{% if price.status == 'RETIRED' %} class="text-muted"{% endif %}><td>{% money price.amount price.currency %} / {% if price.interval_count > 1 %}{{ price.interval_count }} {% endif %}{% t interval_key %}</td><td class="small"><code>{{ price.provider_price_ref|default:'—' }}</code></td><td>{{ price.status }}</td>
+            <td class="text-end">{% if price.status == 'ACTIVE' and perms.subscriptions.change_planprice %}<form method="post" action="{% url 'control:plan_price_retire' plan.public_id price.public_id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">{% t 'control.plans.retire' %}</button></form>{% endif %}</td></tr>
+            {% endwith %}{% empty %}<tr><td class="text-muted">{% t 'control.plans.no_prices' %}</td></tr>{% endfor %}</tbody>
+        </table>
+        {% if perms.subscriptions.add_planprice %}{% if gateway %}
+        <form method="post" action="{% url 'control:plan_price_add' plan.public_id %}" class="row g-2 align-items-end">{% csrf_token %}
+            <div class="col-sm-3"><label class="form-label small" for="pr-amount">{% t 'control.plans.amount' %}</label><input class="form-control" id="pr-amount" name="amount" type="number" min="0.01" step="0.01" required></div>
+            <div class="col-sm-3"><label class="form-label small" for="pr-currency">{% t 'control.catalog.currency' %}</label><select class="form-select" id="pr-currency" name="currency">{% for c in currencies %}<option value="{{ c.code }}">{{ c.code }}</option>{% endfor %}</select></div>
+            <div class="col-sm-2"><label class="form-label small" for="pr-count">{% t 'control.plans.every' %}</label><input class="form-control" id="pr-count" name="interval_count" type="number" min="1" max="12" value="1"></div>
+            <div class="col-sm-2"><label class="form-label small" for="pr-interval">{% t 'control.plans.interval' %}</label><select class="form-select" id="pr-interval" name="interval">{% for i in intervals %}{% with k='subscriptions.interval.'|add:i %}<option value="{{ i }}">{% t k %}</option>{% endwith %}{% endfor %}</select></div>
+            <div class="col-sm-2"><button class="btn btn-primary w-100" type="submit">{% t 'control.plans.add_price' %}</button></div>
+        </form>
+        {% else %}<div class="alert alert-warning mb-0">{% t 'control.plans.no_gateway' %} <a href="{% url 'control:payment_gateways' %}">{% t 'control.nav.payment_gateways' %}</a></div>{% endif %}{% endif %}
+    </div></div>{% endif %}
+</div>
+</div>
+{% endblock %}

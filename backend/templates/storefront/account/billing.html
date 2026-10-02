@@ -1,0 +1,36 @@
+{% extends 'storefront/account/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'site.account.billing' %} · {% t 'site.name' %}{% endblock %}
+{% block account_content %}
+<h1 class="h3 mb-4">{% t 'site.account.billing' %}</h1>
+<div class="card mb-4"><div class="card-body">
+    {% if subscription %}{% with status_key='subscriptions.status.'|add:subscription.status %}
+    <h2 class="h5 mb-1">{{ subscription.plan_version.plan.name }}</h2>
+    <p class="mb-1">{% t status_key %}{% if subscription.price %} · {% money subscription.price.amount subscription.price.currency %}{% endif %}</p>
+    {% if subscription.current_period_end %}<p class="small text-muted">{% if subscription.cancel_at_period_end %}{% t 'site.account.ends_on' date=subscription.current_period_end|date:'Y-m-d' %}{% else %}{% t 'site.account.renews_on' date=subscription.current_period_end|date:'Y-m-d' %}{% endif %}</p>{% endif %}
+    {% if subscription.status == 'PAST_DUE' %}<div class="alert alert-warning small" role="alert">{% t 'site.billing.past_due' %}</div>{% endif %}
+    {% endwith %}
+    <div class="d-flex flex-wrap gap-2">
+        {% if can_manage %}<form method="post" action="{% url 'website:account_billing_portal' %}">{% csrf_token %}<button class="btn btn-secondary btnhover" type="submit">{% t 'site.billing.manage' %}</button></form>{% endif %}
+        <a class="btn btn-outline-secondary btnhover" href="{% url 'website:pricing' %}">{% t 'site.account.change_plan' %}</a>
+        {% if subscription.cancel_at_period_end %}
+        <form method="post" action="{% url 'website:account_billing_resume' %}">{% csrf_token %}<button class="btn btn-outline-secondary btnhover" type="submit">{% t 'site.billing.resume' %}</button></form>
+        {% else %}
+        <form method="post" action="{% url 'website:account_billing_cancel' %}" data-confirm="{% t 'site.billing.cancel_confirm' %}">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">{% t 'site.billing.cancel' %}</button></form>
+        {% endif %}
+    </div>
+    {% else %}
+    <p class="mb-3">{% t 'site.billing.no_subscription' %}</p>
+    <a class="btn btn-secondary btnhover" href="{% url 'website:pricing' %}">{% t 'site.account.upgrade' %}</a>
+    {% endif %}
+</div></div>
+<h2 class="h5 mb-3">{% t 'site.billing.invoices' %}</h2>
+<div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+    <thead><tr><th scope="col">{% t 'site.billing.date' %}</th><th scope="col">{% t 'site.billing.number' %}</th><th scope="col">{% t 'site.billing.amount' %}</th><th scope="col">{% t 'site.billing.status' %}</th><th scope="col"><span class="visually-hidden">{% t 'site.billing.view' %}</span></th></tr></thead>
+    <tbody>{% for invoice in invoices %}{% with status_key='billing.invoice_status.'|add:invoice.status %}
+        <tr><td>{{ invoice.issued_at|date:'Y-m-d'|default:'—' }}</td><td>{{ invoice.number|default:invoice.public_id }}</td><td>{% money invoice.amount_due invoice.currency %}</td><td>{% t status_key %}</td>
+        <td>{% if invoice.hosted_url %}<a href="{{ invoice.hosted_url }}" target="_blank" rel="noopener noreferrer">{% t 'site.billing.view' %}</a>{% endif %}</td></tr>
+    {% endwith %}{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">{% t 'site.billing.no_invoices' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'storefront/js/confirm.js' %}" defer></script>{% endblock %}

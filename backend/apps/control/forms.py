@@ -121,6 +121,7 @@ class SiteSettingsForm(forms.Form):
     new_arrival_days = forms.IntegerField()
     publish_min_quality = forms.IntegerField()
     past_due_grace_days = forms.IntegerField()
+    renewal_reminder_days = forms.IntegerField()
     refund_approval_threshold_amount = forms.DecimalField(max_digits=12, decimal_places=2)
     refund_approval_threshold_currency = forms.CharField(max_length=3)
 

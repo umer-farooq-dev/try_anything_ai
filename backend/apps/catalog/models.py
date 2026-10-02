@@ -229,6 +229,7 @@ class SiteSetting(BaseModel):
     new_arrival_days = models.PositiveSmallIntegerField(default=30)
     publish_min_quality = models.PositiveSmallIntegerField(default=70)
     past_due_grace_days = models.PositiveSmallIntegerField(default=3)
+    renewal_reminder_days = models.PositiveSmallIntegerField(default=3)  # 0 = no renewal reminder emails
     refund_approval_threshold_amount = models.DecimalField(max_digits=12, decimal_places=2, default=100)
     refund_approval_threshold_currency = models.CharField(max_length=3, default="USD")
     homepage_config = models.JSONField(default=dict, blank=True)  # schema: catalog.selectors.homepage_config

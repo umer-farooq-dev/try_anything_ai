@@ -2478,6 +2478,19 @@ wheels = [
 ]
 
 [[package]]
+name = "stripe"
+version = "14.4.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/63/01/59d92650146c6340e333c22b8a238561b022e8641ba255298dfe46b4137d/stripe-14.4.1.tar.gz", hash = "sha256:e3eecfb336819326cd2ab9a93f98eb01b49c4d4d93c9d167a52a68ab99c19a88", size = 1473321, upload-time = "2026-03-06T22:59:45.822Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/35/0f/547eab75052384a72771b396a484556e5636629c031e5eafa8dc27af89ed/stripe-14.4.1-py3-none-any.whl", hash = "sha256:d6722b985dc3b4d6da01ff4fa95a975d3694a89bba96895bf17aa858073ff2b8", size = 2116642, upload-time = "2026-03-06T22:59:43.72Z" },
+]
+
+[[package]]
 name = "structlog"
 version = "25.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2596,6 +2609,7 @@ dependencies = [
     { name = "scrapy" },
     { name = "scrapy-playwright" },
     { name = "sentry-sdk" },
+    { name = "stripe" },
     { name = "structlog" },
     { name = "w3lib" },
     { name = "whitenoise" },
@@ -2651,6 +2665,7 @@ requires-dist = [
     { name = "scrapy", specifier = ">=2.13,<3" },
     { name = "scrapy-playwright", specifier = ">=0.0.43,<1" },
     { name = "sentry-sdk", specifier = ">=2.20,<3" },
+    { name = "stripe", specifier = ">=12,<15" },
     { name = "structlog", specifier = ">=25,<26" },
     { name = "w3lib", specifier = ">=2.2,<3" },
     { name = "whitenoise", specifier = ">=6.9,<7" },

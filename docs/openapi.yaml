@@ -5,6 +5,72 @@ info:
   description: Contract for the website and the future Flutter app. Every non-2xx
     response uses ErrorEnvelope.
 paths:
+  /api/v1/billing/checkout:
+    post:
+      operationId: billing_checkout_create
+      description: 'F7: returns the provider''s checkout page; paid access begins
+        only after the provider''s webhook.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutIn'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutOut'
+          description: ''
+  /api/v1/billing/portal:
+    post:
+      operationId: billing_portal_create
+      tags:
+      - billing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalOut'
+          description: ''
+  /api/v1/billing/webhooks/{provider}:
+    post:
+      operationId: billing_webhooks_create
+      description: 'POST /billing/webhooks/{provider}: raw body, provider signature;
+        200 once durably stored (ADR-017).'
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - billing
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/v1/bootstrap:
     get:
       operationId: bootstrap_retrieve
@@ -240,6 +306,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/BatchOut'
           description: ''
+  /api/v1/guest/entitlements:
+    get:
+      operationId: guest_entitlements_retrieve
+      description: 'GET /me/entitlements and /guest/entitlements: the same answer
+        for the signed-in user or the guest.'
+      tags:
+      - guest
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntitlementsOut'
+          description: ''
   /api/v1/guest/session:
     post:
       operationId: guest_session_create
@@ -369,6 +452,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConsentStateOut'
           description: ''
+  /api/v1/me/dashboard:
+    get:
+      operationId: me_dashboard_retrieve
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardOut'
+          description: ''
+  /api/v1/me/entitlements:
+    get:
+      operationId: me_entitlements_retrieve
+      description: 'GET /me/entitlements and /guest/entitlements: the same answer
+        for the signed-in user or the guest.'
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntitlementsOut'
+          description: ''
+  /api/v1/me/invoices:
+    get:
+      operationId: me_invoices_list
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvoiceOut'
+          description: ''
+  /api/v1/me/usage:
+    get:
+      operationId: me_usage_list
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsageOut'
+          description: ''
   /api/v1/meta:
     get:
       operationId: meta_retrieve
@@ -420,6 +566,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageOut'
+          description: ''
+  /api/v1/plans:
+    get:
+      operationId: plans_list
+      tags:
+      - plans
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlanOut'
           description: ''
   /api/v1/products:
     get:
@@ -555,6 +718,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuggestOut'
+          description: ''
+  /api/v1/subscription/cancel:
+    post:
+      operationId: subscription_cancel_create
+      tags:
+      - subscription
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionOut'
+          description: ''
+  /api/v1/subscription/change:
+    post:
+      operationId: subscription_change_create
+      tags:
+      - subscription
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangeIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangeIn'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionOut'
+          description: ''
+  /api/v1/subscription/resume:
+    post:
+      operationId: subscription_resume_create
+      tags:
+      - subscription
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionOut'
           description: ''
 components:
   schemas:
@@ -766,6 +983,33 @@ components:
       - kind
       - path
       - slug
+    ChangeIn:
+      type: object
+      properties:
+        price:
+          type: string
+          maxLength: 40
+      required:
+      - price
+    CheckoutIn:
+      type: object
+      properties:
+        price:
+          type: string
+          maxLength: 40
+      required:
+      - price
+    CheckoutOut:
+      type: object
+      properties:
+        checkout_url:
+          type: string
+          format: uri
+        provider:
+          type: string
+      required:
+      - checkout_url
+      - provider
     ColorsEnum:
       enum:
       - BLACK
@@ -880,6 +1124,26 @@ components:
       - name
       - symbol
       - symbol_position
+    DashboardOut:
+      type: object
+      properties:
+        entitlements:
+          $ref: '#/components/schemas/EntitlementsOut'
+        subscription:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionOut'
+          nullable: true
+        invoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceOut'
+        can_manage_billing:
+          type: boolean
+      required:
+      - can_manage_billing
+      - entitlements
+      - invoices
+      - subscription
     DeviceClassEnum:
       enum:
       - MOBILE
@@ -892,6 +1156,58 @@ components:
         * `TABLET` - Tablet
         * `DESKTOP` - Desktop
         * `UNKNOWN` - Unknown
+    EntitlementOut:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+        value: {}
+        reset_period:
+          type: string
+        limit:
+          type: integer
+          nullable: true
+        unlimited:
+          type: boolean
+        used:
+          type: integer
+        reserved:
+          type: integer
+        remaining:
+          type: integer
+          nullable: true
+        resets_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - allowed
+      - limit
+      - remaining
+      - reserved
+      - reset_period
+      - resets_at
+      - unlimited
+      - used
+      - value
+    EntitlementsOut:
+      type: object
+      properties:
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/PlanRefOut'
+          nullable: true
+        features:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/EntitlementOut'
+        brands: {}
+        categories: {}
+      required:
+      - brands
+      - categories
+      - features
+      - plan
     ErrorEnvelope:
       type: object
       required:
@@ -947,6 +1263,18 @@ components:
       - event_id
       - name
       - occurred_at
+    FeatureOut:
+      type: object
+      properties:
+        key:
+          type: string
+        value: {}
+        reset_period:
+          type: string
+      required:
+      - key
+      - reset_period
+      - value
     GenderEnum:
       enum:
       - WOMEN
@@ -1007,6 +1335,42 @@ components:
       - featured_brands
       - hero
       - new_arrivals
+    InvoiceOut:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        status:
+          type: string
+        amount_due:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        amount_paid:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        issued_at:
+          type: string
+          format: date-time
+          nullable: true
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        hosted_url:
+          type: string
+      required:
+      - amount_due
+      - amount_paid
+      - hosted_url
+      - id
+      - issued_at
+      - number
+      - paid_at
+      - status
     LanguageOut:
       type: object
       properties:
@@ -1195,6 +1559,76 @@ components:
       - instructions_key
       - mode
       - requires_consent
+    PlanOut:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        audience:
+          type: string
+        trial_days:
+          type: integer
+        marketing:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceOut'
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureOut'
+      required:
+      - audience
+      - code
+      - features
+      - marketing
+      - name
+      - prices
+      - trial_days
+    PlanRefOut:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        audience:
+          type: string
+      required:
+      - audience
+      - code
+      - name
+    PortalOut:
+      type: object
+      properties:
+        portal_url:
+          type: string
+          format: uri
+      required:
+      - portal_url
+    PriceOut:
+      type: object
+      properties:
+        id:
+          type: string
+        money:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        interval:
+          type: string
+        interval_count:
+          type: integer
+      required:
+      - id
+      - interval
+      - interval_count
+      - money
     ProductDetail:
       type: object
       properties:
@@ -1372,6 +1806,36 @@ components:
       required:
       - checks
       - status
+    SubscriptionOut:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        plan:
+          type: string
+        price:
+          type: string
+          nullable: true
+        current_period_end:
+          type: string
+          format: date-time
+          nullable: true
+        cancel_at_period_end:
+          type: boolean
+        trial_end:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - cancel_at_period_end
+      - current_period_end
+      - id
+      - plan
+      - price
+      - status
+      - trial_end
     SuggestOut:
       type: object
       properties:
@@ -1417,6 +1881,30 @@ components:
       required:
       - beta
       - mode
+    UsageOut:
+      type: object
+      properties:
+        feature:
+          type: string
+        window_start:
+          type: string
+          format: date-time
+        window_end:
+          type: string
+          format: date-time
+          nullable: true
+        consumed:
+          type: integer
+        reserved:
+          type: integer
+        limit: {}
+      required:
+      - consumed
+      - feature
+      - limit
+      - reserved
+      - window_end
+      - window_start
     VariantOut:
       type: object
       properties:

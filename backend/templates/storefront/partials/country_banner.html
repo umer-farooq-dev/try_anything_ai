@@ -1,0 +1,9 @@
+{% load localization %}{% if request.locale and not request.locale.country %}{% locale_options as country_options %}
+<div class="country-banner" data-country-banner><div class="container d-flex flex-wrap align-items-center justify-content-center gap-2 py-2">
+    <span>{% t 'site.country.banner' %}</span>
+    <form class="d-flex gap-2" method="post" action="{% url 'set-locale' %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <select class="form-select form-select-sm w-auto" name="country" aria-label="{% t 'locale.country' %}" required><option value="">{% t 'locale.country' %}</option>{% for c in country_options.countries %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select>
+        <button type="submit" class="btn btn-sm btn-secondary">{% t 'site.country.choose' %}</button>
+    </form>
+</div></div>{% endif %}

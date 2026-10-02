@@ -1,0 +1,72 @@
+{% extends 'control/layout.html' %}
+{% load static localization %}
+{% block title %}{{ plan.name }} v{{ version.version }}{% endblock %}
+{% block page_title %}<a href="{% url 'control:plan_detail' plan.public_id %}">{{ plan.name }}</a> · v{{ version.version }}{% endblock %}
+{% block page_content %}
+{% with status_key='subscriptions.version.'|add:version.status %}<p class="pt-3"><span class="badge {% if version.status == 'DRAFT' %}bg-warning-subtle text-warning{% else %}bg-success-subtle text-success{% endif %}">{% t status_key %}</span>
+{% if version.status != 'DRAFT' %} <span class="text-muted small">{% t 'control.plans.immutable' %}</span>{% endif %}</p>{% endwith %}
+<div class="row">
+<div class="col-xl-7">
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.plans.features' %}</h4></div><div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle mb-0">
+        <tbody>{% for item in rows %}{% with label='subscriptions.feature.'|add:item.key %}
+        <tr><th scope="row" class="fw-normal">{% t label %}</th><td>
+            {% if editable %}<form method="post" action="{% url 'control:plan_version_edit' version.public_id %}" class="d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
+                <input type="hidden" name="action" value="entitlement"><input type="hidden" name="feature" value="{{ item.key }}">
+                {% if item.type == 'BOOLEAN' %}<div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="enabled" id="f-{{ item.key }}" aria-label="{% t label %}"{% if item.value.enabled %} checked{% endif %}></div>
+                {% elif item.type == 'COUNT' %}<input class="form-control form-control-sm" style="width:100px" type="number" min="0" name="limit" aria-label="{% t 'control.plans.limit' %}" value="{{ item.value.limit|default_if_none:'' }}">
+                    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="unlimited" id="u-{{ item.key }}"{% if item.value.unlimited %} checked{% endif %}><label class="form-check-label small" for="u-{{ item.key }}">{% t 'subscriptions.value.unlimited' %}</label></div>
+                    <select class="form-select form-select-sm w-auto" name="reset_period" aria-label="{% t 'control.plans.reset' %}">{% for r in resets %}{% with rk='subscriptions.reset.'|add:r %}<option value="{{ r }}"{% if r == item.reset %} selected{% endif %}>{% t rk %}</option>{% endwith %}{% endfor %}</select>
+                {% elif item.type == 'DURATION_DAYS' %}<input class="form-control form-control-sm" style="width:100px" type="number" min="0" name="days" aria-label="{% t 'control.plans.days' %}" value="{{ item.value.days|default_if_none:'' }}">
+                {% else %}<input class="form-control form-control-sm" name="values" aria-label="{% t label %}" value="{{ item.value.values|join:', ' }}">{% endif %}
+                <button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.catalog.save' %}</button>
+            </form>
+            {% if item.row %}<form method="post" action="{% url 'control:plan_version_edit' version.public_id %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="remove_entitlement"><input type="hidden" name="feature" value="{{ item.key }}"><button class="btn btn-link btn-sm text-danger p-0" type="submit">{% t 'control.plans.remove' %}</button></form>{% else %}<span class="small text-muted">{% t 'control.plans.not_in_plan' %}</span>{% endif %}
+            {% else %}{% if item.row %}<code>{{ item.value }}</code>{% if item.type == 'COUNT' %}{% with rk='subscriptions.reset.'|add:item.reset %} <span class="small text-muted">{% t rk %}</span>{% endwith %}{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}{% endif %}
+        </td></tr>{% endwith %}{% endfor %}</tbody>
+    </table></div></div></div>
+
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.plans.brand_access' %}</h4></div><div class="card-body pt-0">
+        <p class="form-text">{% t 'control.plans.access_help' %}</p>
+        <ul class="list-unstyled">{% for row in brand_rows %}<li class="d-flex align-items-center gap-2 mb-1">{{ row.brand.name }} <span class="badge {% if row.allowed %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">{% if row.allowed %}{% t 'control.plans.allowed' %}{% else %}{% t 'control.plans.denied' %}{% endif %}</span>
+            {% if editable %}<form method="post" action="{% url 'control:plan_version_edit' version.public_id %}">{% csrf_token %}<input type="hidden" name="action" value="brand"><input type="hidden" name="target" value="{{ row.brand.public_id }}"><input type="hidden" name="allowed" value="remove"><button class="btn btn-link btn-sm text-danger p-0" type="submit">{% t 'control.plans.remove' %}</button></form>{% endif %}</li>
+        {% empty %}<li class="text-muted">{% t 'control.plans.all_brands' %}</li>{% endfor %}</ul>
+        {% if editable %}<form method="post" action="{% url 'control:plan_version_edit' version.public_id %}" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="action" value="brand">
+            <select class="form-select form-select-sm" name="target" aria-label="{% t 'control.nav.brands' %}">{% for brand in brands %}<option value="{{ brand.public_id }}">{{ brand.name }}</option>{% endfor %}</select>
+            <select class="form-select form-select-sm w-auto" name="allowed" aria-label="{% t 'control.plans.access' %}"><option value="allow">{% t 'control.plans.allowed' %}</option><option value="deny">{% t 'control.plans.denied' %}</option></select>
+            <button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.plans.add' %}</button></form>{% endif %}
+    </div></div>
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.plans.category_access' %}</h4></div><div class="card-body pt-0">
+        <ul class="list-unstyled">{% for row in category_rows %}<li class="d-flex align-items-center gap-2 mb-1">{{ row.category.path }} <span class="badge {% if row.allowed %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">{% if row.allowed %}{% t 'control.plans.allowed' %}{% else %}{% t 'control.plans.denied' %}{% endif %}</span>
+            {% if editable %}<form method="post" action="{% url 'control:plan_version_edit' version.public_id %}">{% csrf_token %}<input type="hidden" name="action" value="category"><input type="hidden" name="target" value="{{ row.category.public_id }}"><input type="hidden" name="allowed" value="remove"><button class="btn btn-link btn-sm text-danger p-0" type="submit">{% t 'control.plans.remove' %}</button></form>{% endif %}</li>
+        {% empty %}<li class="text-muted">{% t 'control.plans.all_categories' %}</li>{% endfor %}</ul>
+        {% if editable %}<form method="post" action="{% url 'control:plan_version_edit' version.public_id %}" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="action" value="category">
+            <select class="form-select form-select-sm" name="target" aria-label="{% t 'control.nav.categories' %}">{% for category in categories %}<option value="{{ category.public_id }}">{{ category.indent }}{{ category.name }}</option>{% endfor %}</select>
+            <select class="form-select form-select-sm w-auto" name="allowed" aria-label="{% t 'control.plans.access' %}"><option value="allow">{% t 'control.plans.allowed' %}</option><option value="deny">{% t 'control.plans.denied' %}</option></select>
+            <button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.plans.add' %}</button></form>{% endif %}
+    </div></div>
+</div>
+<div class="col-xl-5">
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.plans.preview' %}</h4></div><div class="card-body">
+        <p class="form-text mt-0">{% t 'control.plans.preview_help' %}</p>
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-7"><input class="form-control form-control-sm" name="as" placeholder="{% t 'control.plans.preview_as' %}" aria-label="{% t 'control.plans.preview_as' %}" value="{{ preview.who|default:'guest' }}"></div>
+            <div class="col-5"><input class="form-control form-control-sm" type="datetime-local" name="at" aria-label="{% t 'control.plans.preview_at' %}" value="{{ preview.at|default:'' }}"></div>
+            <div class="col-12"><button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.plans.run_preview' %}</button></div>
+        </form>
+        {% if preview.error %}<div class="alert alert-danger">{% t preview.error %}</div>
+        {% elif preview %}
+        <p class="small text-muted">{% t 'control.plans.preview_actual' %} {% if preview.actual_version %}{{ preview.actual_version.plan.name }} v{{ preview.actual_version.version }}{% else %}—{% endif %}</p>
+        <table class="table table-sm small">{% for key, decision in preview.features.items %}{% with label='subscriptions.feature.'|add:key %}
+            <tr><th scope="row" class="fw-normal">{% t label %}</th><td>{% if decision.allowed %}✓{% else %}<span class="text-danger">✗ {{ decision.code }}</span>{% endif %}</td><td>{% if decision.unlimited %}{% t 'subscriptions.value.unlimited' %}{% elif decision.limit is not None %}{{ decision.used }}/{{ decision.limit }}{% endif %}</td></tr>
+        {% endwith %}{% endfor %}</table>{% endif %}
+    </div></div>
+    {% if version.status == 'DRAFT' and perms.subscriptions.publish_planversion %}
+    <div class="card"><div class="card-body">
+        {% if version.previewed_at %}<form method="post" action="{% url 'control:plan_publish' version.public_id %}" data-confirm="{% t 'control.plans.publish_confirm' %}">{% csrf_token %}<button class="btn btn-success w-100" type="submit">{% t 'control.plans.publish' %}</button></form>
+        {% else %}<button class="btn btn-success w-100" type="button" disabled>{% t 'control.plans.publish' %}</button><p class="form-text">{% t 'control.plans.preview_first' %}</p>{% endif %}
+        <p class="form-text mb-0">{% t 'control.plans.publish_help' %}</p>
+    </div></div>{% endif %}
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

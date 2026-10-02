@@ -95,12 +95,31 @@ NAV = (
         ),
     ),
     Group(
+        "control.nav.billing",
+        (
+            Item("control.nav.plans", "iconoir-crown", "control:plans", "subscriptions.view_plan"),
+            Item(
+                "control.nav.subscriptions",
+                "iconoir-repeat",
+                "control:billing_subscriptions",
+                "subscriptions.view_subscription",
+            ),
+            Item("control.nav.invoices", "iconoir-page", "control:billing_invoices", "billing.view_invoice"),
+        ),
+    ),
+    Group(
         "control.nav.settings",
         (
             Item("control.nav.admins", "iconoir-user-crown", "control:admins", "accounts.manage_staff"),
             Item("control.nav.roles", "iconoir-lock", "control:roles", "accounts.manage_staff"),
             Item(
                 "control.nav.site_settings", "iconoir-settings", "control:site_settings", "catalog.change_sitesetting"
+            ),
+            Item(
+                "control.nav.payment_gateways",
+                "iconoir-credit-card",
+                "control:payment_gateways",
+                "billing.change_gatewayconfig",
             ),
             Item(
                 "control.nav.login_providers",

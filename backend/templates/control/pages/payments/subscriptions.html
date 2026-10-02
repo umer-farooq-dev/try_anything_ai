@@ -1,0 +1,22 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.subscriptions' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.subscriptions' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between gap-2 pt-3 mb-3">
+    <form class="d-flex flex-wrap gap-2" method="get">
+        <input class="form-control w-auto" name="q" value="{{ search }}" placeholder="{% t 'control.billing.search' %}" aria-label="{% t 'control.billing.search' %}">
+        <select class="form-select w-auto" name="status" aria-label="{% t 'control.plans.status' %}"><option value="">{% t 'control.billing.all_statuses' %}</option>{% for s in statuses %}{% with k='subscriptions.status.'|add:s %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{% t k %}</option>{% endwith %}{% endfor %}</select>
+        <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+    </form>
+    {% if perms.subscriptions.change_subscription %}<form method="post" action="{% url 'control:billing_sync' %}">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit">{% t 'control.billing.reconcile_all' %}</button></form>{% endif %}
+</div>
+<div class="card"><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.billing.customer' %}</th><th scope="col">{% t 'control.billing.plan' %}</th><th scope="col">{% t 'control.plans.status' %}</th><th scope="col">{% t 'control.billing.period_end' %}</th><th scope="col">{% t 'control.billing.provider_ref' %}</th><th scope="col"></th></tr></thead>
+    <tbody>{% for sub in subscriptions %}{% with k='subscriptions.status.'|add:sub.status %}
+        <tr><td>{{ sub.user.email }}</td><td>{{ sub.plan_version.plan.name }} v{{ sub.plan_version.version }}</td><td>{% t k %}{% if sub.cancel_at_period_end %} ↘{% endif %}</td>
+        <td>{{ sub.current_period_end|date:'Y-m-d'|default:'—' }}</td><td><code>{{ sub.provider_subscription_ref }}</code></td>
+        <td class="text-end">{% if perms.subscriptions.change_subscription %}<form method="post" action="{% url 'control:billing_sync' %}">{% csrf_token %}<input type="hidden" name="provider" value="{{ sub.provider }}"><input type="hidden" name="ref" value="{{ sub.provider_subscription_ref }}"><button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.billing.sync' %}</button></form>{% endif %}</td></tr>
+    {% endwith %}{% empty %}<tr><td colspan="6" class="text-center text-muted py-3">{% t 'control.billing.no_subscriptions' %}</td></tr>{% endfor %}</tbody>
+</table></div>{% include 'control/pages/catalog/_pager.html' with page=subscriptions %}</div></div>
+{% endblock %}

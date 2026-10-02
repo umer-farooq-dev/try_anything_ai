@@ -12,6 +12,8 @@
             <div class="account-nav">
                 <div class="nav-title bg-light">{% t 'site.account.settings' %}</div>
                 <ul class="account-info-list">
+                    <li><a href="{% url 'website:account_dashboard' %}"{% if active == 'dashboard' %} aria-current="page"{% endif %}>{% t 'site.account.dashboard' %}</a></li>
+                    <li><a href="{% url 'website:account_billing' %}"{% if active == 'billing' %} aria-current="page"{% endif %}>{% t 'site.account.billing' %}</a></li>
                     <li><a href="{% url 'website:account_security' %}"{% if active == 'security' %} aria-current="page"{% endif %}>{% t 'site.account.security' %}</a></li>
                     <li><a href="{% url 'website:account_privacy' %}"{% if active == 'privacy' %} aria-current="page"{% endif %}>{% t 'site.account.privacy' %}</a></li>
                 </ul>

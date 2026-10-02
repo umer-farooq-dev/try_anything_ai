@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import account, catalog
+from . import account, billing, catalog
 from .views import content_page
 
 app_name = "website"
@@ -13,6 +13,16 @@ urlpatterns = [
     path("search/", catalog.search, name="search"),
     path("p/<slug:slug>/", catalog.product, name="product"),
     path("redirect-error/", catalog.redirect_error, name="redirect_error"),
+    path("pricing/", billing.pricing, name="pricing"),
+    path("pricing/choose/", billing.choose_plan, name="choose_plan"),
+    path("billing/gateway/<slug:provider>/logo.png", billing.gateway_logo, name="gateway_logo"),
+    path("account/", billing.dashboard, name="account_dashboard"),
+    path("account/billing/", billing.account_billing, name="account_billing"),
+    path("account/billing/return/", billing.billing_return, name="account_billing_return"),
+    path("account/billing/cancel/", billing.cancel, name="account_billing_cancel"),
+    path("account/billing/resume/", billing.resume, name="account_billing_resume"),
+    path("account/billing/change/", billing.change_plan, name="account_billing_change"),
+    path("account/billing/portal/", billing.portal, name="account_billing_portal"),
     path("account/security/", account.security, name="account_security"),
     path("account/sessions/<int:session_id>/revoke/", account.revoke_session, name="account_revoke_session"),
     path("account/sessions/revoke-others/", account.revoke_other_sessions, name="account_revoke_others"),

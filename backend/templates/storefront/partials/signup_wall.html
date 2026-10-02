@@ -1,0 +1,10 @@
+{% load localization %}<div class="modal fade" id="signup-wall" tabindex="-1" aria-labelledby="signup-wall-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5" id="signup-wall-title">{% t 'site.signup_wall.title' %}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% t 'site.signup_wall.close' %}"></button></div>
+        <div class="modal-body"><p class="mb-0">{% t 'site.signup_wall.text' %}</p></div>
+        <div class="modal-footer"><a class="btn btn-outline-secondary" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">{% t 'site.nav.sign_in' %}</a>
+            <a class="btn btn-secondary btnhover" href="{% url 'account_signup' %}?next={{ request.get_full_path|urlencode }}">{% t 'site.signup_wall.cta' %}</a></div>
+    </div></div>
+</div>
+<script type="module" src="{% load static %}{% static 'storefront/js/signup_wall.js' %}"></script>

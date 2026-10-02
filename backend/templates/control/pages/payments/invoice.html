@@ -1,0 +1,41 @@
+{% extends 'control/layout.html' %}
+{% load static localization %}
+{% block title %}{{ invoice.number|default:invoice.public_id }}{% endblock %}
+{% block page_title %}<a href="{% url 'control:billing_invoices' %}">{% t 'control.nav.invoices' %}</a> · {{ invoice.number|default:invoice.public_id }}{% endblock %}
+{% block page_content %}
+<div class="row pt-3">
+<div class="col-xl-6"><div class="card"><div class="card-body">
+    {% with k='billing.invoice_status.'|add:invoice.status %}
+    <dl class="row mb-0 small">
+        <dt class="col-5">{% t 'control.billing.customer' %}</dt><dd class="col-7">{{ invoice.user.email }}</dd>
+        <dt class="col-5">{% t 'control.plans.status' %}</dt><dd class="col-7">{% t k %}</dd>
+        <dt class="col-5">{% t 'control.billing.amount' %}</dt><dd class="col-7">{% money invoice.amount_due invoice.currency %}</dd>
+        <dt class="col-5">{% t 'control.billing.paid' %}</dt><dd class="col-7">{% money invoice.amount_paid invoice.currency %}</dd>
+        <dt class="col-5">{% t 'control.billing.refunded' %}</dt><dd class="col-7">{% money invoice.amount_refunded invoice.currency %}</dd>
+        <dt class="col-5">{% t 'control.billing.date' %}</dt><dd class="col-7">{{ invoice.issued_at|date:'Y-m-d H:i'|default:'—' }}</dd>
+        <dt class="col-5">{% t 'control.billing.provider_ref' %}</dt><dd class="col-7"><code>{{ invoice.provider_invoice_ref }}</code></dd>
+    </dl>{% endwith %}
+    {% if invoice.hosted_url %}<a class="btn btn-sm btn-outline-secondary mt-3" href="{{ invoice.hosted_url }}" target="_blank" rel="noopener noreferrer">{% t 'control.billing.open_invoice' %}</a>{% endif %}
+</div></div></div>
+<div class="col-xl-6">
+    {% if perms.billing.add_refund and invoice.status in 'PAID REFUNDED' %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.billing.refund' %}</h4></div><div class="card-body">
+        <form method="post">{% csrf_token %}
+            <div class="mb-2"><label class="form-label" for="r-amount">{% t 'control.billing.amount' %} ({{ invoice.currency }})</label><input class="form-control" id="r-amount" name="amount" type="number" min="0.01" step="0.01" required></div>
+            <div class="mb-2"><label class="form-label" for="r-reason">{% t 'control.billing.reason' %}</label><textarea class="form-control" id="r-reason" name="reason" rows="2" required></textarea></div>
+            <p class="form-text">{% t 'control.billing.refund_help' %}</p>
+            <button class="btn btn-primary" type="submit">{% t 'control.billing.request_refund' %}</button>
+        </form>
+    </div></div>{% endif %}
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.billing.refunds' %}</h4></div><div class="card-body pt-0"><table class="table table-sm small mb-0">
+        <tbody>{% for refund in refunds %}{% with k='billing.refund_status.'|add:refund.status %}
+        <tr><td>{{ refund.created_at|date:'Y-m-d' }}</td><td>{% money refund.amount invoice.currency %}</td><td>{% t k %}{% if refund.error %} <span class="text-danger">{{ refund.error }}</span>{% endif %}<div class="text-muted">{{ refund.reason }}</div></td>
+        <td class="text-end">{% if refund.status == 'REQUESTED' and perms.billing.approve_refund and refund.requested_by_id != request.user.pk %}
+            <form method="post" action="{% url 'control:billing_refund' refund.public_id %}" class="d-inline" data-confirm="{% t 'control.billing.approve_confirm' %}">{% csrf_token %}<input type="hidden" name="decision" value="approve"><button class="btn btn-sm btn-success" type="submit">{% t 'control.billing.approve' %}</button></form>
+            <form method="post" action="{% url 'control:billing_refund' refund.public_id %}" class="d-inline">{% csrf_token %}<input type="hidden" name="decision" value="reject"><button class="btn btn-sm btn-outline-danger" type="submit">{% t 'control.billing.reject' %}</button></form>
+        {% endif %}</td></tr>{% endwith %}
+        {% empty %}<tr><td class="text-muted">{% t 'control.billing.no_refunds' %}</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

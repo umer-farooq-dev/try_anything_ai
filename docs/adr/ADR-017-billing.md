@@ -1,6 +1,6 @@
 # ADR-017: Provider-neutral billing and webhook inbox
 
-- **Status:** ACCEPTED (provider OPEN: D-06)
+- **Status:** ACCEPTED (provider: Stripe, decided 2026-10-02 — OQ-2)
 - **Date:** 2026-09-30
 - **Deciders:** Founder (Muhammad Ali Shah)
 

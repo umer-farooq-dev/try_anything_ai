@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import catalog, content, sources, views
+from . import billing, catalog, content, sources, views
 from . import localization as l10n
 
 app_name = "control"
@@ -27,6 +27,21 @@ urlpatterns = [
     path("catalog/products/", catalog.products, name="catalog_products"),
     path("catalog/products/<str:public_id>/", catalog.product_detail, name="catalog_product"),
     path("catalog/<str:owner_type>/<str:public_id>/translation/", catalog.translation_save, name="catalog_translation"),
+    path("plans/", billing.plan_list, name="plans"),
+    path("plans/new/", billing.plan_new, name="plan_new"),
+    path("plans/<str:public_id>/", billing.plan_detail, name="plan_detail"),
+    path("plans/<str:public_id>/draft/", billing.plan_draft, name="plan_draft"),
+    path("plans/<str:public_id>/prices/", billing.plan_price_add, name="plan_price_add"),
+    path("plans/<str:public_id>/prices/<str:price_id>/retire/", billing.plan_price_retire, name="plan_price_retire"),
+    path("plans/versions/<str:public_id>/", billing.plan_version, name="plan_version"),
+    path("plans/versions/<str:public_id>/edit/", billing.plan_version_edit, name="plan_version_edit"),
+    path("plans/versions/<str:public_id>/publish/", billing.plan_publish, name="plan_publish"),
+    path("settings/payments/", billing.gateways, name="payment_gateways"),
+    path("billing/subscriptions/", billing.subscription_list, name="billing_subscriptions"),
+    path("billing/subscriptions/sync/", billing.subscription_sync, name="billing_sync"),
+    path("billing/invoices/", billing.invoice_list, name="billing_invoices"),
+    path("billing/invoices/<str:public_id>/", billing.invoice_detail, name="billing_invoice"),
+    path("billing/refunds/<str:public_id>/", billing.refund_decide, name="billing_refund"),
     path("catalog/duplicates/", catalog.duplicates, name="catalog_duplicates"),
     path("catalog/duplicates/<int:pk>/", catalog.duplicate_action, name="catalog_duplicate_action"),
     path("settings/site/", catalog.site_settings, name="site_settings"),

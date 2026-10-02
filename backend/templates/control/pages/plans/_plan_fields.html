@@ -1,0 +1,8 @@
+{% load localization %}<div class="mb-3"><label class="form-label" for="p-name">{% t 'control.plans.name' %}</label><input class="form-control" id="p-name" name="name" maxlength="80" required value="{{ values.name|default:'' }}"></div>
+<div class="mb-3"><label class="form-label" for="p-tagline">{% t 'control.plans.tagline' %}</label><input class="form-control" id="p-tagline" name="tagline" maxlength="160" value="{{ values.tagline|default:'' }}"></div>
+<div class="mb-3"><label class="form-label" for="p-bullets">{% t 'control.plans.bullets' %}</label><textarea class="form-control" id="p-bullets" name="bullets" rows="4">{{ values.bullets|default:'' }}</textarea><div class="form-text">{% t 'control.plans.bullets_help' %}</div></div>
+<div class="row">
+    <div class="col-md-4 mb-3"><label class="form-label" for="p-rank">{% t 'control.plans.rank' %}</label><input class="form-control" id="p-rank" name="rank" type="number" value="{{ values.rank|default:0 }}"></div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="p-trial">{% t 'control.plans.trial_days' %}</label><input class="form-control" id="p-trial" name="trial_days" type="number" min="0" max="365" value="{{ values.trial_days|default:0 }}"></div>
+    <div class="col-md-4 mb-3 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="p-public" name="is_public"{% if values.is_public %} checked{% endif %}><label class="form-check-label" for="p-public">{% t 'control.plans.public' %}</label></div></div>
+</div>

@@ -298,6 +298,7 @@ def save_site_settings(
     new_arrival_days: int,
     publish_min_quality: int,
     past_due_grace_days: int,
+    renewal_reminder_days: int = 3,
     refund_approval_threshold_amount: Decimal,
     refund_approval_threshold_currency: str,
     actor,
@@ -310,6 +311,8 @@ def save_site_settings(
         raise _invalid("publish_min_quality")
     if not 0 <= past_due_grace_days <= 30:
         raise _invalid("past_due_grace_days")
+    if not 0 <= renewal_reminder_days <= 30:
+        raise _invalid("renewal_reminder_days")
     if refund_approval_threshold_amount < 0:
         raise _invalid("refund_approval_threshold_amount", "must_be_positive")
     if currency not in l10n.currencies():
@@ -319,6 +322,7 @@ def save_site_settings(
         "new_arrival_days": new_arrival_days,
         "publish_min_quality": publish_min_quality,
         "past_due_grace_days": past_due_grace_days,
+        "renewal_reminder_days": renewal_reminder_days,
         "refund_approval_threshold_amount": str(refund_approval_threshold_amount),
         "refund_approval_threshold_currency": currency,
     }

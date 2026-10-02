@@ -21,11 +21,13 @@
     {% block head %}{% endblock %}
 </head>
 {% analytics_allowed as analytics_on %}<body data-analytics="{{ analytics_on|yesno:'on,off' }}" {% block event_attrs %}data-event="PAGE_VIEW"{% endblock %}>
+{% include 'storefront/partials/country_banner.html' %}
 <div class="page-wraper">
     {% include 'storefront/partials/header.html' %}
     <main class="page-content bg-light">{% block main %}{% endblock %}</main>
     {% include 'storefront/partials/footer.html' %}
 </div>
+{% if not request.user.is_authenticated %}{% include 'storefront/partials/signup_wall.html' %}{% endif %}
 <script src="{% static 'storefront/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'storefront/js/locale.js' %}"></script>
 <script type="module" src="{% static 'storefront/js/analytics.js' %}"></script>
