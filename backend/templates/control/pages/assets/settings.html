@@ -1,0 +1,41 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.asset_settings' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.asset_settings' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.assets.settings_intro' %}</p>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.assets.limits' %}</h4></div><div class="card-body">
+    <form method="post" class="row g-3">{% csrf_token %}
+        <div class="col-md-3"><label class="form-label" for="s-tl">{% t 'control.assets.triangles_low' %}</label><input class="form-control" id="s-tl" name="triangles_low" type="number" value="{{ settings.triangles_low }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-th">{% t 'control.assets.triangles_high' %}</label><input class="form-control" id="s-th" name="triangles_high" type="number" value="{{ settings.triangles_high }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-bl">{% t 'control.assets.bytes_low' %}</label><input class="form-control" id="s-bl" name="bytes_low" type="number" value="{{ settings.bytes_low }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-bh">{% t 'control.assets.bytes_high' %}</label><input class="form-control" id="s-bh" name="bytes_high" type="number" value="{{ settings.bytes_high }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-xl">{% t 'control.assets.texture_low' %}</label><input class="form-control" id="s-xl" name="texture_low" type="number" value="{{ settings.texture_low }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-xh">{% t 'control.assets.texture_high' %}</label><input class="form-control" id="s-xh" name="texture_high" type="number" value="{{ settings.texture_high }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-dt">{% t 'control.assets.dimension_tolerance_pct' %}</label><input class="form-control" id="s-dt" name="dimension_tolerance_pct" type="number" step="0.1" value="{{ settings.dimension_tolerance_pct }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-fp">{% t 'control.assets.floating_part_pct' %}</label><input class="form-control" id="s-fp" name="floating_part_pct" type="number" step="0.1" value="{{ settings.floating_part_pct }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-mj">{% t 'control.assets.max_jobs_per_product_per_day' %}</label><input class="form-control" id="s-mj" name="max_jobs_per_product_per_day" type="number" value="{{ settings.max_jobs_per_product_per_day }}"></div>
+        <div class="col-md-3"><label class="form-label" for="s-ab">{% t 'control.assets.auto_select_batch' %}</label><input class="form-control" id="s-ab" name="auto_select_batch" type="number" value="{{ settings.auto_select_batch }}"></div>
+        <div class="col-md-6 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="s-auto" name="auto_select_enabled"{% if settings.auto_select_enabled %} checked{% endif %}><label class="form-check-label" for="s-auto">{% t 'control.assets.auto_select_enabled' %}</label></div></div>
+        <div class="col-12"><button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button></div>
+    </form>
+</div></div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.assets.kind_rules' %}</h4></div><div class="card-body pt-0">
+    <p class="form-text">{% t 'control.assets.kind_rules_help' %}</p>
+    <div class="table-responsive"><table class="table table-sm align-middle small">
+        <thead><tr><th scope="col">{% t 'control.assets.kind' %}</th><th scope="col">{% t 'control.assets.enabled' %}</th><th scope="col">{% t 'control.assets.mode' %}</th><th scope="col">{% t 'control.assets.scale_dimension' %}</th><th scope="col">{% t 'control.assets.axis' %}</th><th scope="col">{% t 'control.assets.default_size' %}</th><th scope="col">{% t 'control.assets.anchor' %}</th><th scope="col">{% t 'control.assets.occluder' %}</th><th scope="col">{% t 'control.assets.temples' %}</th><th scope="col"></th></tr></thead>
+        <tbody>{% for p in profiles %}<tr>
+            <th scope="row">{{ p.kind }}<form id="pf-{{ p.pk }}" method="post">{% csrf_token %}<input type="hidden" name="action" value="profile"><input type="hidden" name="profile" value="{{ p.pk }}"></form></th>
+            <td><input form="pf-{{ p.pk }}" class="form-check-input" type="checkbox" name="enabled" aria-label="{% t 'control.assets.enabled' %}"{% if p.enabled %} checked{% endif %}></td>
+            <td><select form="pf-{{ p.pk }}" class="form-select form-select-sm" name="tryon_mode" aria-label="{% t 'control.assets.mode' %}"><option value="LIVE_3D"{% if p.tryon_mode == 'LIVE_3D' %} selected{% endif %}>LIVE_3D</option><option value="VIEWER_360"{% if p.tryon_mode == 'VIEWER_360' %} selected{% endif %}>VIEWER_360</option></select></td>
+            <td><select form="pf-{{ p.pk }}" class="form-select form-select-sm" name="scale_dimension" aria-label="{% t 'control.assets.scale_dimension' %}"><option value="">—</option>{% for d in dimensions %}<option value="{{ d }}"{% if d == p.scale_dimension %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></td>
+            <td><select form="pf-{{ p.pk }}" class="form-select form-select-sm" name="scale_axis" aria-label="{% t 'control.assets.axis' %}">{% for a in axes %}<option value="{{ a }}"{% if a == p.scale_axis %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></td>
+            <td><input form="pf-{{ p.pk }}" class="form-control form-control-sm" style="width:90px" type="number" step="0.1" min="1" name="default_size_mm" aria-label="{% t 'control.assets.default_size' %}" value="{{ p.default_size_mm|default_if_none:'' }}"></td>
+            <td><select form="pf-{{ p.pk }}" class="form-select form-select-sm" name="anchor" aria-label="{% t 'control.assets.anchor' %}">{% for a in anchors %}<option value="{{ a }}"{% if a == p.anchor %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></td>
+            <td><select form="pf-{{ p.pk }}" class="form-select form-select-sm" name="occluder" aria-label="{% t 'control.assets.occluder' %}">{% for o in occluders %}<option value="{{ o }}"{% if o == p.occluder %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></td>
+            <td><input form="pf-{{ p.pk }}" class="form-check-input" type="checkbox" name="use_temple_template" aria-label="{% t 'control.assets.temples' %}"{% if p.use_temple_template %} checked{% endif %}></td>
+            <td><button form="pf-{{ p.pk }}" class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.catalog.save' %}</button></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+</div></div>
+{% endblock %}

@@ -213,7 +213,7 @@ __marimo__/
 media/
 .idea/
 .idea
-assets/
+/assets/
 node_modules/
 
 # Backend generated files

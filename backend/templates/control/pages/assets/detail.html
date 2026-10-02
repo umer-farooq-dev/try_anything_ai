@@ -1,0 +1,36 @@
+{% extends 'control/layout.html' %}
+{% load static localization %}
+{% block title %}{{ asset.product.title }}{% endblock %}
+{% block page_title %}<a href="{% url 'control:assets' %}">{% t 'control.nav.assets' %}</a> · {{ asset.product.title }}{% endblock %}
+{% block page_content %}
+{% with k='assets.status.'|add:asset.status %}<p class="pt-3">{% t k %} · {{ asset.kind }} · {{ asset.mode }} · <a href="{% url 'control:catalog_product' asset.product.public_id %}">{% t 'control.assets.open_product' %}</a></p>{% endwith %}
+<div class="row">
+<div class="col-xl-7"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.assets.versions' %}</h4></div><div class="card-body pt-0"><table class="table table-sm align-middle mb-0">
+    <tbody>{% for version in versions %}{% with state_key='assets.state.'|add:version.state origin_key='assets.origin.'|add:version.origin %}
+    <tr><td><a href="{% url 'control:asset_version' version.public_id %}">v{{ version.version }}</a>{% if asset.active_version_id == version.pk %} <span class="badge bg-success-subtle text-success">{% t 'control.assets.live' %}</span>{% endif %}</td>
+        <td>{% t state_key %}</td><td class="small text-muted">{% t origin_key %}</td><td class="small">{{ version.created_at|date:'Y-m-d H:i' }}</td>
+        <td class="text-end">{% if perms.assets.publish_assetversion %}
+            {% if version.state == 'RETIRED' and version.public_high_key %}<form method="post" action="{% url 'control:asset_rollback' asset.public_id %}" class="d-inline" data-confirm="{% t 'control.assets.rollback_confirm' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ version.public_id }}"><button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.assets.rollback' %}</button></form>{% endif %}
+            {% if asset.active_version_id == version.pk %}<form method="post" action="{% url 'control:asset_rollback' asset.public_id %}" class="d-inline" data-confirm="{% t 'control.assets.unpublish_confirm' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ version.public_id }}"><input type="hidden" name="action" value="unpublish"><button class="btn btn-sm btn-outline-danger" type="submit">{% t 'control.assets.unpublish' %}</button></form>{% endif %}
+        {% endif %}</td></tr>
+    {% endwith %}{% empty %}<tr><td class="text-muted">{% t 'control.assets.no_versions' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+<div class="col-xl-5">
+    {% if perms.assets.generate_asset %}
+    <div class="card"><div class="card-body">
+        <form method="post" action="{% url 'control:product_generate' asset.product.public_id %}" class="mb-3">{% csrf_token %}<button class="btn btn-primary w-100" type="submit">{% t 'control.assets.generate' %}</button></form>
+        <form method="post" action="{% url 'control:product_generate' asset.product.public_id %}" enctype="multipart/form-data">{% csrf_token %}
+            <label class="form-label" for="glb-file">{% t 'control.assets.upload' %}</label>
+            <input class="form-control mb-2" id="glb-file" type="file" name="file" accept=".glb,model/gltf-binary" required>
+            <select class="form-select mb-2" name="origin" aria-label="{% t 'control.assets.origin' %}">{% for o in origins %}{% with k='assets.origin.'|add:o %}<option value="{{ o }}">{% t k %}</option>{% endwith %}{% endfor %}</select>
+            <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="glb-rescale" name="rescale"><label class="form-check-label" for="glb-rescale">{% t 'control.assets.rescale' %}</label></div>
+            <button class="btn btn-outline-primary w-100" type="submit">{% t 'control.assets.upload_button' %}</button>
+        </form>
+    </div></div>{% endif %}
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.nav.asset_jobs' %}</h4></div><div class="card-body pt-0"><ul class="list-unstyled small mb-0">
+        {% for job in jobs %}{% with k='assets.job.'|add:job.status %}<li>{{ job.created_at|date:'m-d H:i' }} · {% t k %}{% if job.error_code %} · <span class="text-danger">{{ job.error_code }}</span>{% endif %}</li>{% endwith %}{% empty %}<li class="text-muted">—</li>{% endfor %}
+    </ul></div></div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

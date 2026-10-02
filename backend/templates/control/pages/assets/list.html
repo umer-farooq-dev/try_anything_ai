@@ -1,0 +1,21 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.assets' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.assets' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between gap-2 pt-3 mb-3">
+    <form class="d-flex flex-wrap gap-2" method="get">
+        <input class="form-control w-auto" name="q" value="{{ search }}" placeholder="{% t 'control.assets.search' %}" aria-label="{% t 'control.assets.search' %}">
+        <select class="form-select w-auto" name="status" aria-label="{% t 'control.assets.state' %}"><option value="">{% t 'control.billing.all_statuses' %}</option>{% for s in statuses %}{% with k='assets.status.'|add:s %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{% t k %}</option>{% endwith %}{% endfor %}</select>
+        <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+    </form>
+    {% if perms.assets.generate_asset %}<a class="btn btn-primary" href="{% url 'control:asset_bulk' %}">{% t 'control.nav.asset_bulk' %}</a>{% endif %}
+</div>
+<div class="card"><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.assets.product' %}</th><th scope="col">{% t 'control.assets.kind' %}</th><th scope="col">{% t 'control.assets.mode' %}</th><th scope="col">{% t 'control.assets.state' %}</th><th scope="col">{% t 'control.assets.live_version' %}</th></tr></thead>
+    <tbody>{% for asset in assets %}{% with k='assets.status.'|add:asset.status %}
+        <tr><td><a href="{% url 'control:asset_detail' asset.public_id %}">{{ asset.product.title }}</a><div class="small text-muted">{{ asset.product.brand.name }}</div></td>
+        <td>{{ asset.kind }}</td><td>{{ asset.mode }}</td><td>{% t k %}</td><td>{% if asset.active_version %}v{{ asset.active_version.version }}{% else %}—{% endif %}</td></tr>
+    {% endwith %}{% empty %}<tr><td colspan="5" class="text-center text-muted py-3">{% t 'control.assets.none' %}</td></tr>{% endfor %}</tbody>
+</table></div>{% include 'control/pages/catalog/_pager.html' with page=assets %}</div></div>
+{% endblock %}

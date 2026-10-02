@@ -1,0 +1,25 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.asset_jobs' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.asset_jobs' %}{% endblock %}
+{% block page_content %}
+<div class="row pt-3">
+    <div class="col-md-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.assets.live_assets' %}</p><h3 class="mb-0">{{ stats.assets_live }}</h3></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.assets.avg_gpu' %}</p><h3 class="mb-0">{{ stats.avg_gpu_seconds|default_if_none:'—'|floatformat:1 }}</h3></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.assets.avg_review' %}</p><h3 class="mb-0">{{ stats.avg_review_seconds|default_if_none:'—'|floatformat:0 }}</h3></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.assets.failures' %}</p><div class="small">{% for code, n in stats.by_error.items %}{{ code }}: {{ n }}<br>{% empty %}—{% endfor %}</div></div></div></div>
+</div>
+<form class="d-flex gap-2 mb-3" method="get">
+    <select class="form-select w-auto" name="status" aria-label="{% t 'control.assets.state' %}"><option value="">{% t 'control.billing.all_statuses' %}</option>{% for s in statuses %}{% with k='assets.job.'|add:s %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{% t k %}</option>{% endwith %}{% endfor %}</select>
+    <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+</form>
+<div class="card"><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.billing.date' %}</th><th scope="col">{% t 'control.assets.product' %}</th><th scope="col">{% t 'control.assets.state' %}</th><th scope="col">{% t 'control.assets.error' %}</th><th scope="col">{% t 'control.assets.gpu_seconds' %}</th><th scope="col">{% t 'control.assets.cost' %}</th><th scope="col">{% t 'control.assets.version' %}</th></tr></thead>
+    <tbody>{% for job in jobs %}{% with k='assets.job.'|add:job.status %}
+        <tr><td>{{ job.created_at|date:'Y-m-d H:i' }}</td><td>{{ job.product.title }}<div class="text-muted">{{ job.product.brand.name }}</div></td><td>{% t k %}</td>
+        <td>{% if job.error_code %}{% with ek='control.assets.job_error.'|add:job.error_code %}<span class="text-danger">{% t ek %}</span>{% endwith %}{% if job.error_detail %}<div class="text-muted">{{ job.error_detail|truncatechars:80 }}</div>{% endif %}{% endif %}</td>
+        <td>{{ job.gpu_seconds|default_if_none:'' }}</td><td>{% if job.cost_estimate is not None %}{{ job.cost_estimate }} {{ job.cost_currency }}{% endif %}</td>
+        <td>{% if job.result_version %}<a href="{% url 'control:asset_version' job.result_version.public_id %}">v{{ job.result_version.version }}</a>{% endif %}</td></tr>
+    {% endwith %}{% empty %}<tr><td colspan="7" class="text-center text-muted py-3">{% t 'control.assets.no_jobs' %}</td></tr>{% endfor %}</tbody>
+</table></div>{% include 'control/pages/catalog/_pager.html' with page=jobs %}</div></div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.gpu_service' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.gpu_service' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.gpu.intro' %}</p>
+<div class="row">
+<div class="col-xl-6"><div class="card"><div class="card-body">
+    <form method="post" autocomplete="off">{% csrf_token %}
+        <fieldset class="mb-3"><legend class="form-label fs-6">{% t 'control.payments.status' %}</legend>
+            <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="enabled" id="gpu-on" value="1"{% if config.enabled %} checked{% endif %}><label class="form-check-label" for="gpu-on">{% t 'control.payments.active' %}</label></div>
+            <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="enabled" id="gpu-off" value="0"{% if not config.enabled %} checked{% endif %}><label class="form-check-label" for="gpu-off">{% t 'control.payments.inactive' %}</label></div>
+        </fieldset>
+        <div class="mb-3"><label class="form-label" for="gpu-url">{% t 'control.gpu.base_url' %}</label><input class="form-control" id="gpu-url" name="base_url" maxlength="300" value="{{ config.base_url }}" placeholder="https://gpu.example.com"><div class="form-text">{% t 'control.gpu.base_url_help' %}</div></div>
+        <div class="mb-3"><label class="form-label" for="gpu-secret">{% t 'control.gpu.secret' %}</label><input class="form-control" id="gpu-secret" name="secret" type="password" autocomplete="new-password" maxlength="200" placeholder="{% if config.has_secret %}••••••••••••{% endif %}"><div class="form-text">{% if config.has_secret %}{% t 'control.payments.secret_saved' %}{% else %}{% t 'control.gpu.secret_help' %}{% endif %}</div></div>
+        <div class="row">
+            <div class="col-md-4 mb-3"><label class="form-label" for="gpu-tbg">{% t 'control.gpu.timeout_bg' %}</label><input class="form-control" id="gpu-tbg" name="timeout_bg_seconds" type="number" min="5" max="3600" value="{{ config.timeout_bg_seconds }}"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="gpu-t3d">{% t 'control.gpu.timeout_3d' %}</label><input class="form-control" id="gpu-t3d" name="timeout_3d_seconds" type="number" min="5" max="3600" value="{{ config.timeout_3d_seconds }}"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="gpu-tvt">{% t 'control.gpu.timeout_vton' %}</label><input class="form-control" id="gpu-tvt" name="timeout_vton_seconds" type="number" min="5" max="3600" value="{{ config.timeout_vton_seconds }}"></div>
+        </div>
+        <label class="form-label" for="gpu-cost">{% t 'control.gpu.cost' %}</label>
+        <div class="input-group mb-1"><input class="form-control" id="gpu-cost" name="cost_per_gpu_second" type="number" min="0" step="0.000001" value="{{ config.cost_per_gpu_second }}">
+            <select class="form-select flex-grow-0 w-auto" name="cost_currency" aria-label="{% t 'control.catalog.currency' %}">{% for c in currencies %}<option value="{{ c.code }}"{% if c.code == config.cost_currency %} selected{% endif %}>{{ c.code }}</option>{% endfor %}</select></div>
+        <div class="form-text mb-3">{% t 'control.gpu.cost_help' %}</div>
+        <button class="btn btn-primary" type="submit">{% t 'control.payments.update' %}</button>
+    </form>
+</div></div></div>
+<div class="col-xl-6">
+    <div class="card"><div class="card-body">
+        <h4 class="card-title">{% t 'control.payments.check' %}</h4>
+        <p class="small text-muted">{% if config.last_check_at %}{% if config.last_check_ok %}✓{% else %}✗{% endif %} {{ config.last_check_at|date:'Y-m-d H:i' }} · {{ config.last_check_detail }}{% else %}{% t 'control.payments.never_checked' %}{% endif %}</p>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="check"><button class="btn btn-outline-primary" type="submit">{% t 'control.payments.check_button' %}</button></form>
+    </div></div>
+    <div class="card"><div class="card-body"><p class="mb-2">{% t 'control.gpu.registry_note' %}</p><a class="btn btn-sm btn-outline-secondary" href="{% url 'control:model_registry' %}">{% t 'control.nav.model_registry' %}</a></div></div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.asset_review' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.asset_review' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.assets.review_intro' %}</p>
+<div class="card"><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.assets.product' %}</th><th scope="col">{% t 'control.assets.kind' %}</th><th scope="col">{% t 'control.assets.version' %}</th><th scope="col">{% t 'control.assets.state' %}</th><th scope="col">{% t 'control.assets.waiting' %}</th></tr></thead>
+    <tbody>{% for version in versions %}{% with state_key='assets.state.'|add:version.state %}
+        <tr><td><a href="{% url 'control:asset_version' version.public_id %}">{{ version.asset.product.title }}</a><div class="small text-muted">{{ version.asset.product.brand.name }}</div></td>
+        <td>{{ version.asset.kind }}</td><td>v{{ version.version }}</td><td>{% t state_key %}</td><td class="small">{{ version.created_at|timesince }}</td></tr>
+    {% endwith %}{% empty %}<tr><td colspan="5" class="text-center text-muted py-3">{% t 'control.assets.queue_empty' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

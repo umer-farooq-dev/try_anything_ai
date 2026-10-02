@@ -1,0 +1,19 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.asset_bulk' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.asset_bulk' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.assets.bulk_intro' %}</p>
+<p class="small">{% t 'control.assets.bulk_kinds' %} {% for kind in kinds %}<span class="badge bg-secondary-subtle text-secondary">{{ kind }}</span> {% empty %}—{% endfor %}</p>
+<div class="row"><div class="col-lg-6"><div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="bulk-brand">{% t 'control.nav.brands' %}</label><select class="form-select" id="bulk-brand" name="brand"><option value="">{% t 'control.assets.any' %}</option>{% for brand in brands %}<option value="{{ brand.public_id }}">{{ brand.name }}</option>{% endfor %}</select></div>
+        <div class="mb-3"><label class="form-label" for="bulk-category">{% t 'control.nav.categories' %}</label><select class="form-select" id="bulk-category" name="category"><option value="">{% t 'control.assets.any' %}</option>{% for category in categories %}<option value="{{ category.public_id }}">{{ category.indent }}{{ category.name }}</option>{% endfor %}</select></div>
+        <button class="btn btn-primary" type="submit">{% t 'control.assets.bulk_start' %}</button>
+    </form>
+</div></div></div>
+{% if result is not None %}<div class="col-lg-6"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.assets.bulk_result' %}</h4></div><div class="card-body pt-0"><table class="table table-sm mb-0">
+    {% for outcome, count in result.items %}{% with k='control.assets.outcome.'|add:outcome %}<tr><td>{% t k %}</td><td class="text-end">{{ count }}</td></tr>{% endwith %}{% empty %}<tr><td class="text-muted">{% t 'control.assets.bulk_nothing' %}</td></tr>{% endfor %}
+</table><a class="btn btn-sm btn-outline-primary mt-3" href="{% url 'control:asset_jobs' %}">{% t 'control.nav.asset_jobs' %}</a></div></div></div>{% endif %}
+</div>
+{% endblock %}

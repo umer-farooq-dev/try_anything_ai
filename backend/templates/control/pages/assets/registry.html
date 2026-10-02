@@ -1,0 +1,33 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.model_registry' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.model_registry' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.registry.intro' %}</p>
+<div class="card"><div class="card-body pt-0"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.registry.purpose' %}</th><th scope="col">{% t 'control.registry.model' %}</th><th scope="col">{% t 'control.registry.licences' %}</th><th scope="col">{% t 'control.registry.commercial' %}</th><th scope="col">{% t 'control.registry.active' %}</th><th scope="col">{% t 'control.registry.reviewed' %}</th></tr></thead>
+    <tbody>{% for entry in entries %}{% with k='assets.purpose.'|add:entry.purpose %}
+        <tr><td>{% t k %}</td><td><strong>{{ entry.name }}</strong> {{ entry.version }}{% if entry.source_url %} · <a href="{{ entry.source_url }}" target="_blank" rel="noopener noreferrer">{% t 'control.registry.source' %}</a>{% endif %}{% if entry.checksum %}<div class="text-muted text-break">{{ entry.checksum|truncatechars:24 }}</div>{% endif %}</td>
+        <td>{{ entry.code_licence }} / {{ entry.weights_licence }}{% if entry.territory_notes %}<div class="text-muted">{{ entry.territory_notes|truncatechars:80 }}</div>{% endif %}</td>
+        <td>{% if entry.commercial_allowed %}<span class="text-success">✓</span>{% else %}<span class="text-danger">✗</span>{% endif %}</td><td>{% if entry.is_active %}✓{% endif %}</td>
+        <td>{{ entry.reviewed_at|date:'Y-m-d'|default:'—' }}</td></tr>
+    {% endwith %}{% empty %}<tr><td colspan="6" class="text-center text-muted py-3">{% t 'control.registry.empty' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.registry.add' %}</h4></div><div class="card-body">
+    <form method="post" class="row g-2">{% csrf_token %}
+        <div class="col-md-3"><label class="form-label small" for="r-purpose">{% t 'control.registry.purpose' %}</label><select class="form-select" id="r-purpose" name="purpose">{% for p in purposes %}{% with k='assets.purpose.'|add:p %}<option value="{{ p }}">{% t k %}</option>{% endwith %}{% endfor %}</select></div>
+        <div class="col-md-3"><label class="form-label small" for="r-name">{% t 'control.registry.name' %}</label><input class="form-control" id="r-name" name="name" maxlength="80" required></div>
+        <div class="col-md-2"><label class="form-label small" for="r-version">{% t 'control.registry.version' %}</label><input class="form-control" id="r-version" name="version" maxlength="40" required></div>
+        <div class="col-md-4"><label class="form-label small" for="r-checksum">{% t 'control.registry.checksum' %}</label><input class="form-control" id="r-checksum" name="checksum" maxlength="128"></div>
+        <div class="col-md-4"><label class="form-label small" for="r-source">{% t 'control.registry.source' %}</label><input class="form-control" id="r-source" name="source_url" type="url" maxlength="300"></div>
+        <div class="col-md-2"><label class="form-label small" for="r-code">{% t 'control.registry.code_licence' %}</label><input class="form-control" id="r-code" name="code_licence" maxlength="60" required></div>
+        <div class="col-md-2"><label class="form-label small" for="r-weights">{% t 'control.registry.weights_licence' %}</label><input class="form-control" id="r-weights" name="weights_licence" maxlength="60" required></div>
+        <div class="col-md-4"><label class="form-label small" for="r-notes">{% t 'control.registry.territory' %}</label><input class="form-control" id="r-notes" name="territory_notes"></div>
+        <div class="col-md-6 d-flex gap-3 align-items-center">
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="r-commercial" name="commercial_allowed"><label class="form-check-label" for="r-commercial">{% t 'control.registry.commercial_confirm' %}</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="r-active" name="is_active"><label class="form-check-label" for="r-active">{% t 'control.registry.make_active' %}</label></div>
+        </div>
+        <div class="col-12"><button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button></div>
+    </form>
+</div></div>
+{% endblock %}
