@@ -1,11 +1,17 @@
 from django.urls import path
 
-from . import account
-from .views import HomeView, content_page
+from . import account, catalog
+from .views import content_page
 
 app_name = "website"
 urlpatterns = [
-    path("", HomeView.as_view(), name="home"),
+    path("", catalog.home, name="home"),
+    path("brands/", catalog.brands, name="brands"),
+    path("brands/<slug:brand_slug>/", catalog.brand, name="brand"),
+    path("brands/<slug:brand_slug>/<path:category_path>/", catalog.brand_category, name="brand_category"),
+    path("c/<path:category_path>/", catalog.category, name="category"),
+    path("search/", catalog.search, name="search"),
+    path("p/<slug:slug>/", catalog.product, name="product"),
     path("account/security/", account.security, name="account_security"),
     path("account/sessions/<int:session_id>/revoke/", account.revoke_session, name="account_revoke_session"),
     path("account/sessions/revoke-others/", account.revoke_other_sessions, name="account_revoke_others"),

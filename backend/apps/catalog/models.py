@@ -7,6 +7,7 @@ from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.db.models import F, Q
 
+from apps.core import storage
 from apps.core.models import BaseModel, PublicIdMixin
 from apps.localization.models import TranslationRow
 
@@ -199,6 +200,11 @@ class ProductMedia(PublicIdMixin, BaseModel):
     class Meta:
         ordering = ["sort_order", "id"]
         constraints = [models.UniqueConstraint(fields=["product", "sha256"], name="media_product_sha_unique")]
+
+    @property
+    def url(self) -> str:
+        """Our stored copy via the CDN when the policy let us store it, else the merchant's own image."""
+        return storage.public_url(self.object_key) if self.object_key else self.source_url
 
     def __str__(self):
         return self.public_id

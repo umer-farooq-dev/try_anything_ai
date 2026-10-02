@@ -1,0 +1,5 @@
+{% load localization %}{% if page.has_other_pages %}<nav class="d-flex justify-content-center gap-2 mt-3" aria-label="{% t 'site.listing.pages' %}">
+{% if page.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}">{% t 'site.listing.previous' %}</a>{% endif %}
+<span class="align-self-center small text-muted">{% t 'site.listing.page_of' page=page.number pages=page.paginator.num_pages %}</span>
+{% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}">{% t 'site.listing.next' %}</a>{% endif %}
+</nav>{% endif %}

@@ -1,0 +1,10 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{% t 'site.pdp.not_available_title' %} · {% t 'site.name' %}{% endblock %}
+{% block main %}
+<section class="error-page"><div class="container text-center">
+    <h1 class="title">{% t 'site.pdp.not_available_title' %}</h1>
+    <p class="text-muted">{% t 'site.pdp.not_available_text' %}</p>
+    <a class="btn btn-secondary btnhover" href="{% url 'website:brands' %}">{% t 'site.brands.title' %}</a>
+</div></section>
+{% endblock %}

@@ -6,7 +6,6 @@ from urllib.parse import urlsplit
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.core import storage
 from apps.localization import selectors as l10n
 
 from ..enums import BrandTier, ColorFamily, Gender, TryOnMode
@@ -25,8 +24,7 @@ def money(amount, currency) -> dict | None:
 
 
 def media_url(media) -> str:
-    """Our stored copy via the CDN when the policy let us store it, else the merchant's own image."""
-    return storage.public_url(media.object_key) if media.object_key else media.source_url
+    return media.url
 
 
 class MoneyOut(serializers.Serializer):

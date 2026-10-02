@@ -74,7 +74,8 @@ class SecurityHeadersMiddleware:
         self.get_response = get_response
         cdn = f" {settings.CDN_ORIGIN}" if settings.CDN_ORIGIN else ""
         self.csp = (
-            f"default-src 'self'; img-src 'self' data: blob:{cdn}; connect-src 'self'{cdn}; "
+            # img-src https: — product images the source may show but not store come from the merchant's CDN
+            f"default-src 'self'; img-src 'self' data: blob: https:; connect-src 'self'{cdn}; "
             "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; "
             "frame-ancestors 'none'; base-uri 'self'"  # no form-action: it would block the Google sign-in redirect
         )

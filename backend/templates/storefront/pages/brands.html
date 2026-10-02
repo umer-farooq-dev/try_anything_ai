@@ -1,0 +1,16 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{% t 'site.brands.title' %} · {% t 'site.name' %}{% endblock %}
+{% block main %}
+<section class="content-inner-3 listing-page"><div class="container">
+    <h1 class="title mb-4">{% t 'site.brands.title' %}</h1>
+    <form class="d-flex flex-wrap gap-2 mb-3" method="get" role="search">
+        <input class="form-control w-auto" type="search" name="q" value="{{ q }}" placeholder="{% t 'site.brands.search' %}" aria-label="{% t 'site.brands.search' %}">
+        <select class="form-select w-auto" name="tier" aria-label="{% t 'site.brands.tier' %}"><option value="">{% t 'site.brands.all_tiers' %}</option>{% for value in tiers %}{% with key='catalog.tier.'|add:value %}<option value="{{ value }}"{% if value == tier %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+        <button class="btn btn-secondary" type="submit">{% t 'site.listing.apply' %}</button>
+    </form>
+    <nav class="letter-index mb-4" aria-label="{% t 'site.brands.letters' %}"><a href="?"{% if not letter %} aria-current="page"{% endif %}>{% t 'site.brands.all' %}</a>{% for l in letters %}<a href="?letter={{ l }}"{% if l == letter %} aria-current="page"{% endif %}>{{ l }}</a>{% endfor %}</nav>
+    <div class="row">{% for brand in page %}<div class="col-6 col-md-4 col-lg-3 m-b30"><a class="brand-tile" href="{% url 'website:brand' brand.slug %}">{{ brand.name }}</a></div>{% empty %}<p class="text-muted">{% t 'site.brands.empty' %}</p>{% endfor %}</div>
+    {% include 'storefront/partials/pager.html' with page=page query='' %}
+</div></section>
+{% endblock %}

@@ -1,0 +1,149 @@
+"""Website catalog pages (docs/08 §3, P4-T01/T02/T04): server-rendered from the catalog selectors, in the viewer's
+language and country (ADR-026/027) — the same rules as the public API."""
+
+from django.core.paginator import Paginator
+from django.http import Http404
+from django.shortcuts import redirect, render
+
+from apps.catalog import selectors as catalog
+from apps.catalog.api.serializers import ProductFiltersIn, media_url
+from apps.catalog.enums import BrandTier, ColorFamily, Gender
+from apps.localization import selectors as l10n
+
+PAGE_SIZE = 24
+
+
+def _viewer(request) -> tuple[list[str], str | None]:
+    locale = request.locale
+    languages = list(dict.fromkeys([locale.language.code, l10n.defaults()[0]]))
+    return languages, (locale.country.code if locale.country else None)
+
+
+def _filters(request, **fixed) -> dict:
+    """URL query → validated `/products` filters (bad values are dropped, never an error page)."""
+    form = ProductFiltersIn(data=request.GET)
+    data = form.validated_data if form.is_valid() else {}
+    data.setdefault("currency", request.locale.currency.code)
+    return {**data, **fixed}
+
+
+def _cards(request, rows, filters: dict, *, since=None):
+    """One page of product cards for a listing (page numbers in the URL keep filters shareable)."""
+    languages, country = _viewer(request)
+    rows, ordering = catalog.filter_products(rows, filters=filters, since=since, country=country)
+    page = Paginator(rows.order_by(*ordering), PAGE_SIZE).get_page(request.GET.get("page"))
+    catalog.localize(languages=languages, products=page.object_list)
+    return page
+
+
+def _listing(request, template: str, rows, context: dict, **fixed):
+    filters = _filters(request, **fixed)
+    query = request.GET.copy()
+    query.pop("page", None)
+    context |= {
+        "page": _cards(request, rows, filters),
+        "filters": filters,
+        "query": query.urlencode(),
+        "colors": ColorFamily.values,
+        "genders": Gender.values,
+        "sorts": ("newest", "price_asc", "price_desc"),
+        "since": catalog.new_arrival_since(),
+    }
+    return render(request, template, context)
+
+
+def home(request):
+    languages, country = _viewer(request)
+    context = catalog.home(languages, country) | {"since": catalog.new_arrival_since()}
+    return render(request, "storefront/pages/home.html", context)
+
+
+def brands(request):
+    languages, _ = _viewer(request)
+    letter = request.GET.get("letter", "")[:1]
+    tier = request.GET.get("tier", "") if request.GET.get("tier") in BrandTier.values else ""
+    rows = catalog.public_brands(
+        search=request.GET.get("q", "")[:120], tier=tier, letter=letter if letter.isalpha() else ""
+    )
+    page = Paginator(rows.order_by("name"), 60).get_page(request.GET.get("page"))
+    catalog.localize(languages=languages, brands=page.object_list)
+    context = {"page": page, "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "letter": letter, "tiers": BrandTier.values,
+               "tier": tier, "q": request.GET.get("q", "")}  # fmt: skip
+    return render(request, "storefront/pages/brands.html", context)
+
+
+def brand(request, brand_slug):
+    """Brand page: always shown for an ACTIVE brand (ADR-027), category chips with counts, new arrivals first."""
+    found = catalog.public_brand(brand_slug)
+    if found is None:
+        raise Http404
+    languages, country = _viewer(request)
+    catalog.localize(languages=languages, brands=[found])
+    since = catalog.new_arrival_since()
+    arrivals = list(catalog.public_products(country).filter(brand=found, first_seen_at__gte=since)
+                    .order_by("-first_seen_at", "-id")[:12])  # fmt: skip
+    catalog.localize(languages=languages, products=arrivals)
+    context = {"brand": found, "categories": catalog.brand_categories(found, languages, country),
+               "arrivals": arrivals, "since": since}  # fmt: skip
+    return render(request, "storefront/pages/brand.html", context)
+
+
+def brand_category(request, brand_slug, category_path):
+    found = catalog.public_brand(brand_slug)
+    category = catalog.category_by_path(category_path.strip("/"))
+    if found is None or category is None or not category.is_active:
+        raise Http404
+    languages, country = _viewer(request)
+    catalog.localize(languages=languages, brands=[found], categories=[category])
+    new_only = request.GET.get("view") == "new"
+    return _listing(
+        request, "storefront/pages/listing.html", catalog.public_products(country).filter(brand=found),
+        {"brand": found, "category": category, "new_only": new_only},
+        category=category.path, **({"new_arrivals": True} if new_only else {}),
+    )  # fmt: skip
+
+
+def category(request, category_path):
+    found = catalog.category_by_path(category_path.strip("/"))
+    if found is None or not found.is_active:
+        raise Http404
+    languages, country = _viewer(request)
+    catalog.localize(languages=languages, categories=[found])
+    return _listing(request, "storefront/pages/listing.html", catalog.public_products(country),
+                    {"category": found}, category=found.path)  # fmt: skip
+
+
+def search(request):
+    _, country = _viewer(request)
+    return _listing(request, "storefront/pages/listing.html", catalog.public_products(country),
+                    {"search": request.GET.get("q", "")})  # fmt: skip
+
+
+def product(request, slug):
+    """PDP. Unavailable in the viewer's country → the not-available page with 404 (ADR-027); merged → 301."""
+    languages, country = _viewer(request)
+    found = catalog.public_product(slug, country)
+    if found is None:
+        target = catalog.merged_target(slug)
+        if target is not None:
+            return redirect("website:product", slug=target.slug, permanent=True)
+        return render(request, "storefront/pages/not_available.html", {"slug": slug}, status=404)
+    catalog.localize(languages=languages, products=[found])
+    media = [{"id": m.public_id, "url": media_url(m), "variant": m.variant_id, "alt": found.title}
+             for m in found.media.all()]  # fmt: skip
+    variants = list(found.variants.all())
+    offers = [offer for variant in variants for offer in variant.offers.all()]
+    best = min(offers, key=lambda offer: (not offer.in_stock, offer.amount)) if offers else None
+    swatches: dict[str, object] = {}
+    for variant in variants:
+        swatches.setdefault(variant.color_family, variant)
+    context = {
+        "product": found,
+        "media": media,
+        "variants": variants,
+        "swatches": list(swatches.values()),
+        "sizes": sorted({variant.size_label for variant in variants if variant.size_label}),
+        "best": best,
+        "checked_at": max((offer.checked_at for offer in offers), default=None),
+    }
+    return render(request, "storefront/pages/product.html", context)

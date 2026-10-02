@@ -1,0 +1,1 @@
+{% load localization %}<div class="row">{% for product in products %}<div class="col-6 col-xl-3 col-lg-4 col-md-4 m-b30">{% include 'storefront/partials/product_card.html' %}</div>{% empty %}<div class="col-12"><p class="text-muted py-5 text-center">{% t empty|default:'site.listing.empty' %}</p></div>{% endfor %}</div>

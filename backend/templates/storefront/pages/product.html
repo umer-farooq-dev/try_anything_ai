@@ -1,0 +1,33 @@
+{% extends 'storefront/base.html' %}
+{% load static localization %}
+{% block title %}{{ product.title }} · {{ product.brand.name }} · {% t 'site.name' %}{% endblock %}
+{% block description %}{{ product.description|default:product.title|truncatechars:150 }}{% endblock %}
+{% block main %}
+<section class="content-inner-3 product-page"><div class="container">
+    <nav class="breadcrumb-row mb-3" aria-label="{% t 'site.breadcrumb' %}"><a href="{% url 'website:brand' product.brand.slug %}">{{ product.brand.name }}</a> / <a href="{% url 'website:category' product.category.path %}">{{ product.category.name }}</a></nav>
+    <div class="row">
+        <div class="col-lg-6 m-b30">
+            <div class="pdp-gallery" data-gallery>
+                <div class="pdp-main">{% if media %}<img id="pdp-main-image" src="{{ media.0.url }}" alt="{{ product.title }}">{% else %}<span class="card-no-image">{{ product.brand.name }}</span>{% endif %}</div>
+                <div class="pdp-thumbs d-flex flex-wrap gap-2 mt-2">{% for item in media %}<button type="button" class="pdp-thumb" data-src="{{ item.url }}" data-variant="{{ item.variant|default:'' }}" aria-label="{% t 'site.pdp.image' number=forloop.counter %}"><img referrerpolicy="no-referrer" src="{{ item.url }}" alt="" loading="lazy"></button>{% endfor %}</div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <span class="card-brand">{{ product.brand.name }}</span>
+            <h1 class="h2 title">{{ product.title }}</h1>
+            {% if best %}<p class="pdp-price h3">{% money best.amount best.currency %}{% if best.compare_at_amount %} <s class="text-muted h5">{% money best.compare_at_amount best.currency %}</s>{% endif %}</p>
+            <p class="small text-muted">{% if best.in_stock %}{% t 'site.pdp.in_stock' %}{% else %}{% t 'site.pdp.out_of_stock' %}{% endif %} · {% t 'site.pdp.checked_at' when=checked_at|date:'Y-m-d H:i' %}</p>
+            <p class="small text-muted">{% t 'catalog.price_notice' %}</p>{% endif %}
+            {% if swatches|length > 1 %}<div class="mb-3"><span class="d-block mb-1">{% t 'site.pdp.color' %}</span><div class="d-flex flex-wrap gap-2">{% for variant in swatches %}{% with key='catalog.color.'|add:variant.color_family %}<button type="button" class="btn btn-outline-secondary btn-sm pdp-swatch" data-variant="{{ variant.pk }}" aria-pressed="false">{{ variant.color_name|default:'' }}{% if not variant.color_name %}{% t key %}{% endif %}</button>{% endwith %}{% endfor %}</div></div>{% endif %}
+            {% if sizes %}<div class="mb-3"><span class="d-block mb-1">{% t 'site.pdp.sizes' %}</span><div class="d-flex flex-wrap gap-2">{% for size in sizes %}<span class="badge bg-light text-dark border">{{ size }}</span>{% endfor %}</div></div>{% endif %}
+            <div class="d-flex flex-wrap gap-2 my-4">
+                {% if best %}<a class="btn btn-secondary btnhover" href="{{ best.affiliate_url|default:best.product_url }}" target="_blank" rel="sponsored noopener noreferrer">{% t 'site.pdp.buy' brand=product.brand.name %}</a>{% endif %}
+                {% if product.tryon_mode != 'NONE' %}<button class="btn btn-outline-secondary" type="button" disabled>{% t 'site.pdp.tryon_soon' %}</button>{% endif %}
+            </div>
+            <p class="small text-muted">{% t 'site.pdp.affiliate_disclosure' %}</p>
+            {% if product.description %}<div class="pdp-description mt-4"><h2 class="h5">{% t 'site.pdp.details' %}</h2><p>{{ product.description|linebreaksbr }}</p></div>{% endif %}
+        </div>
+    </div>
+</div></section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'storefront/js/pdp.js' %}" defer></script>{% endblock %}

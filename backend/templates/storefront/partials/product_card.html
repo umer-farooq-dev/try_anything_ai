@@ -1,0 +1,9 @@
+{% load localization %}<div class="shop-card style-1">
+    <div class="dz-media"><a href="{% url 'website:product' product.slug %}">{% if product.primary_media %}<img referrerpolicy="no-referrer" src="{{ product.primary_media.url }}" alt="{{ product.title }}" loading="lazy">{% else %}<span class="card-no-image">{{ product.brand.name }}</span>{% endif %}</a></div>
+    <div class="dz-content">
+        <span class="card-brand">{{ product.brand.name }}</span>
+        <h5 class="title"><a href="{% url 'website:product' product.slug %}">{{ product.title }}</a></h5>
+        {% if product.best %}<h5 class="price">{% money product.best.amount product.best.currency %}</h5>{% endif %}
+    </div>
+    <div class="product-tag">{% if product.first_seen_at >= since %}<span class="badge">{% t 'site.card.new' %}</span>{% endif %}{% if product.tryon_mode != 'NONE' %}<span class="badge badge-tryon">{% t 'site.card.tryon' %}</span>{% endif %}</div>
+</div>

@@ -1,0 +1,14 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{{ brand.name }} · {% t 'site.name' %}{% endblock %}
+{% block description %}{{ brand.description|default:brand.name|truncatechars:150 }}{% endblock %}
+{% block main %}
+<section class="content-inner-3 listing-page"><div class="container">
+    <nav class="breadcrumb-row mb-2" aria-label="{% t 'site.breadcrumb' %}"><a href="{% url 'website:brands' %}">{% t 'site.brands.title' %}</a> / <span>{{ brand.name }}</span></nav>
+    <h1 class="title">{{ brand.name }}</h1>
+    {% if brand.description %}<p class="text-muted">{{ brand.description }}</p>{% endif %}
+    {% if categories %}<div class="d-flex flex-wrap gap-2 my-4">{% for row in categories %}<a class="btn btn-outline-secondary btn-rounded" href="{% url 'website:brand_category' brand.slug row.category__path %}">{{ row.category__name }} <span class="text-muted">({{ row.count }})</span></a>{% endfor %}</div>{% endif %}
+    <h2 class="h4 mb-3">{% t 'site.home.new_arrivals' %}</h2>
+    {% include 'storefront/partials/product_grid.html' with products=arrivals empty='site.brand.empty_country' %}
+</div></section>
+{% endblock %}

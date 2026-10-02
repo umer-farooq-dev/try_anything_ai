@@ -16,10 +16,10 @@ Guests on mobile/desktop browse Brand → Category → New arrivals → PDP (wit
 ## Tasks
 | ID | Task |
 |---|---|
-| P4-T01 | Pixio layout and navigation for all pages in `08` §3; dark/light if Pixio supports it; `dir` from active language |
-| P4-T02 | Home, Brands A–Z, Brand page, brand-category listing (`?view=new`), cross-brand category listing, search |
+| P4-T01 | Pixio layout and navigation for all pages in `08` §3; dark/light if Pixio supports it; `dir` from active language. *Done (catalog pages): header nav Home / Brands / New arrivals + search, Pixio shop cards; `dir` from the language (existing base). Merchant images load from their CDN (CSP `img-src https:`, `referrerpolicy="no-referrer"`, docs/09).* |
+| P4-T02 | Home, Brands A–Z, Brand page, brand-category listing (`?view=new`), cross-brand category listing, search. *Done: `apps/website/catalog.py` renders from the catalog selectors (viewer language + country, like the API): home (hero from the newest product, category tiles, featured brands, new arrivals), `/brands/` (letter, tier, search), `/brands/<brand>/` (category chips with per-country counts, new arrivals, empty-state text), `/brands/<brand>/<path>/` and `/c/<path>/` (filters in the URL: q, colour, gender, sort, in stock; page numbers until T03's load-more), `/search/`.* |
 | P4-T03 | Filters/sort in URL, cursor infinite scroll, skeletons |
-| P4-T04 | PDP: gallery, color swatches (switch gallery + variant), sizes, price + checked-at + notice, try-on CTA per mode (disabled placeholder), Buy button, affiliate disclosure |
+| P4-T04 | PDP: gallery, color swatches (switch gallery + variant), sizes, price + checked-at + notice, try-on CTA per mode (disabled placeholder), Buy button, affiliate disclosure. *Done: `/p/<slug>/` gallery with thumbnails, colour swatches switch to the variant's image (`static/storefront/js/pdp.js`, no reload), sizes, price + compare-at + checked-at + price notice, try-on placeholder when the mode is not NONE, affiliate disclosure. Unavailable in the viewer's country → not-available page with 404; merged product → 301 to the kept one. The Buy button links the merchant page directly until P4-T05 adds the signed `/r/` redirect.* |
 | P4-T05 | Affiliate: token minting in PDP serializer, `GET /r/{token}`, AffiliateClick, redirect-error page |
 | P4-T06 | Analytics queue + `POST /events/batch` + Event model + allowlists |
 | P4-T07 | Content pages (legal, info, `/bot`) rendered from ContentPage in the viewer language; cookie/analytics consent banner |

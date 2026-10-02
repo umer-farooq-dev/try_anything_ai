@@ -12,3 +12,19 @@
 .error-page{min-height:60vh;display:flex;align-items:center;padding-block:120px 60px}
 @media(max-width:991px){.main-slider.style-1 .banner-content{min-height:auto;padding-top:150px}.main-slider.style-1 .swiper-content{padding:40px 0 20px}}
 .auth-page{padding-block:150px 80px}.auth-page .login-area{background:#fff;border-radius:12px;padding:32px;box-shadow:0 10px 40px rgba(0,0,0,.06)}.account-page{padding-top:150px}.account-nav a[aria-current="page"]{font-weight:700}
+
+.listing-page,.product-page{padding-top:150px}
+.card-brand{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#777}
+.card-no-image{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;background:#f3f3f3;color:#777}
+.shop-card .dz-media img{aspect-ratio:3/4;object-fit:cover;width:100%}
+.product-tag .badge-tryon{background:#111;color:#fff;margin-inline-start:4px}
+.brand-tile{display:flex;align-items:center;justify-content:center;min-height:96px;border:1px solid rgba(0,0,0,.08);border-radius:10px;background:#fff;font-weight:600;color:#111;text-align:center;padding:12px}
+.letter-index{display:flex;flex-wrap:wrap;gap:6px}.letter-index a{padding:2px 8px;border-radius:6px}.letter-index a[aria-current="page"]{background:#111;color:#fff}
+.pdp-main img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#f3f3f3}
+.pdp-thumb{border:1px solid rgba(0,0,0,.1);border-radius:6px;padding:0;background:none;width:72px}.pdp-thumb img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px}
+.pdp-swatch[aria-pressed="true"]{background:#111;color:#fff}
+.header-nav .nav{flex-wrap:nowrap}.header-nav .nav>li>a{white-space:nowrap}
+.header-search input{width:200px;border-radius:20px}
+.main-slider.style-1 .banner-media .img-preview img{max-height:640px;object-fit:cover;border-radius:16px}
+.shop-card .dz-content{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.shop-card .dz-content .title{font-size:16px;line-height:1.35;margin:0}.shop-card .dz-content .price{font-size:15px;margin:2px 0 0}

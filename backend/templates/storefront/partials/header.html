@@ -4,9 +4,14 @@
         <div class="logo-header logo-dark me-md-5"><a class="brand-wordmark" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>{% t 'site.name' %}</span></a></div>
         <button class="navbar-toggler collapsed navicon justify-content-end" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="{% t 'site.nav.toggle' %}"><span></span><span></span><span></span></button>
         <nav class="header-nav w3menu navbar-collapse collapse justify-content-start" id="mainNavigation" aria-label="{% t 'site.nav.main' %}">
-            <ul class="nav navbar-nav"><li class="active"><a href="{% url 'website:home' %}"><span>{% t 'site.nav.home' %}</span></a></li></ul>
+            <ul class="nav navbar-nav">
+                <li><a href="{% url 'website:home' %}"><span>{% t 'site.nav.home' %}</span></a></li>
+                <li><a href="{% url 'website:brands' %}"><span>{% t 'site.nav.brands' %}</span></a></li>
+                <li><a href="{% url 'website:search' %}?new_arrivals=true"><span>{% t 'site.home.new_arrivals' %}</span></a></li>
+            </ul>
         </nav>
         <ul class="extra-nav d-flex align-items-center gap-3">
+            <li class="d-none d-xl-block"><form class="header-search" method="get" action="{% url 'website:search' %}" role="search"><input class="form-control form-control-sm" type="search" name="q" placeholder="{% t 'site.search.placeholder' %}" aria-label="{% t 'site.search.placeholder' %}"></form></li>
             <li>{% locale_options as options %}
                 <form class="locale-switcher" method="post" action="{% url 'set-locale' %}">{% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">

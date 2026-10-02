@@ -1,0 +1,20 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{% if brand %}{{ brand.name }} · {% endif %}{% if category %}{{ category.name }}{% elif search %}{{ search }}{% else %}{% t 'site.search.title' %}{% endif %} · {% t 'site.name' %}{% endblock %}
+{% block main %}
+<section class="content-inner-3 listing-page"><div class="container">
+    <nav class="breadcrumb-row mb-2" aria-label="{% t 'site.breadcrumb' %}">{% if brand %}<a href="{% url 'website:brands' %}">{% t 'site.brands.title' %}</a> / <a href="{% url 'website:brand' brand.slug %}">{{ brand.name }}</a>{% if category %} / {% endif %}{% endif %}{% if category %}<span>{{ category.name }}</span>{% endif %}</nav>
+    <h1 class="title mb-3">{% if category %}{{ category.name }}{% else %}{% t 'site.search.title' %}{% endif %}{% if new_only %} · {% t 'site.home.new_arrivals' %}{% endif %}</h1>
+    <form class="listing-filters d-flex flex-wrap gap-2 mb-4" method="get">
+        {% if new_only %}<input type="hidden" name="view" value="new">{% endif %}
+        <input class="form-control w-auto" type="search" name="q" value="{{ filters.q|default:'' }}" placeholder="{% t 'site.search.placeholder' %}" aria-label="{% t 'site.search.placeholder' %}">
+        <select class="form-select w-auto" name="color" aria-label="{% t 'site.listing.color' %}"><option value="">{% t 'site.listing.any_color' %}</option>{% for value in colors %}{% with key='catalog.color.'|add:value %}<option value="{{ value }}"{% if value in filters.color %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+        <select class="form-select w-auto" name="gender" aria-label="{% t 'site.listing.gender' %}"><option value="">{% t 'site.listing.any_gender' %}</option>{% for value in genders %}{% with key='catalog.gender.'|add:value %}<option value="{{ value }}"{% if value in filters.gender %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+        <select class="form-select w-auto" name="sort" aria-label="{% t 'site.listing.sort' %}">{% for value in sorts %}{% with key='site.listing.sort.'|add:value %}<option value="{{ value }}"{% if filters.sort == value %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+        <label class="form-check align-self-center ms-1"><input class="form-check-input" type="checkbox" name="in_stock" value="true"{% if filters.in_stock %} checked{% endif %}> {% t 'site.listing.in_stock' %}</label>
+        <button class="btn btn-secondary" type="submit">{% t 'site.listing.apply' %}</button>
+    </form>
+    {% include 'storefront/partials/product_grid.html' with products=page %}
+    {% include 'storefront/partials/pager.html' with page=page query=query %}
+</div></section>
+{% endblock %}

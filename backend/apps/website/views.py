@@ -2,17 +2,12 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from django.views.generic import TemplateView
 
 from apps.content import selectors as content_selectors
 from apps.localization import selectors as l10n
 from apps.localization.urls import localized_path
 
 COOKIE_MAX_AGE = 365 * 24 * 3600
-
-
-class HomeView(TemplateView):
-    template_name = "storefront/pages/home.html"
 
 
 @require_POST

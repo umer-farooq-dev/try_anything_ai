@@ -6,7 +6,20 @@
         <span class="phase-badge">{% t 'site.hero.badge' %}</span>
         <h1 id="hero-title" class="title">{% t 'site.hero.title' %}</h1>
         <p class="fs-5 mt-3">{% t 'site.hero.subtitle' %}</p>
+        <a class="btn btn-secondary btnhover mt-3" href="{% url 'website:brands' %}">{% t 'site.home.shop_brands' %}</a>
     </div></div></div>
-    <div class="col-lg-6 col-md-12"><div class="banner-media"><div class="img-preview"><img src="{% static 'storefront/images/banner/banner-media.png' %}" alt="{% t 'site.hero.image_alt' %}"></div></div></div>
+    <div class="col-lg-6 col-md-12"><div class="banner-media"><div class="img-preview">{% with hero=new_arrivals.0.primary_media %}{% if hero %}<img referrerpolicy="no-referrer" src="{{ hero.url }}" alt="{{ new_arrivals.0.title }}">{% else %}<img src="{% static 'storefront/images/banner/banner-media.png' %}" alt="{% t 'site.hero.image_alt' %}">{% endif %}{% endwith %}</div></div></div>
 </div></div></div></section>
+{% if categories %}<section class="content-inner-3 pb-0"><div class="container">
+    <h2 class="title mb-4">{% t 'site.home.categories' %}</h2>
+    <div class="d-flex flex-wrap gap-2">{% for node in categories %}<a class="btn btn-outline-secondary btn-rounded" href="{% url 'website:category' node.path %}">{{ node.name }}</a>{% endfor %}</div>
+</div></section>{% endif %}
+{% if featured_brands %}<section class="content-inner-3 pb-0"><div class="container">
+    <h2 class="title mb-4">{% t 'site.home.featured_brands' %}</h2>
+    <div class="row">{% for brand in featured_brands %}<div class="col-6 col-md-3 m-b30"><a class="brand-tile" href="{% url 'website:brand' brand.slug %}">{{ brand.name }}</a></div>{% endfor %}</div>
+</div></section>{% endif %}
+<section class="content-inner-3"><div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4"><h2 class="title mb-0">{% t 'site.home.new_arrivals' %}</h2><a href="{% url 'website:search' %}?new_arrivals=true">{% t 'site.home.see_all' %}</a></div>
+    {% include 'storefront/partials/product_grid.html' with products=new_arrivals %}
+</div></section>
 {% endblock %}

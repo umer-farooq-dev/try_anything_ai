@@ -85,6 +85,9 @@ sign-in within 10 minutes (the parked POST is replayed after re-authentication).
 - CSP (web, single origin — ADR-024): `default-src 'self'; img-src 'self' data: blob: https://cdn.<domain>;
   connect-src 'self' https://cdn.<domain>; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:;
   media-src 'self' blob:; frame-ancestors 'none'` (MediaPipe WASM needs `wasm-unsafe-eval`).
+  Images also allow any `https:` origin (P4-T02): a product image whose source policy allows showing but not storing
+  is loaded from the merchant's CDN. These `<img>` tags carry `referrerpolicy="no-referrer"`; images cannot run
+  code, so scripts and connections stay limited to our own origins.
 - HSTS 1 year, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
   `Permissions-Policy: camera=(self), microphone=()`.
 - Django: `SECURE_*` settings on, `SESSION_COOKIE_AGE` 14 d (users), 12 h (staff), `DATA_UPLOAD_MAX_MEMORY_SIZE` 1 MB.
