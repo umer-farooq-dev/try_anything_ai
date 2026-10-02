@@ -178,4 +178,5 @@ KEYS = {
     "site.signup_wall.text": "You have used all guest try-ons. Sign up free to get more every day.",
     "site.signup_wall.cta": "Sign up free",
     "site.signup_wall.close": "Close",
+    "site.pdp.viewer": "Turn it around in 3D",
 }

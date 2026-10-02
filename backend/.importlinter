@@ -125,6 +125,38 @@ forbidden_modules =
     apps.website
     apps.control
 
+[importlinter:contract:tryon-providers-touch-no-domain]
+name = tryon.providers (AI provider clients) import only core
+type = forbidden
+source_modules = apps.tryon.providers
+forbidden_modules =
+    apps.accounts
+    apps.localization
+    apps.content
+    apps.catalog
+    apps.ingestion
+    apps.affiliate
+    apps.analytics
+    apps.subscriptions
+    apps.billing
+    apps.assets
+    apps.website
+    apps.control
+
+[importlinter:contract:assets-depends-on-catalog-ingestion-tryon]
+name = assets imports core, localization, catalog, ingestion and tryon only
+type = forbidden
+source_modules = apps.assets
+forbidden_modules =
+    apps.accounts
+    apps.content
+    apps.affiliate
+    apps.analytics
+    apps.subscriptions
+    apps.billing
+    apps.website
+    apps.control
+
 [importlinter:contract:catalog-never-imports-affiliate]
 name = catalog never imports affiliate
 type = forbidden
@@ -146,6 +178,8 @@ source_modules =
     apps.analytics
     apps.subscriptions
     apps.billing
+    apps.assets
+    apps.tryon
 forbidden_modules =
     apps.website
     apps.control

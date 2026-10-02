@@ -16,6 +16,12 @@ Founder wants photos → 3D automatically; models produce drafts with scale/thin
 - Licence registry entry required for every generator version (model, checksum, licence).
 - Hunyuan3D allowed only in `spikes/` (territory licence).
 
+## Notes (2026-10-02, Phase 6)
+- Optimisation runs in Python on the worker (trimesh + fast-simplification + Pillow): decimation to the console's
+  triangle budgets, texture limits, LOD GLBs, headless thumbnails. gltf-transform meshopt/Draco and KTX2 are a
+  later step behind a flag once device compatibility is tested.
+- Models run on our own server (OQ-4 self-hosted); category rules and every limit are console data.
+
 ## Consequences
 + Scales asset creation with quality control. - Reviewer time is a real cost.
 

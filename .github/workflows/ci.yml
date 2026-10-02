@@ -20,6 +20,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       ui: ${{ steps.filter.outputs.ui }}
       image: ${{ steps.filter.outputs.image }}
+      gpu: ${{ steps.filter.outputs.gpu }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -29,6 +30,7 @@ jobs:
             backend: ['backend/**', 'docs/openapi.yaml', '.github/workflows/ci.yml']
             ui: ['ui/**', 'backend/static/**', '.github/workflows/ci.yml']
             image: ['backend/**', 'ui/**', 'infra/**', '.dockerignore', '.github/workflows/ci.yml']
+            gpu: ['gpu_service/**', '.github/workflows/ci.yml']
 
   backend:
     needs: changes
@@ -75,6 +77,26 @@ jobs:
         # CVE-2026-49265: oauthlib's server-side PKCE check. We are only an OAuth client (allauth idp-oidc is not
         # installed), so the path is unused; allauth pins oauthlib<4. Remove once allauth allows oauthlib 4.0.0.
         run: uv run pip-audit --strict --ignore-vuln CVE-2026-49265
+
+  gpu:
+    # Our own AI server (ADR-015): contract tests with GPU_FAKE runners; the ML extras install only on the server.
+    needs: changes
+    if: needs.changes.outputs.gpu == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gpu_service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.28"
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Tests
+        run: uv run pytest -q
 
   ui:
     needs: changes

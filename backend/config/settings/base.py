@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "apps.analytics",
     "apps.subscriptions",
     "apps.billing",
+    "apps.assets",
     "apps.website",
     "apps.control",
 ]
@@ -248,6 +249,9 @@ CELERY_TASK_ROUTES = {
     "analytics.*": {"queue": "analytics"},
     "content.send_email": {"queue": "notifications"},
 }
+# Without our GPU server switched on (Assets → GPU service), the asset factory may use the fake provider only where
+# this is True: tests and local development. Production never fakes inference.
+INFERENCE_FAKE_PROVIDER = False
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
 # The "Fake" machine translator (no network) is offered in the console only where this is on (OQ-11).

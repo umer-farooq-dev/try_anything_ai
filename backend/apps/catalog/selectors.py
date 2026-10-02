@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.localization.enums import TranslationStatus
 
-from .enums import BrandStatus, ProductStatus, RightsStatus
+from .enums import BrandStatus, DimensionKey, ProductStatus, RightsStatus
 from .models import (
     Brand,
     BrandCategory,
@@ -365,6 +365,26 @@ def sitemap_entries() -> dict:
         "categories": list(Category.objects.filter(is_active=True).order_by("path").values_list("path", "updated_at")),
         "products": list(products.values_list("slug", "updated_at")[:SITEMAP_MAX]),
     }
+
+
+def dimension_keys() -> list[str]:
+    return list(DimensionKey.values)
+
+
+def asset_candidates(*, brand=None, category=None, kinds: list[str]):
+    """Published products of active brands whose category kind is switched on for 3D (bulk generation)."""
+    rows = Product.objects.filter(status=ProductStatus.PUBLISHED, brand__status=BrandStatus.ACTIVE,
+                                  merged_into=None, category__kind__in=kinds)  # fmt: skip
+    if brand is not None:
+        rows = rows.filter(brand=brand)
+    if category is not None:
+        rows = rows.filter(Q(category=category) | Q(category__path__startswith=category.path + "/"))
+    return rows.select_related("category", "brand").order_by("id")
+
+
+def product_source_ids(product) -> list[int]:
+    """MerchantSource ids behind a product's variants (asset factory policy check)."""
+    return list(Variant.objects.filter(product=product).values_list("source_id", flat=True).distinct())
 
 
 def source_products(*, source):

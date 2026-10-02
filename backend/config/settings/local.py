@@ -18,6 +18,7 @@ from .base import *  # noqa: E402, F403
 
 DEBUG = True
 LOCALIZATION_FAKE_TRANSLATOR = True
+INFERENCE_FAKE_PROVIDER = env.bool("INFERENCE_FAKE_PROVIDER", default=True)  # noqa: F405
 # Machines without Redis/worker (no Docker): run Celery tasks inline in the request.
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)  # noqa: F405
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]

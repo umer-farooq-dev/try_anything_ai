@@ -2,6 +2,7 @@
 while `can_run` holds. Every staff change is audited."""
 
 import hashlib
+import io
 import json
 from datetime import timedelta
 from decimal import Decimal
@@ -11,6 +12,7 @@ import structlog
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django_celery_beat.models import IntervalSchedule, PeriodicTask
+from PIL import Image, ImageOps
 
 from apps.catalog import selectors as catalog_selectors
 from apps.catalog import services as catalog_services
@@ -290,6 +292,35 @@ def policy_is_valid(policy: SourcePolicy, *, now=None) -> bool:
     return bool(
         policy.approved_at and policy.catalog_display_allowed and (policy.expires_at is None or policy.expires_at > now)
     )
+
+
+def transform_allowed(product) -> bool:
+    """ADR-011/013: 3D or VTON may derive from this product's images only if every source behind it allows
+    media transformation under a valid policy."""
+    ids = catalog_selectors.product_source_ids(product)
+    policies = list(SourcePolicy.objects.filter(source_id__in=ids))
+    return (
+        bool(ids)
+        and len(policies) == len(ids)
+        and all(policy_is_valid(policy) and policy.media_transform_allowed for policy in policies)
+    )
+
+
+def fetch_image_jpeg(url: str) -> bytes:
+    """One merchant image, SSRF-safe (media.download), re-encoded as JPEG (no EXIF/payload)."""
+    body, status = media.download(url)
+    if status != 200:
+        raise media.MediaError(f"status_{status}")
+    try:
+        with Image.open(io.BytesIO(body), formats=media.FORMATS) as image:
+            if image.width * image.height > media.MAX_PIXELS:
+                raise media.MediaError("too_large")
+            rgb = ImageOps.exif_transpose(image).convert("RGB")
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise media.MediaError("not_an_image") from exc
+    out = io.BytesIO()
+    rgb.save(out, "JPEG", quality=92)
+    return out.getvalue()
 
 
 def can_run(source: MerchantSource) -> bool:

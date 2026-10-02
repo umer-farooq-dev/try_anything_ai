@@ -95,6 +95,29 @@ NAV = (
         ),
     ),
     Group(
+        "control.nav.assets_group",
+        (
+            Item(
+                "control.nav.asset_review", "iconoir-check-circle", "control:asset_review", "assets.view_assetversion"
+            ),
+            Item("control.nav.assets", "iconoir-box-3d-point", "control:assets", "assets.view_tryonasset"),
+            Item("control.nav.asset_jobs", "iconoir-cpu", "control:asset_jobs", "assets.view_assetgenerationjob"),
+            Item("control.nav.asset_bulk", "iconoir-flash", "control:asset_bulk", "assets.generate_asset"),
+            Item(
+                "control.nav.asset_settings",
+                "iconoir-settings",
+                "control:asset_settings",
+                "assets.change_assetsettings",
+            ),
+            Item(
+                "control.nav.model_registry",
+                "iconoir-page-search",
+                "control:model_registry",
+                "assets.change_modelregistryentry",
+            ),
+        ),
+    ),
+    Group(
         "control.nav.billing",
         (
             Item("control.nav.plans", "iconoir-crown", "control:plans", "subscriptions.view_plan"),
@@ -115,6 +138,7 @@ NAV = (
             Item(
                 "control.nav.site_settings", "iconoir-settings", "control:site_settings", "catalog.change_sitesetting"
             ),
+            Item("control.nav.gpu_service", "iconoir-server", "control:gpu_service", "assets.change_gpuserviceconfig"),
             Item(
                 "control.nav.payment_gateways",
                 "iconoir-credit-card",

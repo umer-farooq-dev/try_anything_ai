@@ -34,7 +34,9 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
   cost, data-protection terms. Status: OPEN.
 
 ### OQ-4: VTON provider (self-hosted FASHN VTON v1.5 vs commercial API)
-- Blocking: Phase 8. Decided by Phase 0 Spike B scores, latency, cost, licence. Status: OPEN.
+- Blocking: Phase 8. Decided by Phase 0 Spike B scores, latency, cost, licence. Status: **RESOLVED 2026-10-02 — self-hosted** on the founder's own server ("koi api ne use krni kisi ke"):
+  no third-party inference API. gpu_service (ADR-015) runs VTON and image-to-3D. Open: the server's GPU (model, VRAM)
+  decides which models fit; each model still needs a commercial-use licence in ModelRegistry before it runs.
 
 ### OQ-5: CAPTCHA vendor (Turnstile vs hCaptcha)
 - Blocking: Phase 2 task P2-T08. Status: **RESOLVED 2026-10-01 — Cloudflare Turnstile** (founder). Keys, risk

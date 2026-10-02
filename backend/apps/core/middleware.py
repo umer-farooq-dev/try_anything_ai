@@ -1,6 +1,7 @@
 import re
 import secrets
 import time
+from urllib.parse import urlsplit
 
 import structlog
 from django.conf import settings
@@ -73,6 +74,10 @@ class SecurityHeadersMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
         cdn = f" {settings.CDN_ORIGIN}" if settings.CDN_ORIGIN else ""
+        # 3D models (GLB) load with fetch: published ones from the CDN, drafts in the console from signed storage
+        # URLs (the storage endpoint, or S3 itself when no endpoint is set).
+        endpoint = settings.STORAGE_PUBLIC_ENDPOINT_URL
+        cdn += f" {urlsplit(endpoint).scheme}://{urlsplit(endpoint).netloc}" if endpoint else " https://*.amazonaws.com"
         self.csp = (
             # img-src https: — product images the source may show but not store come from the merchant's CDN
             f"default-src 'self'; img-src 'self' data: blob: https:; connect-src 'self'{cdn}; "

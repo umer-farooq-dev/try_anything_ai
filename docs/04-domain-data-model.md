@@ -443,6 +443,20 @@ reviewed_by, reviewed_at, retire_at null`. Unique `(name, version)`. GPU tasks r
 
 ---
 
+### Console-edited asset configuration (Phase 6)
+- **AssetSettings** (singleton): `triangles_low/high, bytes_low/high, texture_low/high, dimension_tolerance_pct,
+  floating_part_pct, max_jobs_per_product_per_day, auto_select_enabled, auto_select_batch`.
+- **KindProfile**: `kind (Category.kind) unique, enabled, tryon_mode (LIVE_3D|VIEWER_360), scale_dimension
+  (DimensionKey|blank), scale_axis X|Y|Z, default_size_mm null, anchor (NOSE_BRIDGE, WRIST_CENTER, EARLOBE_LEFT/RIGHT,
+  NECK_BASE, FINGER, NONE), occluder, use_temple_template`.
+- **GpuServiceConfig** (singleton): `enabled, base_url, secret_encrypted (write-only), timeout_bg/3d/vton_seconds,
+  cost_per_gpu_second + cost_currency, last_check_at/ok/detail`.
+- ModelRegistryEntry adds `purpose (BG_REMOVAL|IMAGE_TO_3D|VTON)` and `is_active` (one active per purpose);
+  AssetVersion adds `public_high_key/public_low_key, published_at`; QAReview adds `seconds_spent`;
+  AssetGenerationJob adds `error_detail, cost_currency, started_at, finished_at`.
+
+---
+
 ## 6. `subscriptions`
 
 ### FeatureDefinition

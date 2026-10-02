@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import billing, catalog, content, sources, views
+from . import assets, billing, catalog, content, sources, views
 from . import localization as l10n
 
 app_name = "control"
@@ -27,6 +27,20 @@ urlpatterns = [
     path("catalog/products/", catalog.products, name="catalog_products"),
     path("catalog/products/<str:public_id>/", catalog.product_detail, name="catalog_product"),
     path("catalog/<str:owner_type>/<str:public_id>/translation/", catalog.translation_save, name="catalog_translation"),
+    path("assets/", assets.asset_list, name="assets"),
+    path("assets/review/", assets.review_queue, name="asset_review"),
+    path("assets/jobs/", assets.job_list, name="asset_jobs"),
+    path("assets/bulk/", assets.bulk, name="asset_bulk"),
+    path("assets/settings/", assets.settings_page, name="asset_settings"),
+    path("assets/models/", assets.model_registry, name="model_registry"),
+    path("assets/versions/<str:public_id>/", assets.version_detail, name="asset_version"),
+    path("assets/versions/<str:public_id>/review/", assets.version_review, name="asset_version_review"),
+    path("assets/versions/<str:public_id>/publish/", assets.version_publish, name="asset_version_publish"),
+    path("assets/versions/<str:public_id>/edit/", assets.version_edit, name="asset_version_edit"),
+    path("assets/products/<str:public_id>/generate/", assets.product_generate, name="product_generate"),
+    path("assets/<str:public_id>/", assets.asset_detail, name="asset_detail"),
+    path("assets/<str:public_id>/rollback/", assets.asset_rollback, name="asset_rollback"),
+    path("settings/gpu/", assets.gpu_service, name="gpu_service"),
     path("plans/", billing.plan_list, name="plans"),
     path("plans/new/", billing.plan_new, name="plan_new"),
     path("plans/<str:public_id>/", billing.plan_detail, name="plan_detail"),

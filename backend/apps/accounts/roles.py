@@ -69,6 +69,15 @@ SUBSCRIPTIONS_VIEW = ["subscriptions.view_subscription", "billing.view_invoice",
 RECONCILE = ["subscriptions.change_subscription"]
 REFUND = ["billing.add_refund"]  # up to the threshold; above it waits for an approver
 REFUND_APPROVE = ["billing.approve_refund"]  # +re-auth
+ASSETS_VIEW = ["assets.view_tryonasset", "assets.view_assetversion", "assets.view_assetgenerationjob"]
+ASSET_GENERATE = ["assets.generate_asset"]
+ASSET_REVIEW = ["assets.review_assetversion", "assets.publish_assetversion"]  # publish/rollback +re-auth
+ASSET_SETTINGS = [  # Super Admin; GPU service and licence registry +re-auth
+    "assets.change_assetsettings",
+    "assets.change_kindprofile",
+    "assets.change_gpuserviceconfig",
+    "assets.change_modelregistryentry",
+]
 HOMEPAGE = ["catalog.change_homepage"]  # Catalog → Home page (sections, hero, banners)
 AFFILIATE_REPORT = ["affiliate.view_affiliateclick"]
 SITE_SETTINGS = [  # +re-auth
@@ -97,6 +106,10 @@ MATRIX: dict[str, list[str]] = {
     "sources_view": SOURCES_VIEW,
     "source_policy_approve": SOURCE_POLICY_APPROVE,
     "takedown": TAKEDOWN,
+    "assets_view": ASSETS_VIEW,
+    "asset_generate": ASSET_GENERATE,
+    "asset_review": ASSET_REVIEW,
+    "asset_settings": ASSET_SETTINGS,
     "plans": PLANS,
     "plan_publish": PLAN_PUBLISH,
     "gateways": GATEWAYS,
@@ -111,8 +124,15 @@ MATRIX: dict[str, list[str]] = {
 
 ROLES: dict[str, list[str]] = {
     SUPPORT: VIEW_PEOPLE + MANAGE_USERS + SUBSCRIPTIONS_VIEW,
-    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS + COUNTRIES + CONTENT + CATALOG + SOURCES + HOMEPAGE,
-    ASSET_REVIEWER: [],
+    PRODUCT_ADMIN: LANGUAGES_AND_TRANSLATIONS
+    + COUNTRIES
+    + CONTENT
+    + CATALOG
+    + SOURCES
+    + HOMEPAGE
+    + ASSETS_VIEW
+    + ASSET_GENERATE,
+    ASSET_REVIEWER: ASSETS_VIEW + ASSET_GENERATE + ASSET_REVIEW,
     BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES + SUBSCRIPTIONS_VIEW + RECONCILE + REFUND,
     PARTNER_MANAGER: SOURCES_VIEW + TAKEDOWN + AFFILIATE_REPORT,
     SUPER_ADMIN: VIEW_PEOPLE
@@ -128,6 +148,10 @@ ROLES: dict[str, list[str]] = {
     + SOURCE_POLICY_APPROVE
     + TAKEDOWN
     + HOMEPAGE
+    + ASSETS_VIEW
+    + ASSET_GENERATE
+    + ASSET_REVIEW
+    + ASSET_SETTINGS
     + PLANS
     + PLAN_PUBLISH
     + GATEWAYS

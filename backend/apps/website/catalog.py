@@ -10,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.views import APIView
 
 from apps.affiliate import services as affiliate
+from apps.assets import selectors as assets
 from apps.catalog import selectors as catalog
 from apps.catalog.api.serializers import ProductFiltersIn, media_url
 from apps.catalog.enums import BrandTier, ColorFamily, Gender
@@ -137,6 +138,13 @@ def redirect_error(request):
     return render(request, "storefront/pages/redirect_error.html", status=410)
 
 
+def _viewer_url(product) -> str:
+    """P6-T12: the published 3D model (high detail) for the inline 360° viewer; '' when none is live."""
+    asset = assets.asset_for_product(product)
+    version = asset.active_version if asset else None
+    return assets.public_url(version.public_high_key) if version else ""
+
+
 def product(request, slug):
     """PDP. Unavailable in the viewer's country → the not-available page with 404 (ADR-027); merged → 301."""
     languages, country = _viewer(request)
@@ -164,5 +172,6 @@ def product(request, slug):
         "sizes": sorted({variant.size_label for variant in variants if variant.size_label}),
         "best": best,
         "checked_at": max((offer.checked_at for offer in offers), default=None),
+        "viewer": _viewer_url(found),
     }
     return render(request, "storefront/pages/product.html", context)

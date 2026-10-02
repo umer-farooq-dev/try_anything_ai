@@ -11,6 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.assets import selectors as assets_selectors
 from apps.catalog import selectors as catalog
 from apps.catalog import services as catalog_services
 from apps.catalog.enums import (
@@ -354,6 +355,7 @@ def product_detail(request, public_id):
         "next_statuses": catalog_services.STAFF_TRANSITIONS.get(product.status, []),
         "can_edit": request.user.has_perm("catalog.change_product"),
         "translation": _translation_tab(request, "product", product),
+        "tryon_asset": assets_selectors.asset_for_product(product),
     }
     return render(request, "control/pages/catalog/product_detail.html", context)
 

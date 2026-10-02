@@ -675,6 +675,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedProductListItemList'
           description: ''
+  /api/v1/products/{public_id}/tryon-config:
+    get:
+      operationId: products_tryon_config_retrieve
+      parameters:
+      - in: query
+        name: device
+        schema:
+          type: string
+          enum:
+          - DESKTOP
+          - MOBILE
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: variant
+        schema:
+          type: string
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TryOnConfigOut'
+          description: ''
   /api/v1/products/{slug}:
     get:
       operationId: products_retrieve
@@ -1871,6 +1903,33 @@ components:
       - image
       - slug
       - title
+    TryOnConfigOut:
+      type: object
+      properties:
+        mode:
+          type: string
+        kind:
+          type: string
+        asset_version:
+          type: string
+        glb_url:
+          type: string
+        lod:
+          type: string
+        calibration:
+          type: object
+          additionalProperties: {}
+        materials:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        disclaimer_key:
+          type: string
+        fallback:
+          type: string
+      required:
+      - mode
     TryOnOut:
       type: object
       properties:

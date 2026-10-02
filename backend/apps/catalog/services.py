@@ -405,6 +405,19 @@ def save_homepage_config(
     return row
 
 
+def set_tryon_mode(*, product: Product, mode: str, actor=None, request=None) -> None:
+    """Asset publish/rollback (P6-T12) decides how a product can be tried on."""
+    if mode not in TryOnMode.values:
+        raise _invalid("tryon_mode", "invalid_choice")
+    before = Product.objects.filter(pk=product.pk).values_list("tryon_mode", flat=True).first()
+    product.tryon_mode = mode
+    if before == mode:  # compared with the stored value: callers may hold a stale instance
+        return
+    Product.objects.filter(pk=product.pk).update(tryon_mode=mode, updated_at=timezone.now())
+    _audit("product.tryon_mode", product, actor, before={"tryon_mode": before}, after={"tryon_mode": mode},
+           request=request)  # fmt: skip
+
+
 # --- Imports (docs/07 F5): the only way source data enters the catalog
 
 

@@ -40,6 +40,9 @@ dependencies = [
     "pillow>=11,<13",
     "mediapipe>=0.10.20,<0.11",
     "stripe>=12,<15",
+    "trimesh>=4.5,<5",
+    "fast-simplification>=0.1.9,<1",
+    "scipy>=1.14,<2",
 ]
 
 [dependency-groups]
