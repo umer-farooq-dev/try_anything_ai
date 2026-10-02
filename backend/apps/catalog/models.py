@@ -231,7 +231,7 @@ class SiteSetting(BaseModel):
     past_due_grace_days = models.PositiveSmallIntegerField(default=3)
     refund_approval_threshold_amount = models.DecimalField(max_digits=12, decimal_places=2, default=100)
     refund_approval_threshold_currency = models.CharField(max_length=3, default="USD")
-    homepage_config = models.JSONField(default=dict, blank=True)  # schema arrives with the home page (Phase 4)
+    homepage_config = models.JSONField(default=dict, blank=True)  # schema: catalog.selectors.homepage_config
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -241,6 +241,7 @@ class SiteSetting(BaseModel):
             models.CheckConstraint(condition=Q(id=1), name="site_setting_singleton"),
             models.CheckConstraint(condition=Q(publish_min_quality__lte=100), name="site_setting_quality_max_100"),
         ]
+        permissions = [("change_homepage", "Can edit the home page merchandising")]
 
     def __str__(self):
         return "Site settings"

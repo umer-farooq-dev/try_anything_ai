@@ -42,6 +42,8 @@ def test_P4_T07_pages_api_returns_the_published_page(client, pages):
     body = client.get("/api/v1/pages/terms", HTTP_ACCEPT_LANGUAGE="fr").json()
     assert (body["title"], body["policy_version"]) == ("Conditions", "1")
     assert client.get("/api/v1/pages/draft").status_code == 404
+    links = client.get("/api/v1/pages", HTTP_ACCEPT_LANGUAGE="fr").json()
+    assert {"slug": "terms", "title": "Conditions"} in links and all(link["slug"] != "draft" for link in links)
 
 
 def test_P4_T07_analytics_banner_shows_until_answered(client, pages):

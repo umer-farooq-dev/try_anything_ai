@@ -64,3 +64,31 @@ def test_P4_T03_load_more_appends_the_next_cursor_page(client, catalog):  # noqa
     titles = re.findall(r'class="title"><a [^>]+>([^<]+)<', first + fragment)
     assert titles == ["Optical Frame RX", "Wayfarer", "Aviator Classic", "Holbrook"]  # cheapest first, no repeats
     assert "data-load-more" not in fragment  # nothing left after the second page
+
+
+def test_P4_T11_pdp_shows_original_price_and_approx_only_with_a_fresh_rate(client, catalog):  # noqa: F811
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    from apps.localization import services as l10n_services
+    from apps.localization.models import Currency
+
+    euro, _ = Currency.objects.update_or_create(
+        code="EUR", defaults={"name": "Euro", "symbol": "€", "symbol_position": "AFTER", "enabled": True}
+    )
+    l10n_services.invalidate_cache()
+    # Aviator's offer is in EUR; the viewer's display currency is the default USD.
+    url = f"/p/{catalog['aviator'].slug}/"
+    usd, now = Currency.objects.get(code="USD"), timezone.now()
+    l10n_services.add_rate(
+        base=usd,
+        quote=euro,
+        rate=Decimal("0.9"),
+        effective_at=now - timedelta(hours=2),
+        expires_at=now - timedelta(minutes=1),
+    )
+    assert "money-approx" not in _page(client, url) and "€" in _page(client, url)  # stale rate → original only
+    l10n_services.add_rate(base=usd, quote=euro, rate=Decimal("0.9"), effective_at=now)
+    assert "money-approx" in _page(client, url)

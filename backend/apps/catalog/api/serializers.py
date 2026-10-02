@@ -235,6 +235,7 @@ class SuggestOut(serializers.Serializer):
 class HomeOut(serializers.Serializer):
     featured_brands = BrandItem(many=True)
     new_arrivals = ProductListItem(many=True)
+    hero = ProductListItem(allow_null=True)
     categories = CategoryNode(many=True)
     banners = serializers.ListField(child=serializers.DictField())
 

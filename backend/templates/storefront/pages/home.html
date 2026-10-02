@@ -8,8 +8,15 @@
         <p class="fs-5 mt-3">{% t 'site.hero.subtitle' %}</p>
         <a class="btn btn-secondary btnhover mt-3" href="{% url 'website:brands' %}">{% t 'site.home.shop_brands' %}</a>
     </div></div></div>
-    <div class="col-lg-6 col-md-12"><div class="banner-media"><div class="img-preview">{% with hero=new_arrivals.0.primary_media %}{% if hero %}<img referrerpolicy="no-referrer" src="{{ hero.url }}" alt="{{ new_arrivals.0.title }}">{% else %}<img src="{% static 'storefront/images/banner/banner-media.png' %}" alt="{% t 'site.hero.image_alt' %}">{% endif %}{% endwith %}</div></div></div>
+    <div class="col-lg-6 col-md-12"><div class="banner-media"><div class="img-preview">{% with hero_media=hero.primary_media %}{% if hero_media %}<a href="{% url 'website:product' hero.slug %}"><img referrerpolicy="no-referrer" src="{{ hero_media.url }}" alt="{{ hero.title }}"></a>{% else %}<img src="{% static 'storefront/images/banner/banner-media.png' %}" alt="{% t 'site.hero.image_alt' %}">{% endif %}{% endwith %}</div></div></div>
 </div></div></div></section>
+{% if banners %}<section class="content-inner-3 pb-0"><div class="container"><div class="row">
+    {% for banner in banners %}<div class="col-md m-b30"><div class="home-banner">
+        {% if banner.image_url %}<img referrerpolicy="no-referrer" src="{{ banner.image_url }}" alt="" loading="lazy">{% endif %}
+        <div class="home-banner-text"><h2 class="h4 mb-1">{{ banner.title }}</h2>{% if banner.text %}<p class="mb-2">{{ banner.text }}</p>{% endif %}
+        {% if banner.link %}<a class="btn btn-sm btn-secondary" href="{{ banner.link }}">{% t 'site.home.banner_cta' %}</a>{% endif %}</div>
+    </div></div>{% endfor %}
+</div></div></section>{% endif %}
 {% if categories %}<section class="content-inner-3 pb-0"><div class="container">
     <h2 class="title mb-4">{% t 'site.home.categories' %}</h2>
     <div class="d-flex flex-wrap gap-2">{% for node in categories %}<a class="btn btn-outline-secondary btn-rounded" href="{% url 'website:category' node.path %}">{{ node.name }}</a>{% endfor %}</div>
@@ -18,8 +25,8 @@
     <h2 class="title mb-4">{% t 'site.home.featured_brands' %}</h2>
     <div class="row">{% for brand in featured_brands %}<div class="col-6 col-md-3 m-b30"><a class="brand-tile" href="{% url 'website:brand' brand.slug %}">{{ brand.name }}</a></div>{% endfor %}</div>
 </div></section>{% endif %}
-<section class="content-inner-3"><div class="container">
+{% if new_arrivals %}<section class="content-inner-3"><div class="container">
     <div class="d-flex justify-content-between align-items-center mb-4"><h2 class="title mb-0">{% t 'site.home.new_arrivals' %}</h2><a href="{% url 'website:search' %}?new_arrivals=true">{% t 'site.home.see_all' %}</a></div>
     {% include 'storefront/partials/product_grid.html' with products=new_arrivals %}
-</div></section>
+</div></section>{% endif %}
 {% endblock %}

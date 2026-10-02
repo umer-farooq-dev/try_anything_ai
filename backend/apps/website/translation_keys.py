@@ -118,4 +118,7 @@ KEYS = {
     "site.cookies.more": "Learn more",
     "site.cookies.accept": "Allow analytics",
     "site.cookies.decline": "Essential only",
+    "site.country.banner": "Choose your country to see products that ship to you.",
+    "site.country.choose": "Save",
+    "site.home.banner_cta": "Shop now",
 }

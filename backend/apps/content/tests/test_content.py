@@ -134,3 +134,17 @@ def test_P2_T16_changed_pages_are_machine_translated_but_legal_ones_wait_for_rev
 def _html(message) -> str:
     assert isinstance(message, EmailMultiAlternatives)
     return str(message.alternatives[0][0])
+
+
+def test_P4_T07_seed_content_pages_creates_missing_drafts_once():
+    from django.core.management import call_command
+
+    from apps.content.models import ContentPage
+
+    call_command("seed_content_pages")
+    ContentPage.objects.filter(slug="bot").update(title="Edited by staff")
+    call_command("seed_content_pages")
+    slugs = ["terms", "privacy", "cookies", "affiliate-disclosure", "refund", "bot"]
+    pages = ContentPage.objects.filter(slug__in=slugs)
+    assert pages.count() == 6 and set(pages.values_list("status", flat=True)) == {"DRAFT"}
+    assert ContentPage.objects.get(slug="bot").title == "Edited by staff"  # never overwritten

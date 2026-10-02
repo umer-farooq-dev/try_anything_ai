@@ -2,6 +2,7 @@
 {% load localization %}
 {% block title %}{{ brand.name }} · {% t 'site.name' %}{% endblock %}
 {% block description %}{{ brand.description|default:brand.name|truncatechars:150 }}{% endblock %}
+{% block og_title %}{{ brand.name }}{% endblock %}
 {% block event_attrs %}data-event="BRAND_VIEW" data-brand="{{ brand.public_id }}"{% endblock %}
 {% block main %}
 <section class="content-inner-3 listing-page"><div class="container">

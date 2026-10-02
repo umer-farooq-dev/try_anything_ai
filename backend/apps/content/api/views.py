@@ -18,6 +18,29 @@ class PageOut(serializers.Serializer):
     policy_version = serializers.CharField(allow_blank=True)
 
 
+class PageLinkOut(serializers.Serializer):
+    slug = serializers.SlugField()
+    title = serializers.CharField()
+
+
+def _public(response: Response) -> Response:
+    response["Cache-Control"] = "public, max-age=300"
+    patch_vary_headers(response, ("Cookie", "Accept-Language"))
+    return response
+
+
+class PageListView(APIView):
+    """GET /pages — every published page as {slug, title} in the viewer's language (app menu / footer)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+
+    @extend_schema(responses={200: PageLinkOut(many=True)})
+    def get(self, request):
+        links = selectors.page_links(request._request.locale.language.code)
+        return _public(Response(PageLinkOut(links, many=True).data))
+
+
 class PageView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
@@ -27,7 +50,4 @@ class PageView(APIView):
         page = selectors.published_page(slug, request._request.locale.language.code)
         if page is None:
             raise NotFound
-        response = Response(PageOut(page).data)
-        response["Cache-Control"] = "public, max-age=300"
-        patch_vary_headers(response, ("Cookie", "Accept-Language"))
-        return response
+        return _public(Response(PageOut(page).data))

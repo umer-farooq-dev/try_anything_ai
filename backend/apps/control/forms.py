@@ -125,6 +125,14 @@ class SiteSettingsForm(forms.Form):
     refund_approval_threshold_currency = forms.CharField(max_length=3)
 
 
+class HomepageForm(forms.Form):
+    show_categories = forms.BooleanField(required=False)
+    show_featured_brands = forms.BooleanField(required=False)
+    show_new_arrivals = forms.BooleanField(required=False)
+    new_arrivals_count = forms.IntegerField()
+    hero_product = forms.CharField(max_length=140, required=False)
+
+
 # --- Sources (P3-T02); lists are one value per line or comma-separated
 
 

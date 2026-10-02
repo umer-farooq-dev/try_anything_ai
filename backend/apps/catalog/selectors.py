@@ -26,6 +26,8 @@ from .models import (
     Variant,
 )
 
+SITEMAP_MAX = 45_000  # ponytail: one file per language under the 50k limit; split into pages past that
+
 
 def site_settings() -> SiteSetting:
     row, _ = SiteSetting.objects.get_or_create(pk=1)
@@ -111,7 +113,14 @@ def source_media(*, source, pending_only: bool) -> list[ProductMedia]:
 
 TYPO_SIMILARITY = 0.5  # trigram word similarity: the fallback for misspelt queries (ADR-006)
 SUGGEST_LIMIT = 8
-HOME_NEW_ARRIVALS = 12
+HOMEPAGE_DEFAULTS = {  # P4-T09: edited in the console (Catalog → Home page)
+    "show_categories": True,
+    "show_featured_brands": True,
+    "show_new_arrivals": True,
+    "new_arrivals_count": 12,
+    "hero_product": "",  # product slug; empty = the newest arrival
+    "banners": [],  # [{title, text, link, image_url}], at most 3
+}
 
 
 def ships_to(country: str | None) -> Q:
@@ -304,19 +313,37 @@ def suggest(query: str, country: str | None = None) -> dict:
     return {"brands": brands, "products": list(rows.order_by(*ordering)[: SUGGEST_LIMIT - len(brands)])}
 
 
+def homepage_config() -> dict:
+    return HOMEPAGE_DEFAULTS | site_settings().homepage_config
+
+
 def home(languages: list[str] | None = None, country: str | None = None) -> dict:
-    """docs/08 Home: featured brands, new arrivals strip, root category tiles, banners (homepage_config)."""
+    """docs/08 Home: featured brands, new arrivals strip, root category tiles, banners — sections, hero and
+    banners as set in the console (homepage_config); a hidden section comes back empty."""
+    config = homepage_config()
     since = new_arrival_since()
-    featured = list(public_brands().filter(is_featured=True).order_by(F("featured_rank").asc(nulls_last=True), "name"))
-    arrivals = list(
-        public_products(country).filter(first_seen_at__gte=since).order_by("-first_seen_at", "-id")[:HOME_NEW_ARRIVALS]
-    )
-    localize(languages=languages or [], products=arrivals, brands=featured)
+    featured = []
+    if config["show_featured_brands"]:
+        featured = list(
+            public_brands().filter(is_featured=True).order_by(F("featured_rank").asc(nulls_last=True), "name")
+        )
+    arrivals = []
+    if config["show_new_arrivals"]:
+        arrivals = list(
+            public_products(country)
+            .filter(first_seen_at__gte=since)
+            .order_by("-first_seen_at", "-id")[: config["new_arrivals_count"]]
+        )
+    hero = public_products(country).filter(slug=config["hero_product"]).first() if config["hero_product"] else None
+    hero = hero or (arrivals[0] if arrivals else None)
+    localize(languages=languages or [], products=[*arrivals, *([hero] if hero else [])], brands=featured)
+    categories = [node | {"children": []} for node in category_tree(languages)] if config["show_categories"] else []
     return {
         "featured_brands": featured,
         "new_arrivals": arrivals,
-        "categories": [node | {"children": []} for node in category_tree(languages)],
-        "banners": site_settings().homepage_config.get("banners", []),
+        "hero": hero,
+        "categories": categories,
+        "banners": config["banners"],
     }
 
 
@@ -326,6 +353,18 @@ def ids_by_public_id(*, products: set[str], brands: set[str]) -> tuple[dict[str,
         dict(Product.objects.filter(public_id__in=products).values_list("public_id", "id")),
         dict(Brand.objects.filter(public_id__in=brands).values_list("public_id", "id")),
     )
+
+
+def sitemap_entries() -> dict:
+    """Sitemap (P4-T08): every listable brand, active category and published product, with last change."""
+    products = Product.objects.filter(
+        status=ProductStatus.PUBLISHED, brand__status=BrandStatus.ACTIVE, merged_into=None
+    ).order_by("id")
+    return {
+        "brands": list(public_brands().order_by("slug").values_list("slug", "updated_at")),
+        "categories": list(Category.objects.filter(is_active=True).order_by("path").values_list("path", "updated_at")),
+        "products": list(products.values_list("slug", "updated_at")[:SITEMAP_MAX]),
+    }
 
 
 def source_products(*, source):

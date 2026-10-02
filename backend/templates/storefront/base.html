@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="{% block description %}{% t 'site.tagline' %}{% endblock %}">
     <title>{% block title %}{% t 'site.name' %}{% endblock %}</title>
+    <meta name="robots" content="{% block robots %}index,follow{% endblock %}">
+    <meta property="og:site_name" content="{% t 'site.name' %}">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}{% t 'site.name' %}{% endblock %}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% block og_image %}{% endblock %}<meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#111111">
+    <link rel="apple-touch-icon" href="{% static 'storefront/images/icon-192.png' %}">
     {% alternate_links %}
     <link rel="icon" type="image/png" href="{% static 'storefront/images/favicon.png' %}">
     <link rel="stylesheet" href="{% static 'storefront/css/style.css' %}">

@@ -1,0 +1,24 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.affiliate_clicks' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.affiliate_clicks' %}{% endblock %}
+{% block page_content %}
+<div class="pt-3">
+<form class="d-flex flex-wrap gap-2 mb-3" method="get">
+    <select class="form-select w-auto" name="days" aria-label="{% t 'control.health.window' days=days %}">{% for value in windows %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{% t 'control.health.window' days=value %}</option>{% endfor %}</select>
+    <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+</form>
+<div class="row">
+    <div class="col-md-6 col-xl-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.clicks.total' %}</p><h3 class="mb-0">{{ report.total }}</h3></div></div></div>
+    <div class="col-md-6 col-xl-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.clicks.viewers' %}</p><h3 class="mb-0">{{ report.viewers }}</h3></div></div></div>
+</div>
+<p class="text-muted small">{% t 'control.clicks.help' %}</p>
+<div class="row">
+{% for title, rows, field in tables %}<div class="col-lg-6"><div class="card"><div class="card-header"><h2 class="card-title h6 mb-0">{% t title %}</h2></div><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 small">
+    <thead class="table-light"><tr><th scope="col">{% t title %}</th><th scope="col" class="text-end">{% t 'control.clicks.clicks' %}</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><td>{% if field == 'day' %}{{ row.day|date:"Y-m-d" }}{% elif field == 'name' %}{{ row.name }}{% elif field == 'country' %}{{ row.country|default:'—' }}{% else %}{{ row.destination_domain }}{% endif %}</td><td class="text-end">{{ row.clicks }}</td></tr>
+    {% empty %}<tr><td colspan="2" class="text-center text-muted py-3">{% t 'control.clicks.empty' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div></div>{% endfor %}
+</div>
+</div>
+{% endblock %}

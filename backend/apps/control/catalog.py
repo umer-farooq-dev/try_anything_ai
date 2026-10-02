@@ -30,7 +30,7 @@ from apps.localization import selectors as l10n
 from apps.localization import services as l10n_services
 
 from .access import reauth_required, reauth_response, staff_required
-from .forms import BrandForm, CategoryForm, ProductForm, SiteSettingsForm
+from .forms import BrandForm, CategoryForm, HomepageForm, ProductForm, SiteSettingsForm
 
 
 def _say(request, level, key, **params):
@@ -382,6 +382,34 @@ def duplicate_action(request, pk):
     else:
         _say(request, messages.SUCCESS, "control.catalog.saved")
     return redirect("control:catalog_duplicates")
+
+
+# --- Catalog → Home page (P4-T09): sections, hero product, up to 3 banners (homepage_config)
+
+
+@staff_required("catalog.change_homepage")
+def homepage(request):
+    config, error = catalog.homepage_config(), None
+    if request.method == "POST":
+        form = HomepageForm(request.POST)
+        banners = [
+            {key: request.POST.get(f"banner_{index}_{key}", "") for key in catalog_services.BANNER_FIELDS}
+            for index in range(catalog_services.MAX_BANNERS)
+        ]
+        try:
+            if not form.is_valid():
+                raise DomainError("VALIDATION_ERROR")
+            catalog_services.save_homepage_config(
+                **form.cleaned_data, banners=banners, actor=request.user, request=request
+            )
+        except DomainError as exc:
+            error = _error_key(exc)
+            config = config | {"banners": banners}
+        else:
+            _say(request, messages.SUCCESS, "control.catalog.saved")
+            return redirect("control:homepage")
+    slots = config["banners"] + [{}] * (catalog_services.MAX_BANNERS - len(config["banners"]))
+    return render(request, "control/pages/catalog/homepage.html", {"config": config, "slots": slots, "error": error})
 
 
 # --- System settings → Site settings (Super Admin + re-auth)

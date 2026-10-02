@@ -2,6 +2,10 @@
 {% load static localization %}
 {% block title %}{{ product.title }} · {{ product.brand.name }} · {% t 'site.name' %}{% endblock %}
 {% block description %}{{ product.description|default:product.title|truncatechars:150 }}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_title %}{{ product.title }} · {{ product.brand.name }}{% endblock %}
+{% block og_image %}{% if media %}<meta property="og:image" content="{{ media.0.url }}">
+    {% endif %}{% endblock %}
 {% block event_attrs %}data-event="PDP_VIEW" data-product="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}"{% endblock %}
 {% block main %}
 <section class="content-inner-3 product-page"><div class="container">

@@ -1,0 +1,28 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.homepage' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.homepage' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.homepage.intro' %}</p>
+<form method="post">{% csrf_token %}
+{% if error %}<div class="alert alert-danger" role="alert">{% t error %}</div>{% endif %}
+<div class="row"><div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h5 mb-3">{% t 'control.homepage.sections' %}</h2>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="hp-cat" name="show_categories"{% if config.show_categories %} checked{% endif %}><label class="form-check-label" for="hp-cat">{% t 'control.homepage.show_categories' %}</label></div>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="hp-brands" name="show_featured_brands"{% if config.show_featured_brands %} checked{% endif %}><label class="form-check-label" for="hp-brands">{% t 'control.homepage.show_featured_brands' %}</label><div class="form-text">{% t 'control.homepage.featured_help' %}</div></div>
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="hp-new" name="show_new_arrivals"{% if config.show_new_arrivals %} checked{% endif %}><label class="form-check-label" for="hp-new">{% t 'control.homepage.show_new_arrivals' %}</label></div>
+    <div class="mb-3"><label class="form-label" for="hp-count">{% t 'control.homepage.new_arrivals_count' %}</label><input class="form-control" id="hp-count" name="new_arrivals_count" type="number" min="1" max="48" required value="{{ config.new_arrivals_count }}"></div>
+    <div class="mb-0"><label class="form-label" for="hp-hero">{% t 'control.homepage.hero_product' %}</label><input class="form-control" id="hp-hero" name="hero_product" maxlength="140" value="{{ config.hero_product }}"><div class="form-text">{% t 'control.homepage.hero_help' %}</div></div>
+</div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h5 mb-1">{% t 'control.homepage.banners' %}</h2><p class="form-text mt-0">{% t 'control.homepage.banners_help' %}</p>
+    {% for banner in slots %}<fieldset class="border rounded p-2 mb-2"><legend class="float-none w-auto px-1 small">{% t 'control.homepage.banner' number=forloop.counter %}</legend>
+        <input class="form-control form-control-sm mb-1" name="banner_{{ forloop.counter0 }}_title" maxlength="80" value="{{ banner.title|default:'' }}" placeholder="{% t 'control.homepage.banner_title' %}" aria-label="{% t 'control.homepage.banner_title' %}">
+        <input class="form-control form-control-sm mb-1" name="banner_{{ forloop.counter0 }}_text" maxlength="160" value="{{ banner.text|default:'' }}" placeholder="{% t 'control.homepage.banner_text' %}" aria-label="{% t 'control.homepage.banner_text' %}">
+        <input class="form-control form-control-sm mb-1" name="banner_{{ forloop.counter0 }}_link" maxlength="300" value="{{ banner.link|default:'' }}" placeholder="{% t 'control.homepage.banner_link' %}" aria-label="{% t 'control.homepage.banner_link' %}">
+        <input class="form-control form-control-sm" name="banner_{{ forloop.counter0 }}_image_url" maxlength="500" value="{{ banner.image_url|default:'' }}" placeholder="{% t 'control.homepage.banner_image' %}" aria-label="{% t 'control.homepage.banner_image' %}">
+    </fieldset>{% endfor %}
+</div></div></div></div>
+<button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+</form>
+{% endblock %}

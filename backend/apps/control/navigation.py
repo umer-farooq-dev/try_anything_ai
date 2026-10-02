@@ -34,6 +34,18 @@ NAV = (
             Item("control.nav.brands", "iconoir-star", "control:catalog_brands", "catalog.view_brand"),
             Item("control.nav.categories", "iconoir-folder", "control:catalog_categories", "catalog.view_category"),
             Item("control.nav.duplicates", "iconoir-copy", "control:catalog_duplicates", "catalog.view_product"),
+            Item("control.nav.homepage", "iconoir-home", "control:homepage", "catalog.change_homepage"),
+        ),
+    ),
+    Group(
+        "control.nav.reports",
+        (
+            Item(
+                "control.nav.affiliate_clicks",
+                "iconoir-cursor-pointer",
+                "control:affiliate_clicks",
+                "affiliate.view_affiliateclick",
+            ),
         ),
     ),
     Group(

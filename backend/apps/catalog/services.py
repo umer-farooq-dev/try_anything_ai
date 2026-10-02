@@ -338,6 +338,69 @@ def save_site_settings(
     return row
 
 
+BANNER_FIELDS = {"title": 80, "text": 160, "link": 300, "image_url": 500}
+MAX_BANNERS = 3
+
+
+def _safe_link(value: str, *, relative_ok: bool) -> bool:
+    return (relative_ok and value.startswith("/") and not value.startswith("//")) or value.startswith("https://")
+
+
+def save_homepage_config(
+    *,
+    show_categories: bool,
+    show_featured_brands: bool,
+    show_new_arrivals: bool,
+    new_arrivals_count: int,
+    hero_product: str,
+    banners: list[dict],
+    actor,
+    request=None,
+) -> SiteSetting:
+    """Console → Home page (P4-T09). Links: site paths or https; images: https only. Audited."""
+    if not 1 <= new_arrivals_count <= 48:
+        raise _invalid("new_arrivals_count")
+    hero_product = hero_product.strip()
+    if hero_product and not Product.objects.filter(slug=hero_product, status=ProductStatus.PUBLISHED).exists():
+        raise _invalid("hero_product", "unknown_product")
+    cleaned = []
+    for banner in banners:
+        banner = {key: (banner.get(key) or "").strip() for key in BANNER_FIELDS}
+        if not any(banner.values()):
+            continue
+        if not banner["title"] or any(len(banner[key]) > size for key, size in BANNER_FIELDS.items()):
+            raise _invalid("banners", "banner_invalid")
+        if banner["link"] and not _safe_link(banner["link"], relative_ok=True):
+            raise _invalid("banners", "banner_link")
+        if banner["image_url"] and not _safe_link(banner["image_url"], relative_ok=False):
+            raise _invalid("banners", "banner_image")
+        cleaned.append(banner)
+    if len(cleaned) > MAX_BANNERS:
+        raise _invalid("banners", "banner_invalid")
+    config = {
+        "show_categories": show_categories,
+        "show_featured_brands": show_featured_brands,
+        "show_new_arrivals": show_new_arrivals,
+        "new_arrivals_count": new_arrivals_count,
+        "hero_product": hero_product,
+        "banners": cleaned,
+    }
+    row, _ = SiteSetting.objects.select_for_update().get_or_create(pk=1)
+    before = row.homepage_config
+    row.homepage_config = config
+    row.updated_by = actor
+    row.save()
+    record_audit(
+        action="homepage.updated",
+        target_type="catalog.sitesetting",
+        actor=actor,
+        before=before,
+        after=config,
+        request=request,
+    )
+    return row
+
+
 # --- Imports (docs/07 F5): the only way source data enters the catalog
 
 

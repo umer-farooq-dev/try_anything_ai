@@ -13,6 +13,7 @@ from apps.accounts import selectors as accounts_selectors
 from apps.accounts import services as accounts_services
 from apps.accounts.enums import ConsentPurpose, UserStatus
 from apps.accounts.roles import ROLES
+from apps.affiliate import selectors as affiliate_selectors
 from apps.core import health
 from apps.core.enums import SubjectType
 from apps.core.exceptions import DomainError
@@ -309,3 +310,22 @@ def admin_delete(request, public_id):
     else:
         messages.success(request, l10n.t("control.admins.deleted", language=request.locale.language.code))
     return redirect("control:admins")
+
+
+REPORT_WINDOWS = (7, 30, 90)
+
+
+@staff_required("affiliate.view_affiliateclick")
+def affiliate_clicks(request):
+    """Reports → Affiliate clicks (P4-T09): outbound Buy clicks per brand, shop domain, country and day."""
+    days = int(request.GET["days"]) if request.GET.get("days", "").isdigit() else 30
+    days = days if days in REPORT_WINDOWS else 30
+    report = affiliate_selectors.click_report(days)
+    tables = [
+        ("control.clicks.by_brand", report["by_brand"], "name"),
+        ("control.clicks.by_domain", report["by_domain"], "destination_domain"),
+        ("control.clicks.by_country", report["by_country"], "country"),
+        ("control.clicks.by_day", report["by_day"], "day"),
+    ]
+    context = {"report": report, "tables": tables, "days": days, "windows": REPORT_WINDOWS}
+    return render(request, "control/pages/reports/affiliate_clicks.html", context)
