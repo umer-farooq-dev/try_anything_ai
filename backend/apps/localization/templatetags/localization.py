@@ -31,7 +31,7 @@ def i18n_script(context, *namespaces):
     locale = _locale(context)
     language = locale.language.code if locale else selectors.defaults()[0]
     keys = [k for k in declared_keys() if k.split(".", 1)[0] in namespaces]
-    return json_script({k: selectors.t(k, language=language) for k in keys}, "i18n")
+    return json_script(selectors.texts(keys, language=language), "i18n")
 
 
 @register.simple_tag(takes_context=True)

@@ -108,6 +108,12 @@ def t(key: str, *, language: str, default: str | None = None, **params) -> str:
     return text.format_map(_Params(params)) if params else text
 
 
+def texts(keys, *, language: str) -> dict[str, str]:
+    """Many keys at once (same fallbacks as `t`), reading each catalog once — for JSON text bundles."""
+    own, fallback, sources = _catalog(language), _catalog(defaults()[0]), _sources()
+    return {key: own.get(key) or fallback.get(key) or sources.get(key) or key for key in keys}
+
+
 def error_message(request, code: str, default: str) -> str:
     """Hook for core's error envelope (settings.ERROR_MESSAGE_RESOLVER)."""
     locale = getattr(request, "locale", None)
