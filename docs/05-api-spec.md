@@ -172,6 +172,12 @@ If not available: `{"mode":"NONE","fallback":"VIEWER_360|GALLERY"}`.
 | POST | `/tryon/sessions` | S | yes | `{product, variant, device_class}` → checks consent CAMERA_LIVE + entitlement, reserves 1 TRYON_LIVE → `201 {id, reservation_expires_at}`; errors CONSENT_REQUIRED, ENTITLEMENT_DENIED, QUOTA_EXCEEDED, GUEST_LIMIT_SIGNUP_REQUIRED |
 | POST | `/tryon/sessions/{id}/rendered` | S | – | first stable render → COMMIT |
 | POST | `/tryon/sessions/{id}/end` | S | – | `{status: COMPLETED|ABANDONED|FAILED, failure_reason?, avg_fps?}`; FAILED before render → RELEASE |
+| POST | `/tryon/alignment-reports` | P | – | `{asset_version, device_class, reason}` "doesn't look right" from the mirror → 201; no image |
+
+
+tryon-config (Phase 7) also returns `glb_urls {low, high}`, `tracker` (`face`|`hand`), `tracker_model_url` and
+`live {stable_frames, min_confidence, fps_floor, low_fps_seconds, smoothing {min_cutoff, beta}, camera_fov_deg,
+anchor_points_mm, head_size_mm, head_centre_mm, wrist_size_mm, finger_width_mm}` — all edited in the console.
 
 ### 2.7 Photo try-on (VTON)
 | Method | Path | Auth | Idem | Notes |

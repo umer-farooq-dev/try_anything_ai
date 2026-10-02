@@ -544,6 +544,16 @@ status enum STARTED, RENDERED, COMPLETED, ABANDONED, FAILED, failure_reason enum
 NO_WEBGL, MODEL_LOAD_FAILED, TRACKING_LOST, UNSUPPORTED_DEVICE, OTHER) null, started_at, rendered_at, ended_at,
 avg_fps Decimal null`.
 
+### Live try-on configuration and QA (Phase 7)
+- **LiveSettings** (singleton): `stable_frames, min_confidence, fps_floor, low_fps_seconds, smoothing_min_cutoff,
+  smoothing_beta, camera_fov_deg, face_model_url, hand_model_url (blank = bundled), anchor_points (mm in the canonical
+  face), head_size_mm, head_centre_mm, wrist_size_mm, finger_width_mm, abandon_minutes`.
+- TryOnSession adds `kind, asset_version FK, tier, idempotency_key unique, startup_ms`.
+- **DeviceCheck**: `asset_version FK, device_class, device_name, results JSON (six checks), measured_fps, passed,
+  notes, checked_by`.
+- **AlignmentReport**: `asset_version FK, device_class, reason (TOO_BIG, TOO_SMALL, WRONG_PLACE, SHAKY, WRONG_COLOUR,
+  OTHER), subject_hash, resolved_at, resolved_by` — never an image.
+
 ### VtonUpload (prefix `upl`)
 `subject, object_key (private-uploads), content_type, bytes, sha256, width, height, consent FK (PHOTO_UPLOAD),
 reuse_allowed bool (PHOTO_REUSE consent), status enum PENDING_UPLOAD, UPLOADED, VALIDATED, REJECTED, DELETED,

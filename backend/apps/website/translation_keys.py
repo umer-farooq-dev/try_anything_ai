@@ -102,6 +102,7 @@ KEYS = {
     "site.pdp.sizes": "Sizes",
     "site.pdp.buy": "Buy at {brand}",
     "site.pdp.tryon_soon": "Try on (coming soon)",
+    "site.pdp.tryon_live": "Try on live",
     "site.pdp.affiliate_disclosure": "You buy from the brand's own shop. We may earn a commission at no extra cost "
     "to you.",
     "site.pdp.details": "Details",

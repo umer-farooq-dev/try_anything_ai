@@ -157,6 +157,30 @@ forbidden_modules =
     apps.website
     apps.control
 
+[importlinter:contract:tryon-depends-on-accounts-catalog-assets-subscriptions]
+name = tryon (live sessions) imports core, localization, accounts, catalog, assets and subscriptions only
+type = forbidden
+source_modules = apps.tryon
+forbidden_modules =
+    apps.content
+    apps.ingestion
+    apps.affiliate
+    apps.analytics
+    apps.billing
+    apps.website
+    apps.control
+allow_indirect_imports = True
+
+[importlinter:contract:assets-uses-only-tryon-providers]
+name = assets reaches tryon only through its AI providers (live sessions depend on assets, never the reverse)
+type = forbidden
+source_modules = apps.assets
+forbidden_modules =
+    apps.tryon.models
+    apps.tryon.services
+    apps.tryon.selectors
+    apps.tryon.api
+
 [importlinter:contract:catalog-never-imports-affiliate]
 name = catalog never imports affiliate
 type = forbidden

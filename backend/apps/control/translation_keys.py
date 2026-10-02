@@ -928,6 +928,8 @@ KEYS = {
     "control.nav.asset_bulk": "Generate in bulk",
     "control.nav.asset_settings": "3D settings",
     "control.nav.model_registry": "AI model licences",
+    "control.nav.live_report": "Live try-on report",
+    "control.nav.live_settings": "Live try-on settings",
     "control.nav.gpu_service": "GPU server",
     "control.roles.row.assets_view": "View 3D assets and jobs",
     "control.roles.row.asset_generate": "Generate or upload 3D models",

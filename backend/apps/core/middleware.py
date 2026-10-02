@@ -78,10 +78,15 @@ class SecurityHeadersMiddleware:
         # URLs (the storage endpoint, or S3 itself when no endpoint is set).
         endpoint = settings.STORAGE_PUBLIC_ENDPOINT_URL
         cdn += f" {urlsplit(endpoint).scheme}://{urlsplit(endpoint).netloc}" if endpoint else " https://*.amazonaws.com"
+        published = urlsplit(settings.CDN_BASE_URL)  # where storage.public_url points (live try-on GLBs)
+        if published.netloc and f"{published.scheme}://{published.netloc}" not in cdn:
+            cdn += f" {published.scheme}://{published.netloc}"
         self.csp = (
             # img-src https: — product images the source may show but not store come from the merchant's CDN
             f"default-src 'self'; img-src 'self' data: blob: https:; connect-src 'self'{cdn}; "
             "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; "
+            # 3D viewer web components (model-viewer) set inline styles; styles cannot run code, scripts stay strict.
+            "style-src 'self' 'unsafe-inline'; "
             "frame-ancestors 'none'; base-uri 'self'"  # no form-action: it would block the Google sign-in redirect
         )
 

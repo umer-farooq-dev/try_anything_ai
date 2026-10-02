@@ -92,5 +92,9 @@ def test_P2_exit_security_headers_are_set_on_every_page(client):
     response = client.get("/")
     csp = response["Content-Security-Policy"]
     assert "default-src 'self'" in csp and "script-src 'self' 'wasm-unsafe-eval'" in csp
-    assert "frame-ancestors 'none'" in csp and "unsafe-inline" not in csp
+    assert "frame-ancestors 'none'" in csp
+    script_src = next(part for part in csp.split(";") if part.strip().startswith("script-src"))
+    assert "unsafe-inline" not in script_src and "unsafe-eval'" not in script_src.replace("wasm-unsafe-eval", "")
+    # Inline styles only (docs/09 §4): the 3D viewer component sets them; they cannot run code.
+    assert "style-src 'self' 'unsafe-inline'" in csp
     assert response["Permissions-Policy"] == "camera=(self), microphone=()"

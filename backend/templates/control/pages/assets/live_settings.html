@@ -1,0 +1,33 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.live_settings' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.live_settings' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.live.settings_intro' %}</p>
+<form method="post">{% csrf_token %}
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.tracking' %}</h4></div><div class="card-body row g-3">
+    <div class="col-md-3"><label class="form-label" for="l-sf">{% t 'control.live.stable_frames' %}</label><input class="form-control" id="l-sf" name="stable_frames" type="number" min="3" max="120" value="{{ settings.stable_frames }}"><div class="form-text">{% t 'control.live.stable_frames_help' %}</div></div>
+    <div class="col-md-3"><label class="form-label" for="l-mc">{% t 'control.live.min_confidence' %}</label><input class="form-control" id="l-mc" name="min_confidence" type="number" step="0.01" min="0.1" max="0.99" value="{{ settings.min_confidence }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-ff">{% t 'control.live.fps_floor' %}</label><input class="form-control" id="l-ff" name="fps_floor" type="number" min="10" max="60" value="{{ settings.fps_floor }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-ls">{% t 'control.live.low_fps_seconds' %}</label><input class="form-control" id="l-ls" name="low_fps_seconds" type="number" min="1" max="30" value="{{ settings.low_fps_seconds }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-mi">{% t 'control.live.smoothing_min_cutoff' %}</label><input class="form-control" id="l-mi" name="smoothing_min_cutoff" type="number" step="0.001" value="{{ settings.smoothing_min_cutoff }}"><div class="form-text">{% t 'control.live.smoothing_help' %}</div></div>
+    <div class="col-md-3"><label class="form-label" for="l-be">{% t 'control.live.smoothing_beta' %}</label><input class="form-control" id="l-be" name="smoothing_beta" type="number" step="0.001" value="{{ settings.smoothing_beta }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-fov">{% t 'control.live.camera_fov_deg' %}</label><input class="form-control" id="l-fov" name="camera_fov_deg" type="number" step="0.1" value="{{ settings.camera_fov_deg }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-ab">{% t 'control.live.abandon_minutes' %}</label><input class="form-control" id="l-ab" name="abandon_minutes" type="number" min="5" max="240" value="{{ settings.abandon_minutes }}"></div>
+</div></div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.fit' %}</h4></div><div class="card-body row g-3">
+    <p class="form-text col-12 mb-0">{% t 'control.live.fit_help' %}</p>
+    {% for key, value in anchors %}{% with label='tryon.anchor.'|add:key %}<div class="col-md-3"><label class="form-label" for="l-a{{ forloop.counter }}">{% t label %}</label><input class="form-control" id="l-a{{ forloop.counter }}" name="anchor_{{ key }}" value="{{ value }}"></div>{% endwith %}{% endfor %}
+    <div class="col-md-3"><label class="form-label" for="l-hs">{% t 'control.live.head_size_mm' %}</label><input class="form-control" id="l-hs" name="head_size_mm" value="{{ vectors.head_size_mm }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-hc">{% t 'control.live.head_centre_mm' %}</label><input class="form-control" id="l-hc" name="head_centre_mm" value="{{ vectors.head_centre_mm }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-ws">{% t 'control.live.wrist_size_mm' %}</label><input class="form-control" id="l-ws" name="wrist_size_mm" value="{{ vectors.wrist_size_mm }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-fw">{% t 'control.live.finger_width_mm' %}</label><input class="form-control" id="l-fw" name="finger_width_mm" type="number" step="0.1" value="{{ settings.finger_width_mm }}"></div>
+</div></div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.models' %}</h4></div><div class="card-body row g-3">
+    <p class="form-text col-12 mb-0">{% t 'control.live.models_help' %}</p>
+    <div class="col-md-6"><label class="form-label" for="l-fm">{% t 'control.live.face_model_url' %}</label><input class="form-control" id="l-fm" name="face_model_url" type="url" value="{{ settings.face_model_url }}"></div>
+    <div class="col-md-6"><label class="form-label" for="l-hm">{% t 'control.live.hand_model_url' %}</label><input class="form-control" id="l-hm" name="hand_model_url" type="url" value="{{ settings.hand_model_url }}"></div>
+</div></div>
+<button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+</form>
+{% endblock %}

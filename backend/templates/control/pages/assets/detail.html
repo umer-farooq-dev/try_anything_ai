@@ -7,7 +7,7 @@
 <div class="row">
 <div class="col-xl-7"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.assets.versions' %}</h4></div><div class="card-body pt-0"><table class="table table-sm align-middle mb-0">
     <tbody>{% for version in versions %}{% with state_key='assets.state.'|add:version.state origin_key='assets.origin.'|add:version.origin %}
-    <tr><td><a href="{% url 'control:asset_version' version.public_id %}">v{{ version.version }}</a>{% if asset.active_version_id == version.pk %} <span class="badge bg-success-subtle text-success">{% t 'control.assets.live' %}</span>{% endif %}</td>
+    <tr><td><a href="{% url 'control:asset_version' version.public_id %}">v{{ version.version }}</a>{% if asset.active_version_id == version.pk %} <span class="badge bg-success-subtle text-success">{% t 'control.assets.live' %}</span>{% if asset.mode == 'LIVE_3D' %} <a class="small ms-1" href="{% url 'control:live_devices' version.public_id %}">{% t 'control.live.device_qa' %}</a>{% endif %}{% endif %}</td>
         <td>{% t state_key %}</td><td class="small text-muted">{% t origin_key %}</td><td class="small">{{ version.created_at|date:'Y-m-d H:i' }}</td>
         <td class="text-end">{% if perms.assets.publish_assetversion %}
             {% if version.state == 'RETIRED' and version.public_high_key %}<form method="post" action="{% url 'control:asset_rollback' asset.public_id %}" class="d-inline" data-confirm="{% t 'control.assets.rollback_confirm' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ version.public_id }}"><button class="btn btn-sm btn-outline-secondary" type="submit">{% t 'control.assets.rollback' %}</button></form>{% endif %}

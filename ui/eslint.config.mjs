@@ -7,7 +7,11 @@ export default [
   { ignores: ['**/*.min.js', '**/vendor/**'] },
   js.configs.recommended,
   {
-    files: ['backend/static/storefront/js/*.js', 'ui/tests/**/*.js'],
+    files: ['backend/static/storefront/js/**/*.js', 'ui/tests/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.browser } },
+  },
+  {
+    files: ['backend/static/storefront/js/**/*.worker.js'],
+    languageOptions: { globals: { ...globals.worker } },
   },
 ];

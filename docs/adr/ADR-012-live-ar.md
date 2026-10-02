@@ -15,6 +15,13 @@ Real-time try-on needs <50 ms per frame and privacy.
 - Category plugin contract (see `08-frontend-architecture.md` §5).
 - Nothing but aggregate telemetry leaves the device.
 
+## Notes (2026-10-02, Phase 7)
+- Face (glasses, earrings, necklace) and hand (watch, bracelet, ring) plugins ship together (ADR-021 final).
+- tasks-vision runs in a module worker with its "module" wasm build; three.js and tasks-vision are vendored as
+  files (the CSP allows no inline import map). Every tuning number is a console setting returned by tryon-config.
+- CSP gains `style-src 'self' 'unsafe-inline'` (the model-viewer component sets inline styles) and the
+  `CDN_BASE_URL` origin in `connect-src`.
+
 ## Consequences
 + Privacy, latency, zero GPU cost. - Device variance → supported-device matrix.
 

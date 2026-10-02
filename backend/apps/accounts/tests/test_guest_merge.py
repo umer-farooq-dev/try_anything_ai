@@ -25,7 +25,7 @@ def moves(monkeypatch):
         calls.append((source, target))
         return 2
 
-    monkeypatch.setitem(subjects._TRANSFERS, "favorites", transfer)
+    monkeypatch.setattr(subjects, "_TRANSFERS", {"favorites": transfer})  # only this test's transfer
     return calls
 
 

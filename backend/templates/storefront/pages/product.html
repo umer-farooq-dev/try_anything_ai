@@ -14,7 +14,7 @@
         <div class="col-lg-6 m-b30">
             <div class="pdp-gallery" data-gallery>
                 <div class="pdp-main">{% if media %}<img id="pdp-main-image" src="{{ media.0.url }}" alt="{{ product.title }}">{% else %}<span class="card-no-image">{{ product.brand.name }}</span>{% endif %}</div>
-                {% if viewer %}<div class="pdp-viewer mt-3"><p class="small text-muted mb-1">{% t 'site.pdp.viewer' %}</p><model-viewer src="{{ viewer }}" camera-controls auto-rotate touch-action="pan-y" shadow-intensity="1" alt="{{ product.title }}" style="width:100%;height:340px;background:#f6f4f1;border-radius:12px"></model-viewer><p class="small text-muted mt-1 mb-0">{% t 'tryon.disclaimer.viewer' %}</p></div>{% endif %}
+                {% if viewer %}<div class="pdp-viewer mt-3"><p class="small text-muted mb-1">{% t 'site.pdp.viewer' %}</p><model-viewer src="{{ viewer }}" camera-controls auto-rotate touch-action="pan-y" shadow-intensity="1" alt="{{ product.title }}"></model-viewer><p class="small text-muted mt-1 mb-0">{% t 'tryon.disclaimer.viewer' %}</p></div>{% endif %}
                 <div class="pdp-thumbs d-flex flex-wrap gap-2 mt-2">{% for item in media %}<button type="button" class="pdp-thumb" data-src="{{ item.url }}" data-variant="{{ item.variant|default:'' }}" aria-label="{% t 'site.pdp.image' number=forloop.counter %}"><img referrerpolicy="no-referrer" src="{{ item.url }}" alt="" loading="lazy"></button>{% endfor %}</div>
             </div>
         </div>
@@ -28,7 +28,7 @@
             {% if sizes %}<div class="mb-3"><span class="d-block mb-1">{% t 'site.pdp.sizes' %}</span><div class="d-flex flex-wrap gap-2">{% for size in sizes %}<span class="badge bg-light text-dark border">{{ size }}</span>{% endfor %}</div></div>{% endif %}
             <div class="d-flex flex-wrap gap-2 my-4">
                 {% if best %}<a class="btn btn-secondary btnhover" href="{{ buy_url }}" data-outbound target="_blank" rel="sponsored noopener noreferrer">{% t 'site.pdp.buy' brand=product.brand.name %}</a>{% endif %}
-                {% if product.tryon_mode != 'NONE' %}<button class="btn btn-outline-secondary" type="button" disabled>{% t 'site.pdp.tryon_soon' %}</button>{% endif %}
+                {% if product.tryon_mode == 'LIVE_3D' %}<a class="btn btn-outline-secondary btnhover" href="{% url 'website:try_on' product.slug %}" data-tryon-cta>{% t 'site.pdp.tryon_live' %}</a>{% elif product.tryon_mode == 'PHOTO_GENERATIVE' or product.tryon_mode == 'LIVE_2D' %}<button class="btn btn-outline-secondary" type="button" disabled>{% t 'site.pdp.tryon_soon' %}</button>{% endif %}
             </div>
             <p class="small text-muted">{% t 'site.pdp.affiliate_disclosure' %}</p>
             {% if product.description %}<div class="pdp-description mt-4"><h2 class="h5">{% t 'site.pdp.details' %}</h2><p>{{ product.description|linebreaksbr }}</p></div>{% endif %}

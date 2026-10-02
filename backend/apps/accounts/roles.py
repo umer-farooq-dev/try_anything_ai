@@ -69,14 +69,27 @@ SUBSCRIPTIONS_VIEW = ["subscriptions.view_subscription", "billing.view_invoice",
 RECONCILE = ["subscriptions.change_subscription"]
 REFUND = ["billing.add_refund"]  # up to the threshold; above it waits for an approver
 REFUND_APPROVE = ["billing.approve_refund"]  # +re-auth
-ASSETS_VIEW = ["assets.view_tryonasset", "assets.view_assetversion", "assets.view_assetgenerationjob"]
+ASSETS_VIEW = [
+    "assets.view_tryonasset",
+    "assets.view_assetversion",
+    "assets.view_assetgenerationjob",
+    "tryon.view_tryonsession",
+    "tryon.view_devicecheck",
+    "tryon.view_alignmentreport",
+]
 ASSET_GENERATE = ["assets.generate_asset"]
-ASSET_REVIEW = ["assets.review_assetversion", "assets.publish_assetversion"]  # publish/rollback +re-auth
+ASSET_REVIEW = [  # publish/rollback +re-auth
+    "assets.review_assetversion",
+    "assets.publish_assetversion",
+    "tryon.add_devicecheck",
+    "tryon.change_alignmentreport",
+]
 ASSET_SETTINGS = [  # Super Admin; GPU service and licence registry +re-auth
     "assets.change_assetsettings",
     "assets.change_kindprofile",
     "assets.change_gpuserviceconfig",
     "assets.change_modelregistryentry",
+    "tryon.change_livesettings",
 ]
 HOMEPAGE = ["catalog.change_homepage"]  # Catalog → Home page (sections, hero, banners)
 AFFILIATE_REPORT = ["affiliate.view_affiliateclick"]

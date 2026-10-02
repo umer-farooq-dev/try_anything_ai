@@ -219,3 +219,6 @@ node_modules/
 # Backend generated files
 backend/var/
 backend/db.sqlite3
+
+# Vendored three.js keeps its upstream "build/" folder (live try-on, ADR-012).
+!backend/static/vendor/three/build/

@@ -84,7 +84,10 @@ sign-in within 10 minutes (the parked POST is replayed after re-authentication).
 ## 4. Security headers & config
 - CSP (web, single origin — ADR-024): `default-src 'self'; img-src 'self' data: blob: https://cdn.<domain>;
   connect-src 'self' https://cdn.<domain>; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:;
-  media-src 'self' blob:; frame-ancestors 'none'` (MediaPipe WASM needs `wasm-unsafe-eval`).
+  media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'` (MediaPipe WASM needs
+  `wasm-unsafe-eval`). `style-src 'unsafe-inline'` (Phase 7): the 3D viewer web component (model-viewer) and the
+  live try-on set inline styles; a style cannot run code, so scripts stay limited to our own files.
+  `connect-src` also lists the origin of `CDN_BASE_URL`, where published GLB models are fetched from.
   Images also allow any `https:` origin (P4-T02): a product image whose source policy allows showing but not storing
   is loaded from the merchant's CDN. These `<img>` tags carry `referrerpolicy="no-referrer"`; images cannot run
   code, so scripts and connections stay limited to our own origins.

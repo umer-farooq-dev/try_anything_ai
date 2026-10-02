@@ -3,9 +3,12 @@ language and country (ADR-026/027) — the same rules as the public API."""
 
 from urllib.parse import parse_qs, urlsplit
 
+from django.conf import settings
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.templatetags.static import static
+from django.urls import reverse
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
@@ -16,6 +19,7 @@ from apps.catalog.api.serializers import ProductFiltersIn, media_url
 from apps.catalog.enums import BrandTier, ColorFamily, Gender
 from apps.core.api.pagination import CursorPagination
 from apps.localization import selectors as l10n
+from apps.tryon.enums import AlignmentReason
 
 PAGE_SIZE = 24
 
@@ -175,3 +179,45 @@ def product(request, slug):
         "viewer": _viewer_url(found),
     }
     return render(request, "storefront/pages/product.html", context)
+
+
+TRY_MORE = 12  # same-category carousel length on the live mirror
+
+
+def try_on(request, slug):
+    """P7-T06 live mirror page (docs/08 §4): LIVE_3D products only; everything else goes back to the PDP."""
+    languages, country = _viewer(request)
+    found = catalog.public_product(slug, country)
+    if found is None:
+        return redirect("website:product", slug=slug)
+    if found.tryon_mode != "LIVE_3D":
+        return redirect("website:product", slug=found.slug)
+    catalog.localize(languages=languages, products=[found])
+    swatches: dict[str, object] = {}
+    for variant in found.variants.all():
+        swatches.setdefault(variant.color_family, variant)
+    more = list(catalog.public_products(country).filter(category=found.category, tryon_mode="LIVE_3D")
+                .exclude(pk=found.pk).select_related("brand")[:TRY_MORE])  # fmt: skip
+    catalog.localize(languages=languages, products=more)
+    page = {
+        "product": found.public_id,
+        "brand": found.brand.public_id,
+        "slug": found.slug,
+        "variant": request.GET.get("variant", ""),
+        "pdp_url": reverse("website:product", kwargs={"slug": found.slug}),
+        "static": {
+            "worker": static("storefront/js/tryon/vision.worker.js"),
+            "bundle": settings.STATIC_URL + "vendor/mediapipe/vision_bundle.mjs",
+            "wasm": settings.STATIC_URL + "vendor/mediapipe/wasm",
+            "viewer": static("vendor/model-viewer/model-viewer.min.js"),
+        },
+    }
+    context = {
+        "product": found,
+        "swatches": list(swatches.values()),
+        "more": more,
+        "page": page,
+        "media": [media_url(m) for m in found.media.all()[:1]],
+        "report_reasons": AlignmentReason.values,
+    }
+    return render(request, "storefront/pages/try.html", context)

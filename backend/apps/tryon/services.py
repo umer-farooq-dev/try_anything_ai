@@ -1,0 +1,258 @@
+"""Live try-on sessions (docs/05 §2.6, docs/06, docs/07 F2) and the console's live settings / QA records.
+
+Session status changes are conditional UPDATEs, so a repeated /rendered or /end can never commit or release usage
+twice. Nothing about the camera picture reaches these functions — only counts, timings and reasons.
+"""
+
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from apps.accounts import selectors as accounts
+from apps.accounts.enums import ConsentPurpose
+from apps.assets import selectors as assets
+from apps.catalog import selectors as catalog
+from apps.core.exceptions import DomainError
+from apps.core.services import record_audit
+from apps.core.subjects import Subject, subject_hash
+from apps.subscriptions.features import TRYON_LIVE
+from apps.subscriptions.services import usage
+
+from .enums import DEVICE_CHECKS, AlignmentReason, DeviceClass, FailureReason, SessionStatus, Tier
+from .models import AlignmentReport, DeviceCheck, LiveSettings, TryOnSession, default_anchor_points
+
+S = SessionStatus
+LIVE_MODES = ("LIVE_3D",)
+CLOSED = (S.COMPLETED, S.ABANDONED, S.FAILED)
+
+
+def _invalid(field: str, code: str = "invalid") -> DomainError:
+    return DomainError("VALIDATION_ERROR", fields={field: [code]})
+
+
+def _audit(action: str, target, actor, *, before=None, after=None, request=None) -> None:
+    record_audit(action=action, target_type=target._meta.label_lower,
+                 target_public_id=getattr(target, "public_id", str(target.pk)), actor=actor, before=before,
+                 after=after, request=request)  # fmt: skip
+
+
+# --- Live settings (console)
+
+
+def settings_row() -> LiveSettings:
+    return LiveSettings.objects.get_or_create(pk=1)[0]
+
+
+INT_LIMITS = {
+    "stable_frames": (3, 120),
+    "fps_floor": (10, 60),
+    "low_fps_seconds": (1, 30),
+    "abandon_minutes": (5, 240),
+}
+DECIMAL_LIMITS = {
+    "min_confidence": (Decimal("0.1"), Decimal("0.99")),
+    "smoothing_min_cutoff": (Decimal("0.01"), Decimal("10")),
+    "smoothing_beta": (Decimal("0"), Decimal("50")),
+    "camera_fov_deg": (Decimal("30"), Decimal("120")),
+    "finger_width_mm": (Decimal("8"), Decimal("40")),
+}
+VECTOR_FIELDS = {"head_size_mm": 3, "head_centre_mm": 3, "wrist_size_mm": 2}
+
+
+def _vector(field: str, value, length: int, limit: float = 500.0) -> list[float]:
+    try:
+        numbers = [float(v) for v in value]
+    except (TypeError, ValueError):
+        raise _invalid(field) from None
+    if len(numbers) != length or any(abs(v) > limit for v in numbers):
+        raise _invalid(field)
+    return numbers
+
+
+def save_settings(*, data: dict, actor, request=None) -> LiveSettings:
+    row = settings_row()
+    before = {name: str(getattr(row, name)) for name in [*INT_LIMITS, *DECIMAL_LIMITS, *VECTOR_FIELDS]}
+    for name, (low, high) in INT_LIMITS.items():
+        value = int(data[name])
+        if not low <= value <= high:
+            raise _invalid(name, "out_of_range")
+        setattr(row, name, value)
+    for name, (low_d, high_d) in DECIMAL_LIMITS.items():
+        number = Decimal(str(data[name]))
+        if not low_d <= number <= high_d:
+            raise _invalid(name, "out_of_range")
+        setattr(row, name, number)
+    for name, length in VECTOR_FIELDS.items():
+        setattr(row, name, _vector(name, data[name], length))
+    anchors = data.get("anchor_points") or {}
+    row.anchor_points = {key: _vector(f"anchor_{key}", anchors.get(key, default), 3)
+                         for key, default in default_anchor_points().items()}  # fmt: skip
+    for name in ("face_model_url", "hand_model_url"):
+        url = (data.get(name) or "").strip()
+        if url and not url.startswith("https://"):
+            raise _invalid(name, "https_required")
+        setattr(row, name, url)
+    row.updated_by = actor
+    row.save()
+    _audit("tryon.live_settings", row, actor, before=before,
+           after={name: str(getattr(row, name)) for name in before}, request=request)  # fmt: skip
+    return row
+
+
+# --- Sessions (P7-T07)
+
+
+def _session(subject: Subject, public_id: str) -> TryOnSession:
+    session = TryOnSession.objects.filter(public_id=public_id, subject_type=subject.type, subject_id=subject.id).first()
+    if session is None:
+        raise DomainError("NOT_FOUND")
+    return session
+
+
+def start_session(*, subject: Subject, product_id: str, variant_id: str = "", device_class: str, tier: str = "",
+                  idempotency_key: str, country: str | None) -> TryOnSession:  # fmt: skip
+    """F2: consent CAMERA_LIVE + entitlement, then reserve one TRYON_LIVE."""
+    key = f"{subject.type}:{subject.id}:{idempotency_key}"
+    if existing := TryOnSession.objects.filter(idempotency_key=key).first():
+        return existing
+    if device_class not in DeviceClass.values:
+        raise _invalid("device_class")
+    if tier and tier not in Tier.values:
+        raise _invalid("tier")
+    product = catalog.public_products(country).filter(public_id=product_id).first()
+    if product is None:
+        raise DomainError("NOT_FOUND")
+    variant = None
+    if variant_id:
+        variant = product.variants.filter(public_id=variant_id, is_active=True).first()
+        if variant is None:
+            raise _invalid("variant")
+    asset = assets.asset_for_product(product)
+    if asset is None or asset.active_version is None or asset.mode not in LIVE_MODES:
+        raise DomainError("UNSUPPORTED_PRODUCT")
+    consent = accounts.current_consent(subject, ConsentPurpose.CAMERA_LIVE)
+    policy = accounts.consent_policies().get(ConsentPurpose.CAMERA_LIVE)
+    if consent is None or not consent.granted or consent.policy_version != policy:
+        raise DomainError("CONSENT_REQUIRED", details={"purpose": ConsentPurpose.CAMERA_LIVE})
+    try:
+        return _create_session(subject, key, product, variant, asset, consent, device_class, tier)
+    except IntegrityError:  # the same Idempotency-Key raced us: return the winner's session
+        return TryOnSession.objects.get(idempotency_key=key)
+
+
+def _create_session(subject, key, product, variant, asset, consent, device_class, tier) -> TryOnSession:
+    with transaction.atomic():
+        reservation = usage.reserve(subject=subject, feature=TRYON_LIVE, idempotency_key=f"tryon-live:{key}",
+                                    reference=("tryon_session", ""), brand=product.brand,
+                                    category=product.category)  # fmt: skip
+        return TryOnSession.objects.create(
+            subject_type=subject.type, subject_id=subject.id, product=product, variant=variant,
+            asset_version=asset.active_version, kind=asset.kind, mode=asset.mode, device_class=device_class,
+            tier=tier, consent=consent, reservation_id=reservation.reservation_id, idempotency_key=key,
+        )  # fmt: skip
+
+
+def mark_rendered(*, subject: Subject, session_id: str, startup_ms: int | None = None) -> TryOnSession:
+    """First stable render → COMMIT, exactly once however often the client repeats it."""
+    session = _session(subject, session_id)
+    if startup_ms is not None and not 0 <= startup_ms <= 600_000:
+        raise _invalid("startup_ms")
+    moved = TryOnSession.objects.filter(pk=session.pk, status=S.STARTED).update(
+        status=S.RENDERED, rendered_at=timezone.now(), startup_ms=startup_ms, updated_at=timezone.now()
+    )
+    if moved:
+        usage.commit(reservation_id=session.reservation_id)
+    elif session.status in CLOSED and session.rendered_at is None:
+        raise DomainError("INVALID_STATE_TRANSITION", details={"from": session.status, "to": S.RENDERED})
+    session.refresh_from_db()
+    return session
+
+
+def end_session(*, subject: Subject, session_id: str, status: str, failure_reason: str = "",
+                avg_fps: Decimal | None = None) -> TryOnSession:  # fmt: skip
+    """COMPLETED / ABANDONED / FAILED. Ending before the first render releases the reservation."""
+    session = _session(subject, session_id)
+    if status not in CLOSED:
+        raise _invalid("status")
+    if status == S.COMPLETED and session.status == S.STARTED:
+        raise DomainError("INVALID_STATE_TRANSITION", details={"from": session.status, "to": status})
+    if failure_reason and failure_reason not in FailureReason.values:
+        raise _invalid("failure_reason")
+    if status == S.FAILED and not failure_reason:
+        raise _invalid("failure_reason", "required")
+    if avg_fps is not None and not 0 <= avg_fps <= 240:
+        raise _invalid("avg_fps")
+    was_rendered = session.status == S.RENDERED
+    moved = TryOnSession.objects.filter(pk=session.pk, status__in=[S.STARTED, S.RENDERED]).update(
+        status=status, failure_reason=failure_reason if status == S.FAILED else "", avg_fps=avg_fps,
+        ended_at=timezone.now(), updated_at=timezone.now(),
+    )  # fmt: skip
+    if moved and not was_rendered:
+        usage.release(reservation_id=session.reservation_id, reason=failure_reason or status)
+    session.refresh_from_db()
+    return session
+
+
+def abandon_stale(*, now=None) -> int:
+    """Task `tryon.abandon_stale`: STARTED/RENDERED sessions older than the console's limit become ABANDONED."""
+    cutoff = (now or timezone.now()) - timedelta(minutes=settings_row().abandon_minutes)
+    count = 0
+    for session in TryOnSession.objects.filter(status__in=[S.STARTED, S.RENDERED], started_at__lt=cutoff):
+        moved = TryOnSession.objects.filter(pk=session.pk, status=session.status).update(
+            status=S.ABANDONED, ended_at=timezone.now(), updated_at=timezone.now()
+        )
+        if moved and session.status == S.STARTED:
+            usage.release(reservation_id=session.reservation_id, reason="abandoned")
+        count += moved
+    return count
+
+
+def transfer_sessions(source: Subject, target: Subject) -> int:
+    """Guest → user merge (docs/07 F4), registered in TryonConfig.ready()."""
+    return TryOnSession.objects.filter(subject_type=source.type, subject_id=source.id).update(
+        subject_type=target.type, subject_id=target.id
+    )
+
+
+# --- QA: device matrix and shopper alignment reports (P7-T11)
+
+
+def save_device_check(*, version, device_class: str, device_name: str, results: dict, measured_fps,
+                      notes: str, actor, request=None) -> DeviceCheck:  # fmt: skip
+    if device_class not in DeviceClass.values:
+        raise _invalid("device_class")
+    if not (device_name := device_name.strip()[:80]):
+        raise _invalid("device_name", "required")
+    clean = {key: bool(results.get(key)) for key in DEVICE_CHECKS}
+    fps = Decimal(str(measured_fps)) if measured_fps not in (None, "") else None
+    if fps is not None and not 0 <= fps <= 240:
+        raise _invalid("measured_fps")
+    check = DeviceCheck.objects.create(asset_version=version, device_class=device_class, device_name=device_name,
+                                       results=clean, measured_fps=fps, passed=all(clean.values()),
+                                       notes=notes.strip(), checked_by=actor)  # fmt: skip
+    _audit("tryon.device_check", version, actor, after={"device": device_name, "passed": check.passed},
+           request=request)  # fmt: skip
+    return check
+
+
+def report_alignment(*, subject: Subject | None, asset_version_id: str, device_class: str,
+                     reason: str) -> AlignmentReport:  # fmt: skip
+    if device_class not in DeviceClass.values:
+        raise _invalid("device_class")
+    if reason not in AlignmentReason.values:
+        raise _invalid("reason")
+    version = assets.published_version(asset_version_id)
+    if version is None:
+        raise DomainError("NOT_FOUND")
+    return AlignmentReport.objects.create(asset_version=version, device_class=device_class, reason=reason,
+                                          subject_hash=subject_hash(subject))  # fmt: skip
+
+
+def resolve_alignment(*, report: AlignmentReport, actor, request=None) -> AlignmentReport:
+    if report.resolved_at is None:
+        report.resolved_at, report.resolved_by = timezone.now(), actor
+        report.save(update_fields=["resolved_at", "resolved_by", "updated_at"])
+        _audit("tryon.alignment_resolved", report.asset_version, actor, request=request)
+    return report

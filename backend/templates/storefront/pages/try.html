@@ -1,0 +1,55 @@
+{% extends 'storefront/base.html' %}
+{% load static localization %}
+{% block title %}{% t 'tryon.live.title' product=product.title %} · {% t 'site.name' %}{% endblock %}
+{% block robots %}noindex,follow{% endblock %}
+{% block event_attrs %}data-event="PAGE_VIEW" data-product="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}"{% endblock %}
+{% block main %}
+<section class="content-inner-3 tryon-page"><div class="container">
+    <nav class="breadcrumb-row mb-3" aria-label="{% t 'site.breadcrumb' %}"><a href="{% url 'website:brand' product.brand.slug %}">{{ product.brand.name }}</a> / <a href="{% url 'website:product' product.slug %}">{{ product.title }}</a></nav>
+    <div class="row">
+        <div class="col-lg-8 m-b30">
+            <div class="tryon-start text-center" data-tryon-start>
+                {% if media %}<img class="tryon-start-image" src="{{ media.0 }}" alt="{{ product.title }}" referrerpolicy="no-referrer">{% endif %}
+                <h1 class="h3 mt-3">{% t 'tryon.live.title' product=product.title %}</h1>
+                <p class="text-muted">{% t 'tryon.live.intro' %}</p>
+                <ul class="tryon-privacy list-unstyled small text-muted"><li>{% t 'tryon.live.privacy_device' %}</li><li>{% t 'tryon.live.privacy_upload' %}</li></ul>
+                <button type="button" class="btn btn-secondary btnhover" data-tryon-begin disabled>{% t 'tryon.live.start' %}</button>
+                <p class="small mt-3 mb-0" data-tryon-status role="status" aria-live="polite"></p>
+                <a class="btn btn-outline-secondary btn-sm mt-2 d-none" href="{% url 'website:pricing' %}" data-tryon-upgrade>{% t 'tryon.live.see_plans' %}</a>
+            </div>
+            <div class="tryon-stage d-none" data-tryon-stage>
+                <video class="tryon-layer" data-tryon-video playsinline muted></video>
+                <canvas class="tryon-layer" data-tryon-canvas></canvas>
+                <p class="tryon-guide" data-tryon-guide role="status" aria-live="polite"></p>
+                <p class="tryon-slow small d-none" data-tryon-slow>{% t 'tryon.live.slow_device' %}</p>
+            </div>
+            <div class="tryon-tools d-flex flex-wrap gap-2 mt-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-tryon-snapshot>{% t 'tryon.live.snapshot' %}</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-tryon-flip>{% t 'tryon.live.flip' %}</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-tryon-stop>{% t 'tryon.live.stop' %}</button>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-link btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{% t 'tryon.live.report' %}</button>
+                    <ul class="dropdown-menu">{% for reason in report_reasons %}{% with key='tryon.alignment.'|add:reason %}<li><button type="button" class="dropdown-item" data-tryon-report="{{ reason }}">{% t key %}</button></li>{% endwith %}{% endfor %}</ul>
+                </div>
+            </div>
+            <div class="tryon-fallback d-none" data-tryon-fallback>
+                <p class="mb-2">{% t 'tryon.live.unsupported' %}</p>
+                <model-viewer class="d-none" camera-controls auto-rotate touch-action="pan-y" shadow-intensity="1" alt="{{ product.title }}"></model-viewer>
+                <a class="btn btn-outline-secondary btn-sm mt-2" href="{% url 'website:product' product.slug %}">{% t 'tryon.live.back' %}</a>
+            </div>
+            <p class="small text-muted mt-2">{% t 'tryon.disclaimer.live' %}</p>
+        </div>
+        <div class="col-lg-4">
+            <span class="card-brand">{{ product.brand.name }}</span>
+            <h2 class="h4 title">{{ product.title }}</h2>
+            {% if swatches|length > 1 %}<span class="d-block mb-1">{% t 'site.pdp.color' %}</span><div class="d-flex flex-wrap gap-2 mb-3">{% for variant in swatches %}{% with key='catalog.color.'|add:variant.color_family %}<button type="button" class="btn btn-outline-secondary btn-sm" data-tryon-variant="{{ variant.public_id }}" aria-pressed="false">{{ variant.color_name|default:'' }}{% if not variant.color_name %}{% t key %}{% endif %}</button>{% endwith %}{% endfor %}</div>{% endif %}
+            <a class="btn btn-secondary btnhover" href="{% url 'website:product' product.slug %}">{% t 'tryon.live.view_product' %}</a>
+            {% if more %}<h3 class="h6 mt-4">{% t 'tryon.live.more' %}</h3>
+            <div class="tryon-more d-flex gap-2 overflow-auto pb-2">{% for item in more %}<a class="tryon-more-item" href="{% url 'website:try_on' item.slug %}"><span class="card-brand">{{ item.brand.name }}</span><span class="d-block small">{{ item.title }}</span></a>{% endfor %}</div>{% endif %}
+        </div>
+    </div>
+</div></section>
+{{ page|json_script:"tryon-page" }}
+{% i18n_script 'consent' 'guide' 'tryon' %}
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'storefront/js/tryon/live.js' %}"></script>{% endblock %}

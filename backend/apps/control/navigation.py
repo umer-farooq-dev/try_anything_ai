@@ -115,6 +115,10 @@ NAV = (
                 "control:model_registry",
                 "assets.change_modelregistryentry",
             ),
+            Item(
+                "control.nav.live_report", "iconoir-stats-up-square", "control:live_report", "tryon.view_tryonsession"
+            ),
+            Item("control.nav.live_settings", "iconoir-camera", "control:live_settings", "tryon.change_livesettings"),
         ),
     ),
     Group(

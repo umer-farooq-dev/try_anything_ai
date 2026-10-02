@@ -805,8 +805,151 @@ paths:
               schema:
                 $ref: '#/components/schemas/SubscriptionOut'
           description: ''
+  /api/v1/tryon/alignment-reports:
+    post:
+      operationId: tryon_alignment_reports_create
+      description: 'POST /tryon/alignment-reports: "doesn''t sit right" from the live
+        mirror (P7-T11). No image, ever.'
+      tags:
+      - tryon
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlignmentIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AlignmentIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AlignmentIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          description: No response body
+  /api/v1/tryon/sessions:
+    post:
+      operationId: tryon_sessions_create
+      description: 'POST /tryon/sessions: consent CAMERA_LIVE + entitlement, reserves
+        one TRYON_LIVE (F2).'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SessionIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SessionIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+          description: ''
+  /api/v1/tryon/sessions/{public_id}/end:
+    post:
+      operationId: tryon_sessions_end_create
+      description: 'POST /tryon/sessions/{id}/end: COMPLETED | ABANDONED | FAILED;
+        before the first render → RELEASE.'
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EndIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EndIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+          description: ''
+  /api/v1/tryon/sessions/{public_id}/rendered:
+    post:
+      operationId: tryon_sessions_rendered_create
+      description: 'POST /tryon/sessions/{id}/rendered: first stable render → usage
+        COMMIT (once).'
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenderedIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RenderedIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RenderedIn'
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+          description: ''
 components:
   schemas:
+    AlignmentIn:
+      type: object
+      properties:
+        asset_version:
+          type: string
+          maxLength: 40
+        device_class:
+          $ref: '#/components/schemas/TryOnDeviceClassEnum'
+        reason:
+          $ref: '#/components/schemas/ReasonEnum'
+      required:
+      - asset_version
+      - device_class
+      - reason
     BatchIn:
       type: object
       properties:
@@ -819,7 +962,7 @@ components:
           maxLength: 40
         device_class:
           allOf:
-          - $ref: '#/components/schemas/DeviceClassEnum'
+          - $ref: '#/components/schemas/BatchInDeviceClassEnum'
           default: UNKNOWN
         app_version:
           type: string
@@ -827,6 +970,18 @@ components:
           maxLength: 20
       required:
       - events
+    BatchInDeviceClassEnum:
+      enum:
+      - MOBILE
+      - TABLET
+      - DESKTOP
+      - UNKNOWN
+      type: string
+      description: |-
+        * `MOBILE` - Mobile
+        * `TABLET` - Tablet
+        * `DESKTOP` - Desktop
+        * `UNKNOWN` - Unknown
     BatchOut:
       type: object
       properties:
@@ -834,6 +989,9 @@ components:
           type: integer
       required:
       - accepted
+    BlankEnum:
+      enum:
+      - ''
     BootstrapOut:
       type: object
       properties:
@@ -1176,18 +1334,21 @@ components:
       - entitlements
       - invoices
       - subscription
-    DeviceClassEnum:
-      enum:
-      - MOBILE
-      - TABLET
-      - DESKTOP
-      - UNKNOWN
-      type: string
-      description: |-
-        * `MOBILE` - Mobile
-        * `TABLET` - Tablet
-        * `DESKTOP` - Desktop
-        * `UNKNOWN` - Unknown
+    EndIn:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        failure_reason:
+          oneOf:
+          - $ref: '#/components/schemas/FailureReasonEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        avg_fps:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+      required:
+      - status
     EntitlementOut:
       type: object
       properties:
@@ -1295,6 +1456,22 @@ components:
       - event_id
       - name
       - occurred_at
+    FailureReasonEnum:
+      enum:
+      - PERMISSION_DENIED
+      - NO_WEBGL
+      - MODEL_LOAD_FAILED
+      - TRACKING_LOST
+      - UNSUPPORTED_DEVICE
+      - OTHER
+      type: string
+      description: |-
+        * `PERMISSION_DENIED` - Permission Denied
+        * `NO_WEBGL` - No Webgl
+        * `MODEL_LOAD_FAILED` - Model Load Failed
+        * `TRACKING_LOST` - Tracking Lost
+        * `UNSUPPORTED_DEVICE` - Unsupported Device
+        * `OTHER` - Other
     FeatureOut:
       type: object
       properties:
@@ -1838,6 +2015,74 @@ components:
       required:
       - checks
       - status
+    ReasonEnum:
+      enum:
+      - TOO_BIG
+      - TOO_SMALL
+      - WRONG_PLACE
+      - SHAKY
+      - WRONG_COLOUR
+      - OTHER
+      type: string
+      description: |-
+        * `TOO_BIG` - Too Big
+        * `TOO_SMALL` - Too Small
+        * `WRONG_PLACE` - Wrong Place
+        * `SHAKY` - Shaky
+        * `WRONG_COLOUR` - Wrong Colour
+        * `OTHER` - Other
+    RenderedIn:
+      type: object
+      properties:
+        startup_ms:
+          type: integer
+          maximum: 600000
+          minimum: 0
+    SessionIn:
+      type: object
+      properties:
+        product:
+          type: string
+          maxLength: 40
+        variant:
+          type: string
+          maxLength: 40
+        device_class:
+          $ref: '#/components/schemas/TryOnDeviceClassEnum'
+        tier:
+          oneOf:
+          - $ref: '#/components/schemas/TierEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - device_class
+      - product
+    SessionOut:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        kind:
+          type: string
+        reservation_expires_at:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - kind
+      - reservation_expires_at
+      - status
+    StatusEnum:
+      enum:
+      - COMPLETED
+      - ABANDONED
+      - FAILED
+      type: string
+      description: |-
+        * `COMPLETED` - COMPLETED
+        * `ABANDONED` - ABANDONED
+        * `FAILED` - FAILED
     SubscriptionOut:
       type: object
       properties:
@@ -1903,6 +2148,16 @@ components:
       - image
       - slug
       - title
+    TierEnum:
+      enum:
+      - LOW
+      - MID
+      - HIGH
+      type: string
+      description: |-
+        * `LOW` - Low
+        * `MID` - Mid
+        * `HIGH` - High
     TryOnConfigOut:
       type: object
       properties:
@@ -1914,6 +2169,10 @@ components:
           type: string
         glb_url:
           type: string
+        glb_urls:
+          type: object
+          additionalProperties:
+            type: string
         lod:
           type: string
         calibration:
@@ -1926,10 +2185,27 @@ components:
             additionalProperties: {}
         disclaimer_key:
           type: string
+        tracker:
+          type: string
+        tracker_model_url:
+          type: string
+        live:
+          type: object
+          additionalProperties: {}
         fallback:
           type: string
       required:
       - mode
+    TryOnDeviceClassEnum:
+      enum:
+      - MOBILE
+      - TABLET
+      - DESKTOP
+      type: string
+      description: |-
+        * `MOBILE` - Mobile
+        * `TABLET` - Tablet
+        * `DESKTOP` - Desktop
     TryOnOut:
       type: object
       properties:

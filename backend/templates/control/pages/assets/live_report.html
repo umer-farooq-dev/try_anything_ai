@@ -1,0 +1,34 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.live_report' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.live_report' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex flex-wrap align-items-center gap-2 pt-3 mb-3">
+    <p class="text-muted mb-0 me-auto">{% t 'control.live.report_intro' %}</p>
+    {% for option in day_options %}<a class="btn btn-sm {% if option == days %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?days={{ option }}">{% t 'control.live.days' days=option %}</a>{% endfor %}
+</div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.rates' %}</h4></div><div class="card-body pt-0"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th scope="col">{% t 'control.assets.kind' %}</th><th scope="col">{% t 'control.live.started' %}</th><th scope="col">{% t 'control.live.render_rate' %}</th><th scope="col">{% t 'control.live.complete_rate' %}</th><th scope="col">{% t 'control.live.failed' %}</th><th scope="col">{% t 'control.live.avg_fps' %}</th><th scope="col">{% t 'control.live.avg_startup' %}</th></tr></thead>
+    <tbody>{% for row in stats.by_kind %}<tr><th scope="row">{{ row.kind }}</th><td>{{ row.started }}</td><td>{{ row.render_rate }}%</td><td>{{ row.complete_rate }}%</td><td>{{ row.failed }}</td><td>{{ row.avg_fps|floatformat:1|default:'—' }}</td><td>{% if row.avg_startup_ms %}{{ row.avg_startup_ms|floatformat:0 }} ms{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-muted">{% t 'control.live.no_sessions' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+<div class="row">
+    <div class="col-lg-6"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.failures' %}</h4></div><div class="card-body pt-0"><table class="table table-sm mb-0"><tbody>
+        {% for row in stats.failures %}{% with key='tryon.failure.'|add:row.failure_reason %}<tr><td>{% t key %}</td><td class="text-end">{{ row.count }}</td></tr>{% endwith %}{% empty %}<tr><td class="text-muted">—</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.devices' %}</h4></div><div class="card-body pt-0"><table class="table table-sm mb-0"><tbody>
+        {% for row in stats.devices %}{% with key='tryon.device.'|add:row.device_class %}<tr><td>{% t key %}</td><td class="text-end">{{ row.count }}</td><td class="text-end">{{ row.avg_fps|floatformat:1|default:'—' }} fps</td></tr>{% endwith %}{% empty %}<tr><td class="text-muted">—</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.alignment_reports' %}</h4></div><div class="card-body pt-0">
+    <p class="form-text">{% t 'control.live.alignment_help' %}</p>
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th scope="col">{% t 'control.live.when' %}</th><th scope="col">{% t 'control.live.product' %}</th><th scope="col">{% t 'control.live.version' %}</th><th scope="col">{% t 'control.live.device' %}</th><th scope="col">{% t 'control.live.reason' %}</th><th scope="col"></th></tr></thead>
+    <tbody>{% for item in reports %}{% with reason='tryon.alignment.'|add:item.reason device='tryon.device.'|add:item.device_class %}<tr>
+        <td>{{ item.created_at|date:'Y-m-d H:i' }}</td><td>{{ item.asset_version.asset.product.brand.name }} · {{ item.asset_version.asset.product.title }}</td>
+        <td><a href="{% url 'control:asset_version' item.asset_version.public_id %}">v{{ item.asset_version.version }}</a></td><td>{% t device %}</td><td>{% t reason %}</td>
+        <td class="text-end">{% if perms.tryon.change_alignmentreport %}<form method="post" action="{% url 'control:live_report_resolve' item.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.live.resolve' %}</button></form>{% endif %}</td>
+    </tr>{% endwith %}{% empty %}<tr><td colspan="6" class="text-muted">{% t 'control.live.no_reports' %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+</div></div>
+{% endblock %}

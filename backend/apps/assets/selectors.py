@@ -85,3 +85,8 @@ def signed(key: str) -> str:
 
 def public_url(key: str) -> str:
     return storage.public_url(key) if key else ""
+
+
+def published_version(public_id: str) -> AssetVersion | None:
+    """A version that is live right now (alignment reports may only point at what shoppers can see)."""
+    return AssetVersion.objects.filter(public_id=public_id, state=VersionState.PUBLISHED).first()
