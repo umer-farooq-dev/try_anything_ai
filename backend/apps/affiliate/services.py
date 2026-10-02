@@ -1,19 +1,15 @@
 """F8 affiliate redirect (docs/05 §2.12): signed 24 h tokens per rendered offer; `/r/<token>` re-checks everything
 before it records a click and sends the viewer to the merchant."""
 
-import hashlib
-import hmac
 import secrets
 from urllib.parse import urlsplit
 
-from django.conf import settings
 from django.core import signing
 from django.db import IntegrityError, transaction
 from django.urls import reverse
-from django.utils import timezone
 
 from apps.catalog import selectors as catalog_selectors
-from apps.core.subjects import get_subject
+from apps.core.subjects import get_subject, subject_hash
 
 from .enums import PageContext
 from .models import AffiliateClick
@@ -39,12 +35,7 @@ def _allowed(url: str, domains: list[str]) -> bool:
 
 
 def _subject_hash(request) -> str:
-    """Pseudonymous: an HMAC of the user/guest with a monthly salt, never the id itself (docs/09)."""
-    subject = get_subject(request)
-    if subject is None:
-        return ""
-    key = f"{settings.SECRET_KEY}:{timezone.now():%Y-%m}".encode()
-    return hmac.new(key, f"{subject.type}:{subject.id}".encode(), hashlib.sha256).hexdigest()
+    return subject_hash(get_subject(request))
 
 
 def follow(request, token: str) -> str | None:

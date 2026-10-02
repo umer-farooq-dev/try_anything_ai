@@ -320,6 +320,14 @@ def home(languages: list[str] | None = None, country: str | None = None) -> dict
     }
 
 
+def ids_by_public_id(*, products: set[str], brands: set[str]) -> tuple[dict[str, int], dict[str, int]]:
+    """Analytics events name products/brands by public id; unknown ids are simply missing from the maps."""
+    return (
+        dict(Product.objects.filter(public_id__in=products).values_list("public_id", "id")),
+        dict(Brand.objects.filter(public_id__in=brands).values_list("public_id", "id")),
+    )
+
+
 def source_products(*, source):
     """Every product with a variant from this source (takedown F10)."""
     return Product.objects.filter(pk__in=Variant.objects.filter(source=source).values("product_id"))

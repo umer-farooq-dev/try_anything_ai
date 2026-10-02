@@ -1,4 +1,4 @@
-{% load static localization %}<!doctype html>
+{% load static localization storefront %}<!doctype html>
 <html lang="{{ request.locale.language.code|default:'en' }}" dir="{{ request.locale.language.direction|default:'LTR'|lower }}">
 <head>
     <meta charset="utf-8">
@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="{% static 'storefront/css/tryanything.css' %}">
     {% block head %}{% endblock %}
 </head>
-<body>
+{% analytics_allowed as analytics_on %}<body data-analytics="{{ analytics_on|yesno:'on,off' }}" {% block event_attrs %}data-event="PAGE_VIEW"{% endblock %}>
 <div class="page-wraper">
     {% include 'storefront/partials/header.html' %}
     <main class="page-content bg-light">{% block main %}{% endblock %}</main>
@@ -19,6 +19,7 @@
 </div>
 <script src="{% static 'storefront/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'storefront/js/locale.js' %}"></script>
+<script type="module" src="{% static 'storefront/js/analytics.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

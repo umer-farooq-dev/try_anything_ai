@@ -210,6 +210,36 @@ paths:
                 items:
                   $ref: '#/components/schemas/CategoryNode'
           description: ''
+  /api/v1/events/batch:
+    post:
+      operationId: events_batch_create
+      description: |-
+        POST /events/batch (docs/05 §2.11): max 50, deduplicated by event_id; without ANALYTICS consent only
+        the essential events are kept.
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BatchIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BatchIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOut'
+          description: ''
   /api/v1/guest/session:
     post:
       operationId: guest_session_create
@@ -353,6 +383,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/Meta'
           description: ''
+  /api/v1/pages/{slug}:
+    get:
+      operationId: pages_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - pages
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageOut'
+          description: ''
   /api/v1/products:
     get:
       operationId: products_list
@@ -490,6 +540,33 @@ paths:
           description: ''
 components:
   schemas:
+    BatchIn:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventIn'
+        session_id:
+          type: string
+          maxLength: 40
+        device_class:
+          allOf:
+          - $ref: '#/components/schemas/DeviceClassEnum'
+          default: UNKNOWN
+        app_version:
+          type: string
+          default: ''
+          maxLength: 20
+      required:
+      - events
+    BatchOut:
+      type: object
+      properties:
+        accepted:
+          type: integer
+      required:
+      - accepted
     BootstrapOut:
       type: object
       properties:
@@ -785,6 +862,18 @@ components:
       - name
       - symbol
       - symbol_position
+    DeviceClassEnum:
+      enum:
+      - MOBILE
+      - TABLET
+      - DESKTOP
+      - UNKNOWN
+      type: string
+      description: |-
+        * `MOBILE` - Mobile
+        * `TABLET` - Tablet
+        * `DESKTOP` - Desktop
+        * `UNKNOWN` - Unknown
     ErrorEnvelope:
       type: object
       required:
@@ -816,6 +905,30 @@ components:
               type: string
             details:
               type: object
+    EventIn:
+      type: object
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        name:
+          $ref: '#/components/schemas/NameEnum'
+        occurred_at:
+          type: string
+          format: date-time
+        product:
+          type: string
+          maxLength: 40
+        brand:
+          type: string
+          maxLength: 40
+        properties:
+          type: object
+          additionalProperties: {}
+      required:
+      - event_id
+      - name
+      - occurred_at
     GenderEnum:
       enum:
       - WOMEN
@@ -939,6 +1052,65 @@ components:
       required:
       - amount
       - currency
+    NameEnum:
+      enum:
+      - PAGE_VIEW
+      - BRAND_VIEW
+      - CATEGORY_VIEW
+      - PDP_VIEW
+      - SEARCH
+      - TRYON_CTA_CLICK
+      - TRYON_PERMISSION_GRANTED
+      - TRYON_PERMISSION_DENIED
+      - TRYON_RENDERED
+      - TRYON_QUALITY
+      - TRYON_COLOR_SWITCH
+      - VTON_CAPTURED
+      - VTON_RESULT_VIEWED
+      - FAVORITE_ADD
+      - LOOK_SAVE
+      - OUTBOUND_CLICK
+      - SIGNUP_WALL_SHOWN
+      - SIGNUP_COMPLETED
+      - CHECKOUT_STARTED
+      type: string
+      description: |-
+        * `PAGE_VIEW` - Page View
+        * `BRAND_VIEW` - Brand View
+        * `CATEGORY_VIEW` - Category View
+        * `PDP_VIEW` - Pdp View
+        * `SEARCH` - Search
+        * `TRYON_CTA_CLICK` - Tryon Cta Click
+        * `TRYON_PERMISSION_GRANTED` - Tryon Permission Granted
+        * `TRYON_PERMISSION_DENIED` - Tryon Permission Denied
+        * `TRYON_RENDERED` - Tryon Rendered
+        * `TRYON_QUALITY` - Tryon Quality
+        * `TRYON_COLOR_SWITCH` - Tryon Color Switch
+        * `VTON_CAPTURED` - Vton Captured
+        * `VTON_RESULT_VIEWED` - Vton Result Viewed
+        * `FAVORITE_ADD` - Favorite Add
+        * `LOOK_SAVE` - Look Save
+        * `OUTBOUND_CLICK` - Outbound Click
+        * `SIGNUP_WALL_SHOWN` - Signup Wall Shown
+        * `SIGNUP_COMPLETED` - Signup Completed
+        * `CHECKOUT_STARTED` - Checkout Started
+    PageOut:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+        body_html:
+          type: string
+        policy_version:
+          type: string
+      required:
+      - body_html
+      - policy_version
+      - slug
+      - title
     PaginatedBrandItemList:
       type: object
       required:

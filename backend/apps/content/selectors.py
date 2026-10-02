@@ -31,6 +31,17 @@ def published_page(slug: str, language: str) -> dict | None:
     }
 
 
+def page_links(language: str) -> list[dict]:
+    """Footer links: every PUBLISHED page as {slug, title} in the language (fallback: source title)."""
+    pages = list(ContentPage.objects.filter(status=TranslationStatus.PUBLISHED).order_by("kind", "slug"))
+    titles = dict(
+        ContentPageTranslation.objects.filter(
+            page__in=pages, language__code=language, status=TranslationStatus.PUBLISHED
+        ).values_list("page_id", "title")
+    )
+    return [{"slug": page.slug, "title": titles.get(page.pk, page.title)} for page in pages]
+
+
 # --- Control console
 
 

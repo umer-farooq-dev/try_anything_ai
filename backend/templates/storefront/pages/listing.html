@@ -2,6 +2,7 @@
 {% load localization %}
 {% block title %}{% if brand %}{{ brand.name }} · {% endif %}{% if category %}{{ category.name }}{% elif search %}{{ search }}{% else %}{% t 'site.search.title' %}{% endif %} · {% t 'site.name' %}{% endblock %}
 {% block scripts %}{% load static %}<script src="{% static 'storefront/js/listing.js' %}" defer></script>{% endblock %}
+{% block event_attrs %}data-event="{% if category %}CATEGORY_VIEW{% elif search %}SEARCH{% else %}PAGE_VIEW{% endif %}"{% if brand %} data-brand="{{ brand.public_id }}"{% endif %}{% endblock %}
 {% block main %}
 <section class="content-inner-3 listing-page"><div class="container">
     <nav class="breadcrumb-row mb-2" aria-label="{% t 'site.breadcrumb' %}">{% if brand %}<a href="{% url 'website:brands' %}">{% t 'site.brands.title' %}</a> / <a href="{% url 'website:brand' brand.slug %}">{{ brand.name }}</a>{% if category %} / {% endif %}{% endif %}{% if category %}<span>{{ category.name }}</span>{% endif %}</nav>

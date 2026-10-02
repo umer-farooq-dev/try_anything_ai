@@ -18,4 +18,5 @@ urlpatterns = [
     path("account/sessions/revoke-others/", account.revoke_other_sessions, name="account_revoke_others"),
     path("account/privacy/", account.privacy, name="account_privacy"),
     path("pages/<slug:slug>/", content_page, name="page"),
+    path("bot/", content_page, {"slug": "bot"}, name="bot"),  # crawler info + removal contact (docs/09)
 ]

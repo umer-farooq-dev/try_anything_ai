@@ -30,3 +30,5 @@
 .shop-card .dz-content .title{font-size:16px;line-height:1.35;margin:0}.shop-card .dz-content .price{font-size:15px;margin:2px 0 0}
 .card-skeleton{aspect-ratio:3/4;border-radius:12px;background:linear-gradient(90deg,#eee 25%,#f6f6f6 50%,#eee 75%);background-size:200% 100%;animation:ta-shimmer 1.2s infinite}
 @keyframes ta-shimmer{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.card-skeleton{animation:none}}
+.footer-links a{color:inherit;text-decoration:underline}
+.cookie-banner{position:fixed;inset:auto 16px 16px 16px;z-index:1050;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;max-width:960px;margin:0 auto;padding:16px 20px;border-radius:12px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.15)}

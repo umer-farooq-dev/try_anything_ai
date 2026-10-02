@@ -8,6 +8,8 @@ urlpatterns = [
     path("api/v1/", include("apps.localization.api.urls")),
     path("api/v1/", include("apps.accounts.api.urls")),
     path("api/v1/", include("apps.catalog.api.urls")),
+    path("api/v1/", include("apps.content.api.urls")),
+    path("api/v1/", include("apps.analytics.api.urls")),
     path("control/", include("apps.control.urls")),
     path("", include("apps.affiliate.urls")),  # /r/<token>: same origin, not under /api/v1 (docs/05 §2.12)
     path("locale/", set_locale, name="set-locale"),

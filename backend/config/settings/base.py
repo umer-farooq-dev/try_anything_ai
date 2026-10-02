@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.ingestion",
     "apps.affiliate",
+    "apps.analytics",
     "apps.website",
     "apps.control",
 ]
@@ -179,7 +180,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.core.api.exceptions.handler",
     "DEFAULT_PAGINATION_CLASS": "apps.core.api.pagination.CursorPagination",
     # docs/05 §1.9; counted in the cache (Redis in deployments).
-    "DEFAULT_THROTTLE_RATES": {"guest_session_create": "10/hour", "anon_catalog": "120/min"},
+    "DEFAULT_THROTTLE_RATES": {"guest_session_create": "10/hour", "anon_catalog": "120/min", "events": "120/min"},
 }
 
 # OpenAPI contract (docs/05, ADR-010). docs/openapi.yaml is committed; tests fail when code drifts from it.

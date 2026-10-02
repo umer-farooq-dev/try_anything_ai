@@ -110,4 +110,12 @@ KEYS = {
     "site.redirect_error.title": "This link has expired",
     "site.redirect_error.text": "The shop link is no longer valid. Open the product again to get a fresh link.",
     "site.listing.load_more": "Load more",
+    "site.footer.pages": "Site pages",
+    "site.cookies.title": "Cookies and analytics",
+    "site.cookies.text": (
+        "We use essential cookies to run the site. May we also measure how the site is used to improve it?"
+    ),
+    "site.cookies.more": "Learn more",
+    "site.cookies.accept": "Allow analytics",
+    "site.cookies.decline": "Essential only",
 }

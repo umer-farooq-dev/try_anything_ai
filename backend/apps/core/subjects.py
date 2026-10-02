@@ -1,5 +1,10 @@
+import hashlib
+import hmac
 from collections.abc import Callable
 from dataclasses import dataclass
+
+from django.conf import settings
+from django.utils import timezone
 
 from .enums import SubjectType
 
@@ -23,6 +28,14 @@ def register_subject_transfer(name: str, transfer: Transfer) -> None:
 def transfer_subject(source: Subject, target: Subject) -> dict[str, int]:
     """Runs every registered transfer; call inside the caller's transaction."""
     return {name: transfer(source, target) for name, transfer in sorted(_TRANSFERS.items())}
+
+
+def subject_hash(subject: "Subject | None") -> str:
+    """Pseudonymous: an HMAC of the user/guest with a monthly salt, never the id itself (docs/09)."""
+    if subject is None:
+        return ""
+    key = f"{settings.SECRET_KEY}:{timezone.now():%Y-%m}".encode()
+    return hmac.new(key, f"{subject.type}:{subject.id}".encode(), hashlib.sha256).hexdigest()
 
 
 def get_subject(request) -> Subject | None:

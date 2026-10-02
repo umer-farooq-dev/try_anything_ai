@@ -2,6 +2,7 @@
 {% load localization %}
 {% block title %}{{ brand.name }} · {% t 'site.name' %}{% endblock %}
 {% block description %}{{ brand.description|default:brand.name|truncatechars:150 }}{% endblock %}
+{% block event_attrs %}data-event="BRAND_VIEW" data-brand="{{ brand.public_id }}"{% endblock %}
 {% block main %}
 <section class="content-inner-3 listing-page"><div class="container">
     <nav class="breadcrumb-row mb-2" aria-label="{% t 'site.breadcrumb' %}"><a href="{% url 'website:brands' %}">{% t 'site.brands.title' %}</a> / <span>{{ brand.name }}</span></nav>

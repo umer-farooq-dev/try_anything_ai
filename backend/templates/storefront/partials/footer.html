@@ -1,8 +1,18 @@
-{% load localization %}
+{% load localization storefront %}
 <footer class="site-footer style-1">
-    <div class="footer-top"><div class="container"><div class="row align-items-center"><div class="col-lg-8"><div class="widget widget_about mb-lg-0">
+    <div class="footer-top"><div class="container"><div class="row align-items-center"><div class="col-lg-6"><div class="widget widget_about mb-lg-0">
         <a class="brand-wordmark mb-3" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>{% t 'site.name' %}</span></a>
         <p class="footer-note mb-0">{% t 'site.footer.note' %}</p>
-    </div></div></div></div></div>
+    </div></div>
+    {% footer_pages as pages %}{% if pages %}<div class="col-lg-6"><nav aria-label="{% t 'site.footer.pages' %}"><ul class="footer-links list-unstyled d-flex flex-wrap gap-3 mb-0 justify-content-lg-end">
+        {% for page in pages %}<li><a href="{% url 'website:page' page.slug %}">{{ page.title }}</a></li>{% endfor %}
+    </ul></nav></div>{% endif %}
+    </div></div></div>
     <div class="footer-bottom"><div class="container"><div class="row fb-inner"><div class="col-md-7"><p class="copyright-text">&copy; {% now 'Y' %} {% t 'site.name' %}. {% t 'site.footer.rights' %}</p></div></div></div></div>
 </footer>
+{% analytics_consent_needed as ask_analytics %}{% if ask_analytics %}
+<div class="cookie-banner" role="region" aria-label="{% t 'site.cookies.title' %}" data-cookie-banner>
+    <p class="mb-2 mb-md-0">{% t 'site.cookies.text' %}{% for page in pages %}{% if page.slug == 'cookies' %} <a href="{% url 'website:page' 'cookies' %}">{% t 'site.cookies.more' %}</a>{% endif %}{% endfor %}</p>
+    <div class="d-flex gap-2 flex-shrink-0"><button type="button" class="btn btn-sm btn-outline-secondary" data-consent="false">{% t 'site.cookies.decline' %}</button>
+    <button type="button" class="btn btn-sm btn-secondary" data-consent="true">{% t 'site.cookies.accept' %}</button></div>
+</div>{% load static %}<script type="module" src="{% static 'storefront/js/cookies.js' %}"></script>{% endif %}

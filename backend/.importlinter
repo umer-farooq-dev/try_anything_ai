@@ -89,6 +89,17 @@ forbidden_modules =
     apps.website
     apps.control
 
+[importlinter:contract:analytics-depends-on-core-localization-accounts-catalog]
+name = analytics imports only core, localization, accounts and catalog
+type = forbidden
+source_modules = apps.analytics
+forbidden_modules =
+    apps.content
+    apps.ingestion
+    apps.affiliate
+    apps.website
+    apps.control
+
 [importlinter:contract:catalog-never-imports-affiliate]
 name = catalog never imports affiliate
 type = forbidden
@@ -107,6 +118,7 @@ source_modules =
     apps.catalog
     apps.ingestion
     apps.affiliate
+    apps.analytics
 forbidden_modules =
     apps.website
     apps.control

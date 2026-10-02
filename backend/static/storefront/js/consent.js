@@ -5,7 +5,7 @@ import { api, ApiError } from './api.js';
 import { t } from './i18n.js';
 
 /** GET /me/consents, creating a guest subject first when the visitor has none (docs/05 §1.2). */
-async function consentState() {
+export async function consentState() {
   try {
     return await api('/me/consents');
   } catch (error) {
