@@ -249,8 +249,8 @@ CELERY_TASK_ROUTES = {
     "analytics.*": {"queue": "analytics"},
     "content.send_email": {"queue": "notifications"},
 }
-# Without our GPU server switched on (Assets → GPU service), the asset factory may use the fake provider only where
-# this is True: tests and local development. Production never fakes inference.
+# The asset factory always calls our own GPU server (System settings → GPU server). The fake provider exists only for
+# the automated test suite (test settings), which has no GPU; local and production never fake inference.
 INFERENCE_FAKE_PROVIDER = False
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
