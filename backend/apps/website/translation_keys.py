@@ -107,4 +107,6 @@ KEYS = {
     "site.pdp.details": "Details",
     "site.pdp.not_available_title": "Not available in your country",
     "site.pdp.not_available_text": "This product is not sold in your country. Browse brands that ship to you.",
+    "site.redirect_error.title": "This link has expired",
+    "site.redirect_error.text": "The shop link is no longer valid. Open the product again to get a fresh link.",
 }

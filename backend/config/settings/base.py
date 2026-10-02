@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.content",
     "apps.catalog",
     "apps.ingestion",
+    "apps.affiliate",
     "apps.website",
     "apps.control",
 ]

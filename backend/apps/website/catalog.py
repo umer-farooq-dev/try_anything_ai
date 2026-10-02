@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
 
+from apps.affiliate import services as affiliate
 from apps.catalog import selectors as catalog
 from apps.catalog.api.serializers import ProductFiltersIn, media_url
 from apps.catalog.enums import BrandTier, ColorFamily, Gender
@@ -119,6 +120,11 @@ def search(request):
                     {"search": request.GET.get("q", "")})  # fmt: skip
 
 
+def redirect_error(request):
+    """F8: an expired, tampered or no-longer-valid Buy link lands here, never on the merchant."""
+    return render(request, "storefront/pages/redirect_error.html", status=410)
+
+
 def product(request, slug):
     """PDP. Unavailable in the viewer's country → the not-available page with 404 (ADR-027); merged → 301."""
     languages, country = _viewer(request)
@@ -139,6 +145,7 @@ def product(request, slug):
         swatches.setdefault(variant.color_family, variant)
     context = {
         "product": found,
+        "buy_url": affiliate.redirect_url(request, best) if best else None,
         "media": media,
         "variants": variants,
         "swatches": list(swatches.values()),

@@ -21,7 +21,7 @@
             {% if swatches|length > 1 %}<div class="mb-3"><span class="d-block mb-1">{% t 'site.pdp.color' %}</span><div class="d-flex flex-wrap gap-2">{% for variant in swatches %}{% with key='catalog.color.'|add:variant.color_family %}<button type="button" class="btn btn-outline-secondary btn-sm pdp-swatch" data-variant="{{ variant.pk }}" aria-pressed="false">{{ variant.color_name|default:'' }}{% if not variant.color_name %}{% t key %}{% endif %}</button>{% endwith %}{% endfor %}</div></div>{% endif %}
             {% if sizes %}<div class="mb-3"><span class="d-block mb-1">{% t 'site.pdp.sizes' %}</span><div class="d-flex flex-wrap gap-2">{% for size in sizes %}<span class="badge bg-light text-dark border">{{ size }}</span>{% endfor %}</div></div>{% endif %}
             <div class="d-flex flex-wrap gap-2 my-4">
-                {% if best %}<a class="btn btn-secondary btnhover" href="{{ best.affiliate_url|default:best.product_url }}" target="_blank" rel="sponsored noopener noreferrer">{% t 'site.pdp.buy' brand=product.brand.name %}</a>{% endif %}
+                {% if best %}<a class="btn btn-secondary btnhover" href="{{ buy_url }}" target="_blank" rel="sponsored noopener noreferrer">{% t 'site.pdp.buy' brand=product.brand.name %}</a>{% endif %}
                 {% if product.tryon_mode != 'NONE' %}<button class="btn btn-outline-secondary" type="button" disabled>{% t 'site.pdp.tryon_soon' %}</button>{% endif %}
             </div>
             <p class="small text-muted">{% t 'site.pdp.affiliate_disclosure' %}</p>

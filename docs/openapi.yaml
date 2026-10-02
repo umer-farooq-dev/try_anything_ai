@@ -622,7 +622,7 @@ components:
         redirect_url:
           type: string
           nullable: true
-          description: Signed /r/ link (P4-T05); null until then
+          description: Signed /r/ link, valid 24 h (F8)
         merchant_domain:
           type: string
           nullable: true

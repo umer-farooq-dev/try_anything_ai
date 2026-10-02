@@ -12,6 +12,7 @@ urlpatterns = [
     path("c/<path:category_path>/", catalog.category, name="category"),
     path("search/", catalog.search, name="search"),
     path("p/<slug:slug>/", catalog.product, name="product"),
+    path("redirect-error/", catalog.redirect_error, name="redirect_error"),
     path("account/security/", account.security, name="account_security"),
     path("account/sessions/<int:session_id>/revoke/", account.revoke_session, name="account_revoke_session"),
     path("account/sessions/revoke-others/", account.revoke_other_sessions, name="account_revoke_others"),

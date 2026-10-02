@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from apps.localization import selectors as l10n
 
+from .. import links
 from ..enums import BrandTier, ColorFamily, Gender, TryOnMode
 
 REQUIRES_CONSENT = {  # docs/05 PDP `tryon.requires_consent`
@@ -131,7 +132,7 @@ class PdpTryOnOut(serializers.Serializer):
 
 
 class BuyOut(serializers.Serializer):
-    redirect_url = serializers.CharField(allow_null=True, help_text="Signed /r/ link (P4-T05); null until then")
+    redirect_url = serializers.CharField(allow_null=True, help_text="Signed /r/ link, valid 24 h (F8)")
     merchant_domain = serializers.CharField(allow_null=True)
 
 
@@ -177,7 +178,11 @@ class ProductDetail(ProductListItem):
     @extend_schema_field(BuyOut)
     def get_buy(self, product):
         offers = sorted(self._offers(product), key=lambda offer: (not offer.in_stock, offer.amount))
-        return {"redirect_url": None, "merchant_domain": urlsplit(offers[0].product_url).hostname if offers else None}
+        best = offers[0] if offers else None
+        return {
+            "redirect_url": links.redirect_url(self.context.get("request"), best),
+            "merchant_domain": urlsplit(best.product_url).hostname if best else None,
+        }
 
 
 class BrandItem(BrandRef):

@@ -139,7 +139,8 @@ def test_P3_T10_product_detail(client, catalog):
     variant = body["variants"][0]
     assert (variant["color_family"], variant["size_label"], variant["in_stock"]) == ("BLACK", "M", True)
     assert variant["media_ids"] == [body["media"][0]["id"]]
-    assert body["buy"] == {"redirect_url": None, "merchant_domain": "shop.ray-ban.example"}
+    assert body["buy"]["merchant_domain"] == "shop.ray-ban.example"
+    assert body["buy"]["redirect_url"].startswith("http://testserver/r/")  # signed Buy link (P4-T05)
     assert body["tryon"]["requires_consent"] == [] and body["offers_checked_at"]
     assert "checked" in body["price_notice"]
     assert client.get(f"{API}/products/{catalog['draft'].slug}").status_code == 404  # not published

@@ -385,3 +385,12 @@ def merged_target(slug: str) -> Product | None:
     """A merged product's old slug → the product it was merged into (web 301, API 404 + details)."""
     row = Product.objects.filter(slug=slug).exclude(merged_into=None).select_related("merged_into").first()
     return row.merged_into if row else None
+
+
+def offer_for_redirect(*, public_id: str, country: str | None) -> Offer | None:
+    """F8: the offer behind a Buy link, if it still exists and ships to the viewer (unknown country passes)."""
+    return (
+        Offer.objects.filter(ships_to(country), public_id=public_id, variant__product__status=ProductStatus.PUBLISHED)
+        .select_related("source")
+        .first()
+    )

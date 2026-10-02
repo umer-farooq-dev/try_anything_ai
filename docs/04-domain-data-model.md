@@ -545,8 +545,9 @@ Partial unique `(upload, variant) where deleted_at is null` → color-switch cac
 ## 9. `affiliate`
 
 - **AffiliateClick** (prefix `clk`): `offer FK, subject_hash CharField(64) (HMAC of subject, rotating monthly
-  salt), token_id CharField(40) unique, destination_domain, page_context enum PDP, LOOK, COMPARE, TRYON_RESULT,
-  country CharField(2) blank`.
+  salt), token_id CharField(40) indexed, destination_domain, page_context enum PDP, LOOK, COMPARE, TRYON_RESULT,
+  country CharField(2) blank`. Unique `(token_id, subject_hash)`: a cached PDP shares one token between viewers,
+  so a click is recorded once per token and viewer.
 - **Conversion**: `click FK null, network, network_ref, amount, currency, commission_amount, status enum PENDING,
   APPROVED, REJECTED, occurred_at`. Unique `(network, network_ref)`.
 

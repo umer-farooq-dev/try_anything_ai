@@ -150,7 +150,7 @@ Product list item:
 PDP adds: `description, gender, attributes, media[], variants[{id, color_name, color_family, color_hex, size_label,
 in_stock, price, media_ids[]}], offers_checked_at, price_notice, tryon {mode, beta, instructions_key,
 requires_consent: ["CAMERA_LIVE"]|["PHOTO_UPLOAD"]}, buy {redirect_url: "https://<domain>/r/<token>", merchant_domain}`.
-Until P4-T05 mints tokens, `buy.redirect_url` is `null`. List `price` is the product's best fresh offer (in stock first,
+List `price` is the product's best fresh offer (in stock first,
 then cheapest); `price_min/price_max` filter offers in `currency` (default: the viewer's display currency).
 `q` uses the search vector (`websearch` syntax) with a trigram word-similarity fallback for typos; `sort` defaults
 to `relevance` with `q`, else `newest`.

@@ -1,0 +1,10 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{% t 'site.redirect_error.title' %} · {% t 'site.name' %}{% endblock %}
+{% block main %}
+<section class="error-page"><div class="container text-center">
+    <h1 class="title">{% t 'site.redirect_error.title' %}</h1>
+    <p class="text-muted">{% t 'site.redirect_error.text' %}</p>
+    <a class="btn btn-secondary btnhover" href="{% url 'website:home' %}">{% t 'site.error.back_home' %}</a>
+</div></section>
+{% endblock %}

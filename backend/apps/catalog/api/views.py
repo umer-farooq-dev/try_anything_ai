@@ -119,7 +119,7 @@ class ProductDetailView(CatalogView):
             raise NotFound
         selectors.localize(languages=self.languages(), products=[product])
         media = list(product.media.all())
-        return Response(s.ProductDetail(product, context=self.context(media=media)).data)
+        return Response(s.ProductDetail(product, context=self.context(media=media, request=request)).data)
 
 
 class BrandListView(CatalogView):
