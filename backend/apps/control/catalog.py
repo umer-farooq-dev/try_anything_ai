@@ -17,6 +17,7 @@ from apps.catalog.enums import (
     BrandStatus,
     BrandTier,
     CategoryKind,
+    DuplicateStatus,
     GarmentType,
     Gender,
     ImageClass,
@@ -348,6 +349,39 @@ def product_detail(request, public_id):
         "translation": _translation_tab(request, "product", product),
     }
     return render(request, "control/pages/catalog/product_detail.html", context)
+
+
+# --- Duplicates (ADR-028)
+
+
+@staff_required("catalog.view_product")
+def duplicates(request):
+    status = request.GET.get("status", "OPEN")
+    page = Paginator(catalog.duplicate_candidates(status), 50).get_page(request.GET.get("page"))
+    context = {"rows": page, "status": status, "statuses": DuplicateStatus.values,
+               "can_edit": request.user.has_perm("catalog.change_product")}  # fmt: skip
+    return render(request, "control/pages/catalog/duplicates.html", context)
+
+
+@staff_required("catalog.change_product")
+@require_POST
+def duplicate_action(request, pk):
+    candidate = catalog.duplicate_candidate(pk)
+    if candidate is None:
+        raise Http404
+    action = request.POST.get("action", "")
+    try:
+        if action == "dismiss":
+            catalog_services.dismiss_duplicate(candidate=candidate, actor=request.user, request=request)
+        else:
+            catalog_services.merge_duplicate(
+                candidate=candidate, actor=request.user, keep_duplicate=action == "keep_duplicate", request=request
+            )
+    except DomainError as error:
+        _say(request, messages.ERROR, _error_key(error))
+    else:
+        _say(request, messages.SUCCESS, "control.catalog.saved")
+    return redirect("control:catalog_duplicates")
 
 
 # --- System settings → Site settings (Super Admin + re-auth)

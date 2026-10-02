@@ -272,6 +272,7 @@ Unique `(source, source_variant_id)`.
 | affiliate_url | URLField(2000) blank | if affiliate program |
 | checked_at | DateTime | last confirmation |
 | is_stale | bool | set by stale task |
+| held | bool | PRICE_SPIKE (ADR-028): kept stale until staff acknowledge the alert; cleared by rollback |
 | ship_countries | ArrayField(CharField(2)) null | overrides the source rule when the feed supplies shipping (ADR-027) |
 Unique `(variant, source)`. Index `(in_stock, is_stale)`. Stale when `now - checked_at > source.stale_after_hours` (default 48).
 

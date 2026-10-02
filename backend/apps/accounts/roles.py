@@ -48,8 +48,10 @@ SOURCES = [  # create / edit / submit / pause sources, fill in their policy fact
     "ingestion.view_deadletterrecord",
     "ingestion.change_deadletterrecord",
     "ingestion.change_categorymapping",
+    "ingestion.view_catalogalert",
+    "ingestion.change_catalogalert",  # acknowledge (a PRICE_SPIKE releases its held offer)
 ]
-SOURCES_VIEW = ["ingestion.view_merchantsource", "ingestion.view_importrun"]
+SOURCES_VIEW = ["ingestion.view_merchantsource", "ingestion.view_importrun", "ingestion.view_catalogalert"]
 SOURCE_POLICY_APPROVE = ["ingestion.approve_sourcepolicy"]  # +re-auth
 TAKEDOWN = ["ingestion.takedown_merchantsource", "catalog.view_brand"]  # +re-auth; F10 for a source or a brand
 SITE_SETTINGS = [  # +re-auth

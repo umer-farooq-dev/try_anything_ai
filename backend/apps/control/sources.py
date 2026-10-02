@@ -278,6 +278,28 @@ def health(request):
     return render(request, "control/pages/sources/health.html", context)
 
 
+# --- Catalog alerts (ADR-028)
+
+
+@staff_required("ingestion.view_catalogalert")
+def alerts(request):
+    open_only = request.GET.get("show") != "all"
+    page = Paginator(ingestion.alerts(open_only=open_only, source_public_id=request.GET.get("source", "")), 50)
+    context = {"alerts": page.get_page(request.GET.get("page")), "open_only": open_only}
+    return render(request, "control/pages/sources/alerts.html", context)
+
+
+@staff_required("ingestion.change_catalogalert")
+@require_POST
+def alert_acknowledge(request, pk):
+    alert = ingestion.alert(pk)
+    if alert is None:
+        raise Http404
+    ingestion_services.acknowledge_alert(alert=alert, actor=request.user, request=request)
+    _say(request, messages.SUCCESS, "control.alerts.acknowledged")
+    return redirect("control:alerts")
+
+
 # --- Import runs and the dead-letter queue
 
 

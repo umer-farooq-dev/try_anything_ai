@@ -193,3 +193,21 @@ def test_P3_T16_source_page_lists_restore_points_and_restores(client, monkeypatc
     client.post(f"{url}rollback/{run.public_id}/")
     source.refresh_from_db()
     assert source.status == "PAUSED" and ImportRun.objects.filter(kind="ROLLBACK").exists()
+
+
+def test_P3_T18_alerts_screen_lists_and_acknowledges(client):
+    from apps.ingestion.models import CatalogAlert
+    from apps.ingestion.tests.factories import make_feed_source
+
+    source = make_feed_source()
+    alert = CatalogAlert.objects.create(source=source, kind="CATALOG_DROP",
+                                        details={"before": 10, "now": 2, "percent": 80.0})  # fmt: skip
+    _member(client, roles.PARTNER_MANAGER)  # may look, may not acknowledge
+    page = client.get("/control/sources/alerts/").content.decode()
+    assert "Catalog Drop" in page and "10 → 2 items (80.0% fewer)" in page and "Acknowledge" not in page
+    assert client.post(f"/control/sources/alerts/{alert.pk}/acknowledge/").status_code == 403
+    client.logout()
+    _member(client, roles.PRODUCT_ADMIN)
+    client.post(f"/control/sources/alerts/{alert.pk}/acknowledge/")
+    alert.refresh_from_db()
+    assert alert.acknowledged_at is not None

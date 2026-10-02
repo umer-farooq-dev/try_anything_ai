@@ -1,0 +1,27 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.alerts' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.alerts' %}{% endblock %}
+{% block page_content %}
+<div class="pt-3">
+<div class="d-flex gap-2 mb-2"><a class="btn btn-sm {% if open_only %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?">{% t 'control.alerts.open' %}</a><a class="btn btn-sm {% if not open_only %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?show=all">{% t 'control.alerts.all' %}</a></div>
+<p class="text-muted small">{% t 'control.alerts.help' %}</p>
+<div class="card"><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.alerts.when' %}</th><th scope="col">{% t 'control.alerts.kind' %}</th><th scope="col">{% t 'control.alerts.source' %}</th><th scope="col">{% t 'control.alerts.details' %}</th><th scope="col"></th></tr></thead>
+    <tbody>{% for alert in alerts %}
+        <tr>
+            <td class="text-nowrap">{{ alert.created_at|date:"Y-m-d H:i" }}</td>
+            <td>{% with key='ingestion.alert_kind.'|add:alert.kind %}<span class="badge {% if alert.kind == 'PRICE_SPIKE' or alert.kind == 'CATALOG_DROP' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning{% endif %}">{% t key %}</span>{% endwith %}</td>
+            <td><a href="{% url 'control:source_detail' alert.source.public_id %}">{{ alert.source.name }}</a></td>
+            <td>{% if alert.kind == 'PRICE_SPIKE' and alert.offer %}<a href="{% url 'control:catalog_product' alert.offer.variant.product.public_id %}">{% t 'control.alerts.price_spike' product=alert.offer.variant.product.title old=alert.details.old new=alert.details.new percent=alert.details.percent %}</a>
+                {% elif alert.kind == 'CATALOG_DROP' %}{% t 'control.alerts.catalog_drop' before=alert.details.before now=alert.details.now percent=alert.details.percent %}
+                {% elif alert.details.reason %}{{ alert.details.reason }}{% elif alert.details.last_good_run %}{{ alert.details.last_good_run|slice:":16" }}{% endif %}</td>
+            <td class="text-nowrap">{% if alert.acknowledged_at %}<span class="text-muted">{% t 'control.alerts.acknowledged_by' name=alert.acknowledged_by.email|default:'—' %}</span>
+                {% elif perms.ingestion.change_catalogalert %}<form method="post" action="{% url 'control:alert_acknowledge' alert.pk %}" data-confirm="{% t 'control.alerts.acknowledge_confirm' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.alerts.acknowledge' %}</button></form>{% endif %}</td>
+        </tr>
+    {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">{% t 'control.alerts.empty' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% include 'control/pages/catalog/_pager.html' with page=alerts %}
+</div>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}

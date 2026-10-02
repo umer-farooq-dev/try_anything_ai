@@ -11,6 +11,10 @@ def _schedule_stale_check(**kwargs):
     PeriodicTask.objects.get_or_create(
         name="catalog.mark_stale_offers", defaults={"task": "catalog.mark_stale_offers", "interval": every_30_min}
     )
+    daily, _ = IntervalSchedule.objects.get_or_create(every=1, period=IntervalSchedule.DAYS)
+    PeriodicTask.objects.get_or_create(
+        name="catalog.find_duplicates", defaults={"task": "catalog.find_duplicates", "interval": daily}
+    )
 
 
 class CatalogConfig(AppConfig):

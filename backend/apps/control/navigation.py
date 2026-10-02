@@ -33,6 +33,7 @@ NAV = (
             Item("control.nav.products", "iconoir-shopping-bag", "control:catalog_products", "catalog.view_product"),
             Item("control.nav.brands", "iconoir-star", "control:catalog_brands", "catalog.view_brand"),
             Item("control.nav.categories", "iconoir-folder", "control:catalog_categories", "catalog.view_category"),
+            Item("control.nav.duplicates", "iconoir-copy", "control:catalog_duplicates", "catalog.view_product"),
         ),
     ),
     Group(
@@ -40,6 +41,7 @@ NAV = (
         (
             Item("control.nav.sources", "iconoir-database", "control:sources", "ingestion.view_merchantsource"),
             Item("control.nav.source_health", "iconoir-heart", "control:source_health", "ingestion.view_importrun"),
+            Item("control.nav.alerts", "iconoir-bell", "control:alerts", "ingestion.view_catalogalert"),
             Item(
                 "control.nav.import_runs", "iconoir-refresh-double", "control:import_runs", "ingestion.view_importrun"
             ),

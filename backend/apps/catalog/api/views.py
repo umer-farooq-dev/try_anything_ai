@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
 from apps.core.api.pagination import CursorPagination
+from apps.core.exceptions import DomainError
 from apps.core.services import ip_prefix
 from apps.localization import selectors as l10n
 
@@ -112,6 +113,9 @@ class ProductDetailView(CatalogView):
     def get(self, request, slug):
         product = selectors.public_product(slug, self.country())
         if product is None:
+            target = selectors.merged_target(slug)
+            if target is not None:  # ADR-028: the website 301s; API clients follow details.merged_into
+                raise DomainError("NOT_FOUND", details={"merged_into": target.slug})
             raise NotFound
         selectors.localize(languages=self.languages(), products=[product])
         media = list(product.media.all())

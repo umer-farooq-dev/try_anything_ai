@@ -10,7 +10,14 @@ from apps.catalog import selectors as catalog_selectors
 from scrapers.run import spider_names
 
 from .enums import DeadLetterStatus, RunStatus
-from .models import CategoryMapping, DeadLetterRecord, ImportRun, ImportSnapshot, MerchantSource
+from .models import (
+    CatalogAlert,
+    CategoryMapping,
+    DeadLetterRecord,
+    ImportRun,
+    ImportSnapshot,
+    MerchantSource,
+)
 
 
 def console_sources(search: str = "", status: str = ""):
@@ -135,3 +142,14 @@ def snapshots(source: MerchantSource) -> list[dict]:
 
 def snapshot(source: MerchantSource, run_public_id: str) -> ImportSnapshot | None:
     return ImportSnapshot.objects.filter(source=source, run__public_id=run_public_id).select_related("run").first()
+
+
+def alerts(*, open_only: bool = True, source_public_id: str = ""):
+    rows = CatalogAlert.objects.select_related("source__brand", "run", "offer__variant__product", "acknowledged_by")
+    rows = rows.filter(acknowledged_at=None) if open_only else rows
+    rows = rows.filter(source__public_id=source_public_id) if source_public_id else rows
+    return rows.order_by("-created_at", "-id")
+
+
+def alert(pk: int) -> CatalogAlert | None:
+    return CatalogAlert.objects.select_related("source", "offer__variant__product").filter(pk=pk).first()

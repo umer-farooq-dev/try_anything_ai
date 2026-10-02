@@ -17,6 +17,7 @@ from .models import (
     BrandTranslation,
     Category,
     CategoryTranslation,
+    DuplicateCandidate,
     Offer,
     Product,
     ProductMedia,
@@ -366,3 +367,21 @@ def source_state(*, source) -> dict:
             for public_id, amount, currency, in_stock, stale in offers
         },
     }
+
+
+def duplicate_candidates(status: str = "OPEN"):
+    rows = DuplicateCandidate.objects.select_related(
+        "primary_product__brand", "primary_product__primary_media", "duplicate_product__brand",
+        "duplicate_product__primary_media",
+    )  # fmt: skip
+    return rows.filter(status=status) if status else rows
+
+
+def duplicate_candidate(public_pk: int) -> DuplicateCandidate | None:
+    return duplicate_candidates("").filter(pk=public_pk).first()
+
+
+def merged_target(slug: str) -> Product | None:
+    """A merged product's old slug → the product it was merged into (web 301, API 404 + details)."""
+    row = Product.objects.filter(slug=slug).exclude(merged_into=None).select_related("merged_into").first()
+    return row.merged_into if row else None

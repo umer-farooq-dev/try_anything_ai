@@ -16,6 +16,8 @@ _ENUMS = {
     "image_class": enums.ImageClass,
     "rights": enums.RightsStatus,
     "dimension": enums.DimensionKey,
+    "duplicate_reason": enums.DuplicateReason,
+    "duplicate_status": enums.DuplicateStatus,
 }
 
 KEYS = {

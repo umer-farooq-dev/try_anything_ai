@@ -134,3 +134,15 @@ class DimensionSource(models.TextChoices):
     SOURCE = "SOURCE"
     MANUAL = "MANUAL"
     PARTNER = "PARTNER"
+
+
+class DuplicateReason(models.TextChoices):
+    SAME_GTIN = "SAME_GTIN"
+    SAME_SKU = "SAME_SKU"
+    SIMILAR_TITLE_IMAGE = "SIMILAR_TITLE_IMAGE"
+
+
+class DuplicateStatus(models.TextChoices):
+    OPEN = "OPEN"
+    MERGED = "MERGED"
+    DISMISSED = "DISMISSED"

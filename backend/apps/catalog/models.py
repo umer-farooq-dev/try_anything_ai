@@ -17,6 +17,8 @@ from .enums import (
     ColorFamily,
     DimensionKey,
     DimensionSource,
+    DuplicateReason,
+    DuplicateStatus,
     GarmentType,
     Gender,
     ImageClass,
@@ -164,6 +166,7 @@ class Offer(PublicIdMixin, BaseModel):
     affiliate_url = models.URLField(max_length=2000, blank=True)
     checked_at = models.DateTimeField()
     is_stale = models.BooleanField(default=False)
+    held = models.BooleanField(default=False)  # PRICE_SPIKE: kept stale until staff acknowledge the alert (ADR-028)
     ship_countries = ArrayField(models.CharField(max_length=2), null=True, blank=True)  # overrides the source rule
 
     class Meta:
@@ -273,3 +276,26 @@ class ProductTranslation(TranslationRow):
 
     def __str__(self):
         return f"{self.product_id}:{self.language_id}"
+
+
+class DuplicateCandidate(BaseModel):
+    """ADR-028: two products that may be the same thing. Staff merge or dismiss; merging is never automatic."""
+
+    primary_product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="+")
+    duplicate_product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="+")
+    reason = models.CharField(max_length=19, choices=DuplicateReason.choices)
+    score = models.SmallIntegerField(default=100)  # 0-100
+    status = models.CharField(max_length=9, choices=DuplicateStatus.choices, default=DuplicateStatus.OPEN)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["primary_product", "duplicate_product"], name="duplicate_pair_unique")
+        ]
+
+    def __str__(self):
+        return f"{self.primary_product_id}~{self.duplicate_product_id}"

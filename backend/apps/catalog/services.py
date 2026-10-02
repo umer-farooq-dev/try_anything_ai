@@ -6,8 +6,9 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
+from django.contrib.postgres.search import TrigramSimilarity
 from django.db import connection, transaction
-from django.db.models import DateTimeField, Exists, ExpressionWrapper, F, OuterRef, Value
+from django.db.models import DateTimeField, Exists, ExpressionWrapper, F, OuterRef, Q, Value
 from django.db.models.functions import Concat, Substr
 from django.utils import timezone
 from django.utils.text import slugify
@@ -26,6 +27,8 @@ from .enums import (
     BrandTier,
     CategoryKind,
     DimensionSource,
+    DuplicateReason,
+    DuplicateStatus,
     GarmentType,
     Gender,
     ImageClass,
@@ -35,7 +38,18 @@ from .enums import (
     TryOnMode,
     UnpublishedReason,
 )
-from .models import Brand, BrandCategory, Category, Offer, Product, ProductDimension, ProductMedia, SiteSetting, Variant
+from .models import (
+    Brand,
+    BrandCategory,
+    Category,
+    DuplicateCandidate,
+    Offer,
+    Product,
+    ProductDimension,
+    ProductMedia,
+    SiteSetting,
+    Variant,
+)
 from .schemas import NormalizedProduct
 
 S = ProductStatus
@@ -332,6 +346,7 @@ class UpsertResult:
     product: Product
     variant: Variant
     created: bool  # a new variant (and maybe a new product)
+    price_spike: dict | None = None  # {offer, old, new, percent} when the change beat the source's threshold
 
 
 @transaction.atomic
@@ -373,7 +388,10 @@ def upsert_from_normalized(
     variant.sku, variant.gtin, variant.color_name = item.sku, item.gtin, item.color_name
     variant.color_family, variant.size_label, variant.is_active = item.color_family, item.size_label, True
     variant.save()
-    Offer.objects.update_or_create(
+    previous = Offer.objects.filter(variant=variant, source=source).values("amount", "currency", "held").first()
+    spike = _price_spike(previous, item, source.price_change_alert_percent)
+    held = bool(spike) or bool(previous and previous["held"])
+    offer, _ = Offer.objects.update_or_create(
         variant=variant,
         source=source,
         defaults={
@@ -384,7 +402,8 @@ def upsert_from_normalized(
             "product_url": item.product_url,
             "affiliate_url": item.affiliate_url,
             "checked_at": now,
-            "is_stale": False,
+            "is_stale": held,
+            "held": held,
             "ship_countries": item.ship_countries,
         },
     )
@@ -399,7 +418,25 @@ def upsert_from_normalized(
     if created or text_changed:
         refresh_search(product_ids=[product.pk])
         request_translation("product", [product.public_id])  # F11: only when the source text changed
-    return UpsertResult(product=product, variant=variant, created=created)
+    return UpsertResult(
+        product=product, variant=variant, created=created, price_spike=spike and {**spike, "offer": offer}
+    )
+
+
+def _price_spike(previous: Any, item: NormalizedProduct, threshold) -> dict | None:
+    """ADR-028: a change of more than the source's `price_change_alert_percent` (same currency) is held."""
+    if not previous or previous["currency"] != item.currency or not previous["amount"] or not threshold:
+        return None
+    percent = abs(item.amount - previous["amount"]) / previous["amount"] * 100
+    if percent <= threshold:
+        return None
+    return {"old": str(previous["amount"]), "new": str(item.amount), "percent": round(float(percent), 1)}
+
+
+def release_offer(*, offer: Offer) -> None:
+    """Staff acknowledged a PRICE_SPIKE: the offer is shown again with its new price."""
+    Offer.objects.filter(pk=offer.pk).update(held=False, is_stale=False, checked_at=timezone.now())
+    evaluate_product(product=offer.variant.product)
 
 
 def _upsert_media(product: Product, variant: Variant, urls: list[str], media_allowed: bool) -> None:
@@ -524,10 +561,103 @@ def restore_source_state(*, source, state: dict) -> dict[str, int]:
     for public_id, values in state["offers"].items():
         counts["offers"] += offers.filter(public_id=public_id).update(
             amount=Decimal(values["amount"]), currency=values["currency"], in_stock=values["in_stock"],
-            is_stale=values["is_stale"],
+            is_stale=values["is_stale"], held=False,  # the last good price is back: nothing left to hold
         )  # fmt: skip
     counts["hidden_offers"] = offers.exclude(public_id__in=list(state["offers"])).update(is_stale=True)
     return counts
+
+
+# --- Duplicates (ADR-028): found by import and nightly, merged or dismissed by staff only
+
+SIMILAR_TITLE = 0.8  # trigram similarity of titles, within a brand, together with the same primary image
+
+
+def find_duplicates(*, product: Product) -> int:
+    """Open DuplicateCandidates for `product`: same GTIN, same SKU within the brand, or the same primary image file
+    with a near-identical title within the brand. The older product is the primary. A dismissed pair stays
+    dismissed. → candidates created."""
+    if product.merged_into_id:
+        return 0
+    others = Product.objects.exclude(pk=product.pk).filter(merged_into=None)
+    variants = list(product.variants.values_list("gtin", "sku"))
+    found: dict[int, tuple[str, int]] = {}
+    gtins = [gtin for gtin, _ in variants if gtin]
+    for pk in others.filter(variants__gtin__in=gtins).values_list("pk", flat=True).distinct() if gtins else []:
+        found.setdefault(pk, (DuplicateReason.SAME_GTIN, 100))
+    skus = [sku for _, sku in variants if sku]
+    if skus:
+        same_sku = others.filter(brand_id=product.brand_id, variants__sku__in=skus).values_list("pk", flat=True)
+        for pk in same_sku.distinct():
+            found.setdefault(pk, (DuplicateReason.SAME_SKU, 90))
+    image = ProductMedia.objects.filter(pk=product.primary_media_id or 0).exclude(width=0).first()
+    if image is not None:
+        similar = (
+            others.filter(brand_id=product.brand_id, primary_media__sha256=image.sha256)
+            .annotate(similarity=TrigramSimilarity("title", product.title))
+            .filter(similarity__gte=SIMILAR_TITLE)
+        )
+        for row in similar:
+            found.setdefault(row.pk, (DuplicateReason.SIMILAR_TITLE_IMAGE, round(row.similarity * 100)))
+    created = 0
+    for other_pk, (reason, score) in found.items():
+        primary, duplicate = sorted((product.pk, other_pk))
+        if DuplicateCandidate.objects.filter(
+            Q(primary_product_id=primary, duplicate_product_id=duplicate)
+            | Q(primary_product_id=duplicate, duplicate_product_id=primary)
+        ).exists():
+            continue
+        DuplicateCandidate.objects.create(
+            primary_product_id=primary, duplicate_product_id=duplicate, reason=reason, score=score
+        )
+        created += 1
+    return created
+
+
+def find_all_duplicates() -> int:
+    """Nightly task (ADR-028): every live product, so pairs across sources and older imports are found too."""
+    return sum(find_duplicates(product=product) for product in Product.objects.filter(merged_into=None).iterator())
+
+
+@transaction.atomic
+def merge_duplicate(*, candidate: DuplicateCandidate, actor, keep_duplicate: bool = False, request=None) -> Product:
+    """Move variants (with their offers), images, dimensions and translations to the kept product; the other one
+    is ARCHIVED with `merged_into`, so its old slug can redirect. `keep_duplicate` keeps the newer one instead."""
+    if candidate.status != DuplicateStatus.OPEN:
+        raise DomainError("INVALID_STATE_TRANSITION", details={"from": candidate.status, "to": "MERGED"})
+    keep, drop = candidate.primary_product, candidate.duplicate_product
+    if keep_duplicate:
+        keep, drop = drop, keep
+    keep = Product.objects.select_for_update().get(pk=keep.pk)
+    drop = Product.objects.select_for_update().get(pk=drop.pk)
+    drop.variants.update(product=keep)
+    kept_files = set(keep.media.values_list("sha256", flat=True))
+    drop.media.filter(sha256__in=kept_files).delete()
+    drop.media.update(product=keep)
+    kept_keys = set(keep.dimensions.values_list("key", flat=True))
+    drop.dimensions.exclude(key__in=kept_keys).update(product=keep)
+    kept_languages = set(keep.translations.values_list("language_id", flat=True))
+    drop.translations.exclude(language_id__in=kept_languages).update(product=keep)
+    archive_products(products=Product.objects.filter(pk=drop.pk), actor=actor, reason="merged")
+    Product.objects.filter(pk=drop.pk).update(merged_into=keep, primary_media=None)
+    candidate.status, candidate.reviewed_by, candidate.reviewed_at = DuplicateStatus.MERGED, actor, timezone.now()
+    candidate.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+    DuplicateCandidate.objects.filter(status=DuplicateStatus.OPEN).filter(
+        Q(primary_product=drop) | Q(duplicate_product=drop)
+    ).update(status=DuplicateStatus.DISMISSED, reviewed_by=actor, reviewed_at=timezone.now())
+    refresh_search(product_ids=[keep.pk])
+    _audit("product.merged", keep, actor, before={"merged": drop.public_id}, after={"kept": keep.public_id},
+           request=request)  # fmt: skip
+    return keep
+
+
+def dismiss_duplicate(*, candidate: DuplicateCandidate, actor, request=None) -> DuplicateCandidate:
+    if candidate.status != DuplicateStatus.OPEN:
+        raise DomainError("INVALID_STATE_TRANSITION", details={"from": candidate.status, "to": "DISMISSED"})
+    candidate.status, candidate.reviewed_by, candidate.reviewed_at = DuplicateStatus.DISMISSED, actor, timezone.now()
+    candidate.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+    _audit("product.duplicate_dismissed", candidate.primary_product, actor,
+           after={"other": candidate.duplicate_product.public_id}, request=request)  # fmt: skip
+    return candidate
 
 
 def confirm_offer(*, source, source_variant_id: str) -> Product | None:
@@ -537,7 +667,8 @@ def confirm_offer(*, source, source_variant_id: str) -> Product | None:
     was_stale = (
         offers.filter(is_stale=True, variant__product__status=S.STALE).select_related("variant__product").first()
     )
-    offers.update(checked_at=timezone.now(), is_stale=False)
+    offers.update(checked_at=timezone.now())
+    offers.filter(held=False).update(is_stale=False)  # a held price spike stays hidden until acknowledged
     return was_stale.variant.product if was_stale else None
 
 

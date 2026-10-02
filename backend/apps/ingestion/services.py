@@ -3,6 +3,7 @@ while `can_run` holds. Every staff change is audited."""
 
 import hashlib
 import json
+from datetime import timedelta
 from decimal import Decimal
 from urllib.parse import urlsplit
 
@@ -373,9 +374,65 @@ def run_source(*, source: MerchantSource, kind: str = RunKind.FULL, task_id: str
         else:
             failed = run.counts["dead_lettered"] > 0
             _finish(run, source, RunStatus.PARTIAL if failed else RunStatus.SUCCEEDED, cursor=feed.cursor)
+            if kind == RunKind.FULL and not feed.not_modified:
+                _catalog_drop(run, source)
             if not failed:
                 _snapshot(run, source)
         return run
+
+
+# --- Catalog alerts (ADR-028)
+
+
+def _alert(source: MerchantSource, kind: str, *, run=None, offer=None, details=None) -> CatalogAlert | None:
+    """One open alert per source, kind and offer: a repeat of an unacknowledged problem adds nothing."""
+    if CatalogAlert.objects.filter(source=source, kind=kind, offer=offer, acknowledged_at=None).exists():
+        return None
+    alert = CatalogAlert.objects.create(source=source, run=run, kind=kind, offer=offer, details=details or {})
+    logger.warning("ingestion.alert", source=source.public_id, kind=kind)
+    return alert
+
+
+def _catalog_drop(run: ImportRun, source: MerchantSource) -> None:
+    """A full run that saw far fewer items than the previous full run (a half-empty or broken feed)."""
+    previous = (
+        ImportRun.objects.filter(source=source, kind=RunKind.FULL).exclude(pk=run.pk)
+        .exclude(status=RunStatus.FAILED).order_by("-created_at", "-id").first()
+    )  # fmt: skip
+    before, now = (previous.counts.get("fetched", 0) if previous else 0), run.counts.get("fetched", 0)
+    if before and (before - now) / before * 100 > source.catalog_drop_alert_percent:
+        details = {"before": before, "now": now, "percent": round((before - now) / before * 100, 1)}
+        _alert(source, AlertKind.CATALOG_DROP, run=run, details=details)
+
+
+STALE_SOURCE_FACTOR = 2  # no good run for twice the full-import interval
+
+
+def check_stale_sources(*, now=None) -> int:
+    """Hourly: an active source whose last good run is older than 2 × its full interval raises SOURCE_STALE."""
+    now, raised = now or timezone.now(), 0
+    for source in MerchantSource.objects.filter(status=S.ACTIVE):
+        last = (
+            ImportRun.objects.filter(source=source).exclude(status=RunStatus.FAILED)
+            .exclude(kind__in=(RunKind.ROLLBACK, RunKind.MEDIA_HEALTH)).order_by("-created_at").first()
+        )  # fmt: skip
+        since = last.created_at if last else source.created_at
+        limit = timedelta(hours=source.schedule.get("full_hours", 24) * STALE_SOURCE_FACTOR)
+        if now - since > limit:
+            raised += _alert(source, AlertKind.SOURCE_STALE, details={"last_good_run": since.isoformat()}) is not None
+    return raised
+
+
+def acknowledge_alert(*, alert: CatalogAlert, actor, request=None) -> CatalogAlert:
+    """Staff saw it. A PRICE_SPIKE's held offer is shown again with its new price."""
+    if alert.acknowledged_at is not None:
+        return alert
+    alert.acknowledged_by, alert.acknowledged_at = actor, timezone.now()
+    alert.save(update_fields=["acknowledged_by", "acknowledged_at", "updated_at"])
+    if alert.kind == AlertKind.PRICE_SPIKE and alert.offer is not None:
+        catalog_services.release_offer(offer=alert.offer)
+    _audit("alert.acknowledged", alert.source, actor, after={"kind": alert.kind, "alert": alert.pk}, request=request)
+    return alert
 
 
 SNAPSHOTS_KEPT = 10  # ADR-028: latest 10 per source
@@ -445,10 +502,8 @@ def _auto_pause(run: ImportRun, source: MerchantSource) -> None:
     source.paused_reason = reason[:200]
     source.save(update_fields=["paused_reason", "updated_at"])
     sync_schedules(source)
-    CatalogAlert.objects.create(
-        source=source, run=run, kind=AlertKind.SOURCE_PAUSED,
-        details={"reason": reason, "http_stats": run.http_stats, "failures": source.consecutive_failures},
-    )  # fmt: skip
+    details = {"reason": reason, "http_stats": run.http_stats, "failures": source.consecutive_failures}
+    _alert(source, AlertKind.SOURCE_PAUSED, run=run, details=details)
     logger.warning("ingestion.source_paused", source=source.public_id, reason=reason)
 
 
@@ -510,6 +565,10 @@ def _store_item(run: ImportRun, source: MerchantSource, raw: RawProductItem, med
         media_allowed=media_allowed,
     )
     catalog_services.evaluate_product(product=result.product, policy_ok=policy_is_valid(source.policy))
+    catalog_services.find_duplicates(product=result.product)
+    if result.price_spike:
+        spike = dict(result.price_spike)
+        _alert(source, AlertKind.PRICE_SPIKE, run=run, offer=spike.pop("offer"), details=spike)
     return "created" if result.created else "updated"
 
 

@@ -10,6 +10,7 @@ _ENUMS = {
     "run_status": enums.RunStatus,
     "dead_letter_reason": enums.DeadLetterReason,
     "dead_letter_status": enums.DeadLetterStatus,
+    "alert_kind": enums.AlertKind,
 }
 
 KEYS = {f"ingestion.{name}.{value}": str(label) for name, choices in _ENUMS.items() for value, label in choices.choices}

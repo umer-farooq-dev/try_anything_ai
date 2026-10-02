@@ -36,3 +36,9 @@ def sync_source(self, source_public_id: str, kind: str = RunKind.FULL) -> str | 
         return None
     run = services.run_source(source=source, kind=kind, task_id=self.request.id or "")
     return run.public_id if run else None
+
+
+@shared_task(name="ingestion.check_stale_sources")
+def check_stale_sources() -> int:
+    """Hourly (seeded on migrate): SOURCE_STALE alerts for sources without a recent good run (ADR-028)."""
+    return services.check_stale_sources()

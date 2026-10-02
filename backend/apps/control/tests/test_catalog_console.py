@@ -145,3 +145,27 @@ def test_P3_T14_console_translation_tab(client, product_admin):
                 {"lang": "fr", "title": "Aviateur", "description": "", "publish": "1"})  # fmt: skip
     row = ProductTranslation.objects.get()
     assert (row.title, row.status, row.origin) == ("Aviateur", "PUBLISHED", "MANUAL")
+
+
+def test_P3_T17_duplicates_screen_merges(client, product_admin):
+    from apps.catalog.models import DuplicateCandidate
+
+    brand = catalog_services.save_brand(
+        name="Ray-Ban", slug="", country="", tier="PREMIUM", status="ACTIVE",
+        is_featured=False, featured_rank=None, description="",
+    )  # fmt: skip
+    eyewear = catalog_services.save_category(
+        name="Eyewear", slug="", parent=None, kind="GLASSES", garment_type="NONE",
+        default_tryon_mode="LIVE_3D", sort_order=0, is_active=True,
+    )  # fmt: skip
+    first, second = (
+        Product.objects.create(brand=brand, category=eyewear, title=title, slug=f"rb-{title.lower()}",
+                               first_seen_at=timezone.now(), status="PUBLISHED")
+        for title in ("Aviator", "Aviator Copy")
+    )  # fmt: skip
+    candidate = DuplicateCandidate.objects.create(primary_product=first, duplicate_product=second, reason="SAME_SKU")
+    page = client.get(f"{CATALOG}/duplicates/").content.decode()
+    assert "Aviator Copy" in page and "Same Sku" in page
+    client.post(f"{CATALOG}/duplicates/{candidate.pk}/", {"action": "keep_duplicate"})
+    first.refresh_from_db()
+    assert (first.status, first.merged_into) == ("ARCHIVED", second)

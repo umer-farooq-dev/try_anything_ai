@@ -1,0 +1,32 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.duplicates' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.duplicates' %}{% endblock %}
+{% block page_content %}
+<div class="pt-3">
+<form class="d-flex flex-wrap gap-2 mb-2" method="get">
+    <select class="form-select w-auto" name="status" aria-label="{% t 'control.catalog.status' %}">{% for value in statuses %}{% with key='catalog.duplicate_status.'|add:value %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+    <button class="btn btn-outline-primary" type="submit">{% t 'control.catalog.filter' %}</button>
+</form>
+<p class="text-muted small">{% t 'control.dup.help' %}</p>
+<div class="card"><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
+    <thead class="table-light"><tr><th scope="col">{% t 'control.dup.first' %}</th><th scope="col">{% t 'control.dup.second' %}</th><th scope="col">{% t 'control.dup.reason' %}</th><th scope="col"></th></tr></thead>
+    <tbody>{% for row in rows %}
+        <tr>
+            <td><a href="{% url 'control:catalog_product' row.primary_product.public_id %}">{{ row.primary_product.title }}</a><div class="text-muted">{{ row.primary_product.brand.name }}</div></td>
+            <td><a href="{% url 'control:catalog_product' row.duplicate_product.public_id %}">{{ row.duplicate_product.title }}</a><div class="text-muted">{{ row.duplicate_product.brand.name }}</div></td>
+            <td>{% with key='catalog.duplicate_reason.'|add:row.reason %}{% t key %}{% endwith %} <span class="text-muted">({{ row.score }})</span></td>
+            <td class="text-nowrap">{% if can_edit and row.status == 'OPEN' %}
+                <form method="post" action="{% url 'control:catalog_duplicate_action' row.pk %}" class="d-flex flex-wrap gap-1" data-confirm="{% t 'control.dup.confirm' %}">{% csrf_token %}
+                    <button class="btn btn-sm btn-primary" type="submit" name="action" value="keep_primary">{% t 'control.dup.keep_first' %}</button>
+                    <button class="btn btn-sm btn-outline-primary" type="submit" name="action" value="keep_duplicate">{% t 'control.dup.keep_second' %}</button>
+                </form>
+                <form method="post" action="{% url 'control:catalog_duplicate_action' row.pk %}" class="mt-1">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="dismiss">{% t 'control.dup.dismiss' %}</button></form>
+            {% else %}{% with key='catalog.duplicate_status.'|add:row.status %}{% t key %}{% endwith %}{% endif %}</td>
+        </tr>
+    {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">{% t 'control.dup.empty' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% include 'control/pages/catalog/_pager.html' with page=rows %}
+</div>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'control/js/confirm.js' %}"></script>{% endblock %}
