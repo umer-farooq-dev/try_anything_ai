@@ -135,8 +135,12 @@ def test_P7_console_settings_report_and_device_matrix(client, live):
     sign_in_staff(client, admin)
     form = {"stable_frames": 20, "min_confidence": "0.6", "fps_floor": 24, "low_fps_seconds": 3,
             "smoothing_min_cutoff": "1.2", "smoothing_beta": "12", "camera_fov_deg": "63", "abandon_minutes": 30,
-            "head_size_mm": "150 225 200", "head_centre_mm": "0 10 -25", "wrist_size_mm": "60 45",
-            "finger_width_mm": "18", "anchor_NOSE_BRIDGE": "0 33 53", "anchor_EARLOBE_LEFT": "-78 -18 -35",
+            "head_size_mm": "150 225 170", "head_centre_mm": "0 10 -45",
+            "guide_min_face_share": "0.12", "guide_max_face_share": "0.75", "guide_centre_tolerance": "0.3",
+            "guide_min_light": "0.15", "wrist_size_mm": "60 45",
+            "finger_width_mm": "18", "face_inset_mm": "8", "lens_opacity": "0.7",
+            "lens_reflection": "0.1", "anchor_NOSE_BRIDGE": "0 33 53",
+            "anchor_EARLOBE_LEFT": "-78 -18 -35",
             "anchor_EARLOBE_RIGHT": "78 -18 -35", "anchor_NECK_BASE": "0 -150 -10"}  # fmt: skip
     assert client.post("/control/assets/live/", form).status_code == 302
     row = services.settings_row()

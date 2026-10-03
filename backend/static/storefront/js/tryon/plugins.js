@@ -128,10 +128,15 @@ function facePlugin(anchors) {
   };
 }
 
-/** Head occluder pose (HEAD_V1): parented to the head, centred where the console says. */
-export function headOccluder(matrix, live) {
+/**
+ * Head occluder pose (HEAD_V1). The occluder is built in canonical-face centimetres (the face mesh itself plus the
+ * back of the head), so it takes the facial matrix as is: translation cm → m, the matrix's own scale × 0.01.
+ * @param {number[]} matrix
+ */
+export function headOccluder(matrix) {
   const head = headPose(matrix);
-  return { position: head.toCamera(live.head_centre_mm), quaternion: head.quaternion, scale: 1 };
+  const scaleCm = Math.hypot(matrix[0], matrix[1], matrix[2]);
+  return { position: [matrix[12], matrix[13], matrix[14]].map((v) => v * 0.01), quaternion: head.quaternion, scale: scaleCm * 0.01 };
 }
 
 // --- hand

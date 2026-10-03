@@ -222,3 +222,42 @@ def test_P6_console_pages_and_pdp_viewer(client, glasses, registry, reviewer):
     client.logout()
     pdp = client.get(f"/p/{glasses.slug}/").content.decode()
     assert "<model-viewer" in pdp and version.public_high_key in pdp
+
+
+def test_P6_open_meshes_split_without_extra_graph_libraries():
+    """Real GLBs (lenses, straps) have open surfaces: splitting them must not need hole repair (networkx)."""
+    import numpy as np
+    import trimesh
+
+    from apps.assets import geometry
+
+    corners = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [5, 5, 0], [5.01, 5, 0], [5, 5.01, 0]], dtype=float)
+    sheet = trimesh.Trimesh(vertices=corners, faces=np.array([[0, 1, 2], [3, 4, 5]]))
+    kept = geometry.remove_debris([sheet], min_share_pct=1.0)
+    assert len(kept) == 1 and len(kept[0].faces) == 1 and geometry.debris_share([sheet]) < 1
+
+
+def test_P6_glass_lenses_stay_see_through_after_processing():
+    """trimesh drops KHR_materials_transmission; lenses must not come out solid black (P7 live try-on)."""
+    import json
+    import struct
+
+    import trimesh
+
+    from apps.assets import geometry
+
+    lens = trimesh.creation.box(extents=[0.05, 0.04, 0.002])
+    lens.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
+        name="lens", baseColorFactor=[10, 10, 10, 255]))  # fmt: skip
+    glb = trimesh.Scene([lens]).export(file_type="glb")
+    length = struct.unpack("<I", glb[12:16])[0]
+    doc = json.loads(glb[20 : 20 + length])
+    doc["materials"][0]["extensions"] = {"KHR_materials_transmission": {"transmissionFactor": 1}}
+    chunk = json.dumps(doc).encode().ljust((len(json.dumps(doc)) + 3) // 4 * 4, b" ")
+    rest = glb[20 + length :]
+    glass = struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(chunk) + len(rest)) + struct.pack("<I4s", len(chunk), b"JSON")
+    out = geometry.export(geometry.load(glass + chunk + rest))
+    exported = json.loads(out[20 : 20 + struct.unpack("<I", out[12:16])[0]])
+    material = exported["materials"][0]
+    assert material["alphaMode"] == "BLEND" and material["pbrMetallicRoughness"]["baseColorFactor"][3] < 1
+    assert "NORMAL" in exported["meshes"][0]["primitives"][0]["attributes"]  # else viewers shade flat (glare)

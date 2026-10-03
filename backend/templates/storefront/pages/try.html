@@ -21,7 +21,6 @@
                 <video class="tryon-layer" data-tryon-video playsinline muted></video>
                 <canvas class="tryon-layer" data-tryon-canvas></canvas>
                 <p class="tryon-guide" data-tryon-guide role="status" aria-live="polite"></p>
-                <p class="tryon-slow small d-none" data-tryon-slow>{% t 'tryon.live.slow_device' %}</p>
             </div>
             <div class="tryon-tools d-flex flex-wrap gap-2 mt-3">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-tryon-snapshot>{% t 'tryon.live.snapshot' %}</button>
@@ -32,6 +31,7 @@
                     <ul class="dropdown-menu">{% for reason in report_reasons %}{% with key='tryon.alignment.'|add:reason %}<li><button type="button" class="dropdown-item" data-tryon-report="{{ reason }}">{% t key %}</button></li>{% endwith %}{% endfor %}</ul>
                 </div>
             </div>
+            <p class="small text-muted mt-2 mb-0 d-none" data-tryon-slow>{% t 'tryon.live.slow_device' %}</p>
             <div class="tryon-fallback d-none" data-tryon-fallback>
                 <p class="mb-2">{% t 'tryon.live.unsupported' %}</p>
                 <model-viewer class="d-none" camera-controls auto-rotate touch-action="pan-y" shadow-intensity="1" alt="{{ product.title }}"></model-viewer>

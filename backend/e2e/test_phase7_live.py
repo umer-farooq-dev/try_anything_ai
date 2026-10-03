@@ -16,7 +16,6 @@ from apps.accounts.models import ConsentPolicy
 from apps.catalog.tests.test_public_api import catalog  # noqa: F401 - fixture
 from apps.subscriptions.models import UsageCounter
 from apps.tryon.models import TryOnSession
-from apps.tryon.providers.fake import fake_glb
 
 pytestmark = [pytest.mark.e2e, pytest.mark.usefixtures("committed_db")]
 GUIDES = re.compile("Look at the camera|Find more light|Come a little closer|Move back a little|Center your face")
@@ -30,6 +29,22 @@ def page(browser_type):
     yield context.new_page()
     context.close()
     browser.close()
+
+
+def _textured_glb() -> bytes:
+    """A frame with an embedded PNG texture: GLTFLoader reads it through a blob: URL (needs CSP connect-src blob:)."""
+    import io
+
+    import numpy as np
+    import trimesh
+    from PIL import Image
+
+    frame = trimesh.creation.box(extents=[0.142, 0.045, 0.01])
+    image = io.BytesIO()
+    Image.new("RGB", (8, 8), (30, 30, 30)).save(image, "PNG")
+    uv = np.column_stack([frame.vertices[:, 0] / 0.142 + 0.5, frame.vertices[:, 1] / 0.045 + 0.5])
+    frame.visual = trimesh.visual.TextureVisuals(uv=uv, image=Image.open(image))
+    return frame.export(file_type="glb")
 
 
 def _publish(product):
@@ -59,7 +74,7 @@ def test_P7_T12_live_session_sends_no_picture(live_server, page, catalog, csp_vi
     aviator = catalog["aviator"]
     _publish(aviator)
     ConsentPolicy.objects.create(purpose=ConsentPurpose.CAMERA_LIVE, version="2026-10")
-    glb = fake_glb(0.142)
+    glb = _textured_glb()
     page.context.route("**/e2e/*.glb", lambda route: route.fulfill(body=glb, content_type="model/gltf-binary"))
     page.context.route("https://cdn.example/**", lambda route: route.fulfill(status=204))
 

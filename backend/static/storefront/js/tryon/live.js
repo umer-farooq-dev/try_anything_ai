@@ -70,18 +70,25 @@ function showFallback(config) {
 
 // --- P7-T06 guidance (rules → translation keys)
 
-/** @param {any} result @param {string} tracker @param {number} minConfidence */
-export function guidance(result, tracker, minConfidence) {
+/**
+ * @param {any} result
+ * @param {string} tracker
+ * @param {{min_confidence: number, guidance: {min_face_share: number, max_face_share: number, centre_tolerance: number, min_light: number}}} live
+ */
+export function guidance(result, tracker, live) {
+  const rules = live.guidance;
   if (!result) return 'guide.starting';
-  if (result.light < 0.18) return 'guide.more_light';
-  if (!result.found || result.confidence < minConfidence) return tracker === 'face' ? 'guide.face_not_found' : 'guide.show_wrist';
+  if (result.light < rules.min_light) return 'guide.more_light';
+  if (!result.found || result.confidence < live.min_confidence) return tracker === 'face' ? 'guide.face_not_found' : 'guide.show_wrist';
   const [x0, y0, x1, y1] = result.box;
   const width = x1 - x0;
   const centre = [(x0 + x1) / 2, (y0 + y1) / 2];
   if (tracker === 'face') {
-    if (width < 0.22) return 'guide.come_closer';
-    if (width > 0.75) return 'guide.step_back';
-    if (Math.abs(centre[0] - 0.5) > 0.22 || Math.abs(centre[1] - 0.5) > 0.25) return 'guide.center_face';
+    if (width < rules.min_face_share) return 'guide.come_closer';
+    if (width > rules.max_face_share) return 'guide.step_back';
+    if (Math.abs(centre[0] - 0.5) > rules.centre_tolerance || Math.abs(centre[1] - 0.5) > rules.centre_tolerance) {
+      return 'guide.center_face';
+    }
   }
   return '';
 }
@@ -191,7 +198,7 @@ class LiveMirror {
     this.scene.resize(video.videoWidth || 1280, video.videoHeight || 960);
     const count = this.config.calibration.anchor.startsWith('EARLOBE') ? 2 : 1; // earrings come in pairs
     this.count = count;
-    await this.scene.setModel(this.config.glb_urls[this.lod] || this.config.glb_url, count, this.plugin.pivot);
+    await this.scene.setModel(this.config.glb_urls[this.lod] || this.config.glb_url, count, this.plugin.pivot, this.live.lens);
     this.scene.setOccluder(this.config.calibration.occluder || 'NONE', this.live, this.config.calibration.anchor);
     this.filters = Array.from({ length: count }, () => new PoseFilter({
       minCutoff: this.live.smoothing.min_cutoff, beta: this.live.smoothing.beta,
@@ -235,13 +242,13 @@ class LiveMirror {
     } else {
       this.poses = poses.map((pose, index) => this.filters[index].filter(pose, now));
       const occluder = this.plugin.tracker === 'face'
-        ? headOccluder(result.matrix, this.live)
+        ? headOccluder(result.matrix)
         : handOccluder(input, this.config.calibration.anchor, this.live);
       this.occluderPose = this.occluderFilter.filter(occluder, now);
       this.stableFrames += 1;
       if (this.stableFrames === this.live.stable_frames && !this.rendered) this.markRendered();
     }
-    const hint = guidance(result, this.plugin.tracker, this.live.min_confidence);
+    const hint = guidance(result, this.plugin.tracker, this.live);
     if (guide) guide.textContent = hint ? t(hint) : '';
     this.adapt(now);
   }
@@ -280,7 +287,7 @@ class LiveMirror {
       this.openCamera().catch(() => {});
     } else if (this.lod !== 'low' && this.config.glb_urls?.low) {
       this.lod = 'low';
-      this.scene.setModel(this.config.glb_urls.low, this.count, this.plugin.pivot).then(() => this.colour(this.variant));
+      this.scene.setModel(this.config.glb_urls.low, this.count, this.plugin.pivot, this.live.lens).then(() => this.colour(this.variant));
     } else {
       $('[data-tryon-slow]')?.classList.remove('d-none');
     }

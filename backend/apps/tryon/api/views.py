@@ -64,6 +64,14 @@ def live_payload(row) -> dict:
         "head_centre_mm": row.head_centre_mm,
         "wrist_size_mm": row.wrist_size_mm,
         "finger_width_mm": float(row.finger_width_mm),
+        "face_inset_mm": float(row.face_inset_mm),
+        "lens": {"opacity": float(row.lens_opacity), "reflection": float(row.lens_reflection)},
+        "guidance": {
+            "min_face_share": float(row.guide_min_face_share),
+            "max_face_share": float(row.guide_max_face_share),
+            "centre_tolerance": float(row.guide_centre_tolerance),
+            "min_light": float(row.guide_min_light),
+        },
     }
 
 

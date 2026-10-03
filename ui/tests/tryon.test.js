@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // P7 unit acceptance (phase-07.md): glasses transform within 2 mm, One-Euro jitter −60 % with < 100 ms lag,
 // hand plugins, guidance rules.
 import { describe, expect, it } from 'vitest';
@@ -115,5 +116,18 @@ describe('One-Euro smoothing', () => {
     const b = filter.filter({ position: [0, 0, 0], quaternion: [0, 0, 0, -1], scale: 1 }, 33);
     expect(Math.hypot(...b.quaternion)).toBeCloseTo(1, 6);
     expect(b.quaternion[3]).toBeCloseTo(a.quaternion[3], 6);
+  });
+});
+
+describe('guidance', () => {
+  it('uses the console thresholds: a normal webcam distance is not "come closer"', async () => {
+    const { guidance } = await import('../../backend/static/storefront/js/tryon/live.js');
+    const live = { min_confidence: 0.5, guidance: { min_face_share: 0.12, max_face_share: 0.75, centre_tolerance: 0.3, min_light: 0.15 } };
+    const face = (x0, x1, light = 0.5) => ({ found: true, confidence: 1, light, box: [x0, 0.3, x1, 0.6] });
+    expect(guidance(face(0.42, 0.58), 'face', live)).toBe(''); // 16 % of the picture: fine
+    expect(guidance(face(0.46, 0.54), 'face', live)).toBe('guide.come_closer');
+    expect(guidance(face(0.1, 0.9), 'face', live)).toBe('guide.step_back');
+    expect(guidance(face(0.42, 0.58, 0.05), 'face', live)).toBe('guide.more_light');
+    expect(guidance({ found: false, confidence: 0, light: 0.5 }, 'hand', live)).toBe('guide.show_wrist');
   });
 });

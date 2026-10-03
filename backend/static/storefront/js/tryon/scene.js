@@ -4,6 +4,7 @@
 import * as THREE from '../../../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../../../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from '../../../vendor/three/examples/jsm/environments/RoomEnvironment.js';
+import { FACE_TRIANGLES, FACE_VERTICES } from './face_mesh.js';
 
 /** @type {Map<string, Promise<THREE.Group>>} GLB cache: a colour switch never downloads the model again. */
 const cache = new Map();
@@ -14,21 +15,61 @@ export function loadModel(url) {
   return /** @type {Promise<THREE.Group>} */ (cache.get(url));
 }
 
+/** Depth (metres) of the model's front part that sets its centre: the frame and lenses, not temples or earhooks. */
+const FRONT_PART_M = 0.02;
+
 /**
- * Moves the model so the bounding-box point named by `pivot` sits at its origin (the anchor).
+ * Moves the model so the point named by `pivot` sits at its origin (the anchor). For glasses ('front') the centre
+ * comes from the front part only: temples and earhooks curve down behind the ears and would pull the centre
+ * below the lenses, lifting the lenses above the eyes.
  * @param {THREE.Object3D} model
  * @param {'front'|'top'|'centre'} pivot
  */
 function pivotModel(model, pivot) {
+  model.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(model);
   const centre = bounds.getCenter(new THREE.Vector3());
-  if (pivot === 'front') centre.z = bounds.max.z;
+  if (pivot === 'front') {
+    const front = new THREE.Box3();
+    const point = new THREE.Vector3();
+    model.traverse((node) => {
+      const position = node.isMesh ? node.geometry.attributes.position : null;
+      for (let i = 0; position && i < position.count; i += 1) {
+        point.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
+        if (point.z >= bounds.max.z - FRONT_PART_M) front.expandByPoint(point);
+      }
+    });
+    if (!front.isEmpty()) front.getCenter(centre);
+    centre.z = bounds.max.z;
+  }
   if (pivot === 'top') centre.y = bounds.max.y;
   model.position.sub(centre);
 }
 
+/**
+ * Glass-like lenses (KHR_materials_transmission) only show the 3D scene through them — here that is empty, so they
+ * render solid black. They become a see-through tint over the camera picture instead: darker lenses keep more
+ * tint, clear lenses almost none; reflections are toned down (console: Live try-on settings → lens).
+ * @param {THREE.Material} material
+ * @param {{opacity: number, reflection: number}} lens
+ * @returns {boolean} true when the material is a lens
+ */
+function asLens(material, lens) {
+  // Glass from the source file, or a see-through material our asset pipeline kept for it (alpha-blended).
+  if (!material.transmission && !(material.transparent && material.opacity < 1)) return false;
+  const luminance = material.color ? 0.2126 * material.color.r + 0.7152 * material.color.g + 0.0722 * material.color.b : 0;
+  material.transmission = 0;
+  material.thickness = 0;
+  material.iridescence = 0;
+  material.transparent = true;
+  material.depthWrite = false;
+  material.opacity = lens.opacity * (1 - 0.85 * Math.min(luminance * 4, 1));
+  material.envMapIntensity = lens.reflection;
+  return true;
+}
+
 /** Depth-only material: hides what is behind the head/hand without drawing anything. */
-const occluderMaterial = () => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
+const occluderMaterial = () => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, side: THREE.DoubleSide });
 
 export class TryOnScene {
   /**
@@ -62,8 +103,9 @@ export class TryOnScene {
    * @param {string} url GLB
    * @param {number} count instances (earrings: 2)
    * @param {'front'|'top'|'centre'} pivot
+   * @param {{opacity: number, reflection: number}} [lens]
    */
-  async setModel(url, count, pivot) {
+  async setModel(url, count, pivot, lens = { opacity: 0.7, reflection: 0.1 }) {
     const source = await loadModel(url);
     this.instances.forEach((group) => this.scene.remove(group));
     this.originals.clear();
@@ -72,6 +114,8 @@ export class TryOnScene {
       model.traverse((node) => {
         if (node.isMesh) {
           node.material = node.material.clone();
+          // envMapIntensity only applies to a material's own envMap, not to scene.environment: give lenses one.
+          if (asLens(node.material, lens)) node.material.envMap = this.scene.environment;
           node.renderOrder = 1;
           this.originals.set(node.material, {
             color: node.material.color?.clone(),
@@ -93,7 +137,7 @@ export class TryOnScene {
   /**
    * HEAD_V1: an ellipsoid head; HAND_V1: an elliptic cylinder along the wrist or finger.
    * @param {'HEAD_V1'|'HAND_V1'|'NONE'} kind
-   * @param {{head_size_mm: number[], wrist_size_mm: number[], finger_width_mm: number}} live
+   * @param {{head_size_mm: number[], head_centre_mm: number[], face_inset_mm?: number, wrist_size_mm: number[], finger_width_mm: number}} live
    * @param {string} anchor
    */
   setOccluder(kind, live, anchor) {
@@ -102,9 +146,20 @@ export class TryOnScene {
     if (kind === 'NONE') return;
     let mesh;
     if (kind === 'HEAD_V1') {
-      const [width, height, depth] = live.head_size_mm.map((mm) => mm / 2000);
-      mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), occluderMaterial());
-      mesh.scale.set(width, height, depth);
+      // Centimetres, the canonical face space: the real face surface hides what is behind the face (frame centre
+      // stays visible, nose and cheeks occlude correctly); an ellipsoid set back behind it hides the temples.
+      mesh = new THREE.Group();
+      const face = new THREE.BufferGeometry();
+      face.setAttribute('position', new THREE.BufferAttribute(FACE_VERTICES, 3));
+      face.setIndex(new THREE.BufferAttribute(FACE_TRIANGLES, 1));
+      const faceMesh = new THREE.Mesh(face, occluderMaterial());
+      faceMesh.position.z = -(live.face_inset_mm ?? 0) / 10; // mm → cm, pushed back into the head
+      mesh.add(faceMesh);
+      const back = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), occluderMaterial());
+      back.scale.set(...live.head_size_mm.map((mm) => mm / 20));
+      back.position.set(...live.head_centre_mm.map((mm) => mm / 10));
+      mesh.add(back);
+      mesh.children.forEach((child) => (child.renderOrder = 0));
     } else {
       const finger = anchor === 'FINGER';
       const [width, thickness] = finger ? [live.finger_width_mm, live.finger_width_mm] : live.wrist_size_mm;

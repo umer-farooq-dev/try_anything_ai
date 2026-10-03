@@ -57,6 +57,13 @@ DECIMAL_LIMITS = {
     "smoothing_beta": (Decimal("0"), Decimal("50")),
     "camera_fov_deg": (Decimal("30"), Decimal("120")),
     "finger_width_mm": (Decimal("8"), Decimal("40")),
+    "face_inset_mm": (Decimal("0"), Decimal("30")),
+    "lens_opacity": (Decimal("0.05"), Decimal("1")),
+    "lens_reflection": (Decimal("0"), Decimal("2")),
+    "guide_min_face_share": (Decimal("0.02"), Decimal("0.9")),
+    "guide_max_face_share": (Decimal("0.1"), Decimal("0.99")),
+    "guide_centre_tolerance": (Decimal("0.05"), Decimal("0.5")),
+    "guide_min_light": (Decimal("0"), Decimal("0.9")),
 }
 VECTOR_FIELDS = {"head_size_mm": 3, "head_centre_mm": 3, "wrist_size_mm": 2}
 

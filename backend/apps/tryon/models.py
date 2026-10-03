@@ -14,9 +14,11 @@ from .enums import AlignmentReason, DeviceClass, FailureReason, SessionStatus, T
 
 
 def default_anchor_points() -> dict:
-    """Anchor positions in the MediaPipe canonical face model (millimetres; +Y up, +Z out of the face)."""
+    """Where each product sits in the MediaPipe canonical face model (millimetres; +Y up, +Z out of the face).
+    NOSE_BRIDGE is the front of the glasses frame: about 5 mm in front of the skin at the bridge (z 52.4) — lenses
+    sit about 12 mm in front of the eyes, as real glasses do — at eye height."""
     return {
-        "NOSE_BRIDGE": [0.0, 32.7, 52.4],
+        "NOSE_BRIDGE": [0.0, 29.0, 57.0],
         "EARLOBE_LEFT": [-78.0, -18.0, -35.0],
         "EARLOBE_RIGHT": [78.0, -18.0, -35.0],
         "NECK_BASE": [0.0, -150.0, -10.0],
@@ -24,11 +26,11 @@ def default_anchor_points() -> dict:
 
 
 def default_head_size() -> list:
-    return [152.0, 230.0, 200.0]  # width, height, depth of the HEAD_V1 occluder
+    return [150.0, 220.0, 170.0]  # width, height, depth of the back-of-head part of HEAD_V1 (the face is its own mesh)
 
 
 def default_head_centre() -> list:
-    return [0.0, 10.0, -25.0]
+    return [0.0, 10.0, -45.0]  # far enough back that it never reaches in front of the face
 
 
 def default_wrist_size() -> list:
@@ -51,8 +53,19 @@ class LiveSettings(models.Model):
     head_size_mm = models.JSONField(default=default_head_size)
     head_centre_mm = models.JSONField(default=default_head_centre)
     wrist_size_mm = models.JSONField(default=default_wrist_size)
+    # The standard face shape is pushed back by this much so it only hides what is clearly behind a real face.
+    face_inset_mm = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal("8.0"))
+    # Glass-like lenses (KHR_materials_transmission) become a see-through tint over the camera picture: darkest
+    # tint for dark lenses (clear lenses get proportionally less), and how strongly they reflect the room light.
+    lens_opacity = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.70"))
+    lens_reflection = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.10"))
     finger_width_mm = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal("18.0"))
     abandon_minutes = models.PositiveSmallIntegerField(default=30)
+    # Guidance (docs/08 §5): face width as a share of the picture, allowed off-centre share, minimum light 0..1.
+    guide_min_face_share = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.12"))
+    guide_max_face_share = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.75"))
+    guide_centre_tolerance = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.30"))
+    guide_min_light = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.15"))
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip
 

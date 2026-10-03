@@ -98,14 +98,26 @@ KEYS = {
     "control.live.smoothing_help": "Lower steadiness = less shake; higher speed response = less lag when moving.",
     "control.live.camera_fov_deg": "Camera field of view (degrees)",
     "control.live.abandon_minutes": "Close unfinished sessions after (minutes)",
+    "control.live.guidance": "Guidance messages",
+    "control.live.guidance_help": (
+        'When the shopper sees "Come a little closer", "Move back", "Center your face" or "Find more light".'
+    ),
+    "control.live.guide_min_face_share": "Face narrower than (share of picture) → closer",
+    "control.live.guide_max_face_share": "Face wider than (share of picture) → back",
+    "control.live.guide_centre_tolerance": "Allowed off-centre (share of picture)",
+    "control.live.guide_min_light": "Minimum light (0–1)",
     "control.live.fit": "Fit on the body",
     "control.live.fit_help": (
-        "Positions in millimetres (x y z) on the standard face; head and wrist sizes hide what is behind them."
+        "Positions in millimetres (x y z) on the standard face (the glasses value is the front of the frame); the"
+        " face shape hides what is behind the face, the head and wrist sizes hide temples and straps behind them."
     ),
     "control.live.head_size_mm": "Head size mm (width height depth)",
     "control.live.head_centre_mm": "Head centre mm (x y z)",
     "control.live.wrist_size_mm": "Wrist size mm (width thickness)",
     "control.live.finger_width_mm": "Finger width mm",
+    "control.live.face_inset_mm": "Face shape set back mm",
+    "control.live.lens_opacity": "Lens tint (0 clear – 1 solid)",
+    "control.live.lens_reflection": "Lens reflection strength",
     "control.live.models": "Tracking models",
     "control.live.models_help": "Leave empty to use the copies served by this site. Only https addresses.",
     "control.live.face_model_url": "Face model address",

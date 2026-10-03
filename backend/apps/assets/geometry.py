@@ -7,6 +7,7 @@ exported together as one GLB scene.
 """
 
 import io
+import json
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -30,7 +31,30 @@ def load(glb: bytes) -> Parts:
     parts = [geometry for geometry in scene.dump() if isinstance(geometry, trimesh.Trimesh) and len(geometry.faces)]
     if not parts:
         raise GeometryError("no triangles")
+    _keep_glass(glb, parts)
     return parts
+
+
+GLASS_ALPHA = 128  # marks a see-through (lens) material in our GLBs; the live engine turns it into the lens tint
+
+
+def _keep_glass(glb: bytes, parts: Parts) -> None:
+    """trimesh drops KHR_materials_transmission (glass). Lenses would export as solid black and nose pads as white
+    plastic, so glass-like materials are kept as alpha-blended ones (half alpha) under the same name."""
+    try:
+        length = int.from_bytes(glb[12:16], "little")
+        materials = json.loads(glb[20 : 20 + length]).get("materials", [])
+    except (ValueError, UnicodeDecodeError):
+        return
+    glass = {m.get("name") for m in materials if m.get("extensions", {}).get("KHR_materials_transmission")}
+    for part in parts:
+        material = getattr(part.visual, "material", None)
+        if material is not None and getattr(material, "name", None) in glass:
+            base = getattr(material, "baseColorFactor", None)
+            colour = np.array([255, 255, 255, 255] if base is None else base, dtype=np.uint8)
+            colour[3] = GLASS_ALPHA
+            material.baseColorFactor = colour
+            material.alphaMode = "BLEND"
 
 
 def merged(parts: Parts) -> trimesh.Trimesh:
@@ -44,7 +68,8 @@ def merged(parts: Parts) -> trimesh.Trimesh:
 
 
 def export(parts: Parts) -> bytes:
-    return trimesh.Scene(parts).export(file_type="glb")
+    # Normals are kept: without them viewers shade every triangle flat (faceted frames, blocky lens glare).
+    return trimesh.Scene(parts).export(file_type="glb", include_normals=True)
 
 
 def triangles(parts: Parts) -> int:
@@ -76,7 +101,7 @@ def scale_to(parts: Parts, *, axis: str, size_mm: float) -> float:
 
 def remove_debris(parts: Parts, *, min_share_pct: float) -> Parts:
     """Drop disconnected pieces smaller than min_share_pct of the total surface (generator noise)."""
-    pieces = [(part, piece) for part in parts for piece in part.split(only_watertight=False)]
+    pieces = [(part, piece) for part in parts for piece in part.split(only_watertight=False, repair=False)]
     total = sum(piece.area for _, piece in pieces) or 1.0
     small = {id(piece) for _, piece in pieces if piece.area / total * 100 < min_share_pct}
     if not small:
@@ -91,7 +116,7 @@ def remove_debris(parts: Parts, *, min_share_pct: float) -> Parts:
 
 def debris_share(parts: Parts) -> float:
     """Largest share (%) of the surface held by a piece that is not one of the main pieces (≥ 5%)."""
-    pieces = [piece for part in parts for piece in part.split(only_watertight=False)]
+    pieces = [piece for part in parts for piece in part.split(only_watertight=False, repair=False)]
     total = sum(piece.area for piece in pieces) or 1.0
     shares = [piece.area / total * 100 for piece in pieces]
     return max([share for share in shares if share < 5.0], default=0.0)
@@ -101,8 +126,11 @@ def vertex_colours(part: trimesh.Trimesh) -> np.ndarray:
     """RGBA per vertex: from vertex colours, or the texture/material converted to colours; grey otherwise."""
     visual: Any = part.visual
     try:
-        colours = visual.to_color().vertex_colors if hasattr(visual, "to_color") else visual.vertex_colors
-        return np.asarray(colours, dtype=float)
+        colours = np.asarray(visual.to_color().vertex_colors if hasattr(visual, "to_color") else visual.vertex_colors,
+                             dtype=float)  # fmt: skip
+        if colours.ndim != 2 or len(colours) != len(part.vertices):  # a texture that no longer maps 1:1 (decimated)
+            return np.tile(colours.reshape(-1, colours.shape[-1]).mean(axis=0), (len(part.vertices), 1))
+        return colours
     except Exception:  # noqa: BLE001 - odd visuals: neutral dark grey
         return np.tile([40.0, 40.0, 40.0, 255.0], (len(part.vertices), 1))
 

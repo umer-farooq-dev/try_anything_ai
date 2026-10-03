@@ -453,12 +453,14 @@ def build_version(*, product, profile: KindProfile, glb: bytes, origin: str, sou
         temple = product.dimensions.filter(key="TEMPLE_MM").values_list("value_mm", flat=True).first()
         if temple:
             parts = geometry.centre(geometry.glasses_with_template_temples(parts, temple_mm=float(temple)))
-    parts = geometry.remove_debris(parts, min_share_pct=float(limits.floating_part_pct))
+    ai_made = origin == Origin.AI_GENERATED  # artist/brand files keep their small parts (nose pads, screws)
+    if ai_made:
+        parts = geometry.remove_debris(parts, min_share_pct=float(limits.floating_part_pct))
     high = geometry.limit_textures(geometry.decimate(parts, limits.triangles_high), limits.texture_high)
     low = geometry.limit_textures(geometry.decimate(parts, limits.triangles_low), limits.texture_low)
     high_bytes, low_bytes = geometry.export(high), geometry.export(low)
     report = validate(parts=high, low=low, high_bytes=high_bytes, low_bytes=low_bytes, size_mm=size_mm,
-                      profile=profile, limits=limits)  # fmt: skip
+                      profile=profile, limits=limits, check_debris=ai_made)  # fmt: skip
     asset = _asset_for(product, profile)
     with transaction.atomic():
         last = asset.versions.order_by("-version").values_list("version", flat=True).first() or 0
@@ -499,7 +501,7 @@ def default_calibration(profile: KindProfile, size_mm: float | None) -> dict:
 
 
 def validate(
-    *, parts, low, high_bytes: bytes, low_bytes: bytes, size_mm, profile: KindProfile, limits
+    *, parts, low, high_bytes: bytes, low_bytes: bytes, size_mm, profile: KindProfile, limits, check_debris: bool = True
 ) -> geometry.Report:
     """P6-T07 validators; limits from Assets → Settings."""
     report = geometry.Report()
@@ -517,9 +519,10 @@ def validate(
         report.add("dimensions", off_pct <= float(limits.dimension_tolerance_pct), round(measured, 1),
                    f"{size_mm} ±{limits.dimension_tolerance_pct}%")  # fmt: skip
     report.add("normals", geometry.normals_ok(parts))
-    debris = geometry.debris_share(parts)
-    report.add("floating_parts", debris <= float(limits.floating_part_pct), round(debris, 2),
-               float(limits.floating_part_pct))  # fmt: skip
+    if check_debris:  # AI output only: loose generator noise; designed parts are intentional
+        debris = geometry.debris_share(parts)
+        report.add("floating_parts", debris <= float(limits.floating_part_pct), round(debris, 2),
+                   float(limits.floating_part_pct))  # fmt: skip
     ratio = geometry.open_edge_ratio(parts)
     report.add("watertight_ish", ratio <= 0.05, round(ratio, 3), 0.05)
     report.add("anchor", profile.tryon_mode != "LIVE_3D" or profile.anchor != Anchor.NONE, profile.anchor)

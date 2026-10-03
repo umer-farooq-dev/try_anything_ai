@@ -15,12 +15,22 @@
     <div class="col-md-3"><label class="form-label" for="l-fov">{% t 'control.live.camera_fov_deg' %}</label><input class="form-control" id="l-fov" name="camera_fov_deg" type="number" step="0.1" value="{{ settings.camera_fov_deg }}"></div>
     <div class="col-md-3"><label class="form-label" for="l-ab">{% t 'control.live.abandon_minutes' %}</label><input class="form-control" id="l-ab" name="abandon_minutes" type="number" min="5" max="240" value="{{ settings.abandon_minutes }}"></div>
 </div></div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.guidance' %}</h4></div><div class="card-body row g-3">
+    <p class="form-text col-12 mb-0">{% t 'control.live.guidance_help' %}</p>
+    <div class="col-md-3"><label class="form-label" for="l-g1">{% t 'control.live.guide_min_face_share' %}</label><input class="form-control" id="l-g1" name="guide_min_face_share" type="number" step="0.01" value="{{ settings.guide_min_face_share }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-g2">{% t 'control.live.guide_max_face_share' %}</label><input class="form-control" id="l-g2" name="guide_max_face_share" type="number" step="0.01" value="{{ settings.guide_max_face_share }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-g3">{% t 'control.live.guide_centre_tolerance' %}</label><input class="form-control" id="l-g3" name="guide_centre_tolerance" type="number" step="0.01" value="{{ settings.guide_centre_tolerance }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-g4">{% t 'control.live.guide_min_light' %}</label><input class="form-control" id="l-g4" name="guide_min_light" type="number" step="0.01" value="{{ settings.guide_min_light }}"></div>
+</div></div>
 <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.fit' %}</h4></div><div class="card-body row g-3">
     <p class="form-text col-12 mb-0">{% t 'control.live.fit_help' %}</p>
     {% for key, value in anchors %}{% with label='tryon.anchor.'|add:key %}<div class="col-md-3"><label class="form-label" for="l-a{{ forloop.counter }}">{% t label %}</label><input class="form-control" id="l-a{{ forloop.counter }}" name="anchor_{{ key }}" value="{{ value }}"></div>{% endwith %}{% endfor %}
     <div class="col-md-3"><label class="form-label" for="l-hs">{% t 'control.live.head_size_mm' %}</label><input class="form-control" id="l-hs" name="head_size_mm" value="{{ vectors.head_size_mm }}"></div>
     <div class="col-md-3"><label class="form-label" for="l-hc">{% t 'control.live.head_centre_mm' %}</label><input class="form-control" id="l-hc" name="head_centre_mm" value="{{ vectors.head_centre_mm }}"></div>
     <div class="col-md-3"><label class="form-label" for="l-ws">{% t 'control.live.wrist_size_mm' %}</label><input class="form-control" id="l-ws" name="wrist_size_mm" value="{{ vectors.wrist_size_mm }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-fi">{% t 'control.live.face_inset_mm' %}</label><input class="form-control" id="l-fi" name="face_inset_mm" type="number" step="0.5" value="{{ settings.face_inset_mm }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-lo">{% t 'control.live.lens_opacity' %}</label><input class="form-control" id="l-lo" name="lens_opacity" type="number" step="0.05" value="{{ settings.lens_opacity }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-lr">{% t 'control.live.lens_reflection' %}</label><input class="form-control" id="l-lr" name="lens_reflection" type="number" step="0.05" value="{{ settings.lens_reflection }}"></div>
     <div class="col-md-3"><label class="form-label" for="l-fw">{% t 'control.live.finger_width_mm' %}</label><input class="form-control" id="l-fw" name="finger_width_mm" type="number" step="0.1" value="{{ settings.finger_width_mm }}"></div>
 </div></div>
 <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.models' %}</h4></div><div class="card-body row g-3">
