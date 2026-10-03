@@ -16,6 +16,11 @@ class Origin(models.TextChoices):
     MANUAL_UPLOAD = "MANUAL_UPLOAD"
 
 
+class AssetFormat(models.TextChoices):
+    GLB = "GLB"  # a 3D model (live 3D or the 360° viewer)
+    SPRITE = "SPRITE"  # the product photo cut out (live 2D try-on, P9: no GPU)
+
+
 class VersionState(models.TextChoices):
     DRAFT = "DRAFT"
     AUTO_VALIDATED = "AUTO_VALIDATED"

@@ -2,6 +2,7 @@ KEYS = {
     "control.brand": "TryAnything AI",
     "control.title_suffix": "Control",
     "control.nav.workspace": "Workspace",
+    "control.nav.advanced": "Advanced settings",
     "control.nav.dashboard": "Dashboard",
     "control.nav.system": "System",
     "control.nav.status": "System status",

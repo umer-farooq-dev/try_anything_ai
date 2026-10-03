@@ -36,6 +36,8 @@ class TryOnConfigOut(serializers.Serializer):
     asset_version = serializers.CharField(required=False)
     glb_url = serializers.CharField(required=False)
     glb_urls = serializers.DictField(child=serializers.CharField(), required=False)
+    sprite_url = serializers.CharField(required=False)
+    size_mm = serializers.DictField(child=serializers.FloatField(allow_null=True), required=False)
     lod = serializers.CharField(required=False)
     calibration = serializers.DictField(required=False)
     materials = serializers.ListField(child=serializers.DictField(), required=False)
@@ -64,6 +66,7 @@ def live_payload(row) -> dict:
         "head_centre_mm": row.head_centre_mm,
         "wrist_size_mm": row.wrist_size_mm,
         "finger_width_mm": float(row.finger_width_mm),
+        "earring_hide_yaw_deg": float(row.earring_hide_yaw_deg),
         "face_inset_mm": float(row.face_inset_mm),
         "lens": {"opacity": float(row.lens_opacity), "reflection": float(row.lens_reflection)},
         "guidance": {
@@ -75,31 +78,38 @@ def live_payload(row) -> dict:
     }
 
 
-def tryon_config(product, *, device: str = "MOBILE", request=None) -> dict:
+def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "") -> dict:
     asset = assets.asset_for_product(product)
     version = asset.active_version if asset else None
     if asset is None or version is None:
         return {"mode": "NONE", "fallback": "GALLERY"}
-    lod = version.calibration.get("lod", {}).get("desktop" if device == "DESKTOP" else "mobile", "low")
-    key = version.public_high_key if lod == "high" else version.public_low_key
-    materials = [{"variant": row.variant.public_id, "overrides": row.overrides}
-                 for row in version.materials.select_related("variant")]  # fmt: skip
-    data = {
-        "mode": asset.mode,
+    sprite = version.format == "SPRITE"
+    live = assets.live_enabled(asset.kind)
+    if sprite and not live:  # P9-T06: the kind's live try-on is off; a photo cut-out has no other use
+        return {"mode": "NONE", "fallback": "GALLERY"}
+    data: dict = {
+        "mode": asset.mode if live else "VIEWER_360",
         "kind": asset.kind,
         "asset_version": version.public_id,
-        "glb_url": assets.public_url(key),
-        "glb_urls": {
-            "low": assets.public_url(version.public_low_key),
-            "high": assets.public_url(version.public_high_key),
-        },
-        "lod": lod,
         "calibration": version.calibration,
-        "materials": materials,
-        "disclaimer_key": "tryon.disclaimer.live" if asset.mode == "LIVE_3D" else "tryon.disclaimer.viewer",
+        "materials": [
+            {"variant": row.variant.public_id, "overrides": row.overrides}
+            for row in version.materials.select_related("variant")
+        ],  # fmt: skip
+        "disclaimer_key": "tryon.disclaimer.live" if live else "tryon.disclaimer.viewer",
     }
+    if sprite:
+        data.update(sprite_url=assets.public_url(version.public_sprite_key),
+                    size_mm={"width": version.dimensions_mm.get("width"),
+                             "height": version.dimensions_mm.get("height")})  # fmt: skip
+    else:
+        lod = version.calibration.get("lod", {}).get("desktop" if device == "DESKTOP" else "mobile", "low")
+        lod = "low" if tier == "LOW" else lod  # P9: low-tier devices always get the light model
+        data.update(glb_url=assets.public_url(version.public_high_key if lod == "high" else version.public_low_key),
+                    glb_urls={"low": assets.public_url(version.public_low_key),
+                              "high": assets.public_url(version.public_high_key)}, lod=lod)  # fmt: skip
     tracker = TRACKERS.get(version.calibration.get("anchor", ""))
-    if asset.mode == "LIVE_3D" and tracker:
+    if data["mode"] in ("LIVE_2D", "LIVE_3D") and tracker:
         row = services.settings_row()
         url = getattr(row, f"{tracker}_model_url") or static(BUNDLED_MODELS[tracker])
         data.update(tracker=tracker, tracker_model_url=_absolute(request, url) if request else url,
@@ -112,14 +122,19 @@ class TryOnConfigView(APIView):
 
     @extend_schema(
         responses={200: TryOnConfigOut},
-        parameters=[OpenApiParameter("device", str, enum=["MOBILE", "DESKTOP"]), OpenApiParameter("variant", str)],
+        parameters=[
+            OpenApiParameter("device", str, enum=["MOBILE", "DESKTOP"]),
+            OpenApiParameter("variant", str),
+            OpenApiParameter("tier", str, enum=["LOW", "MID", "HIGH"]),
+        ],  # fmt: skip
     )
     def get(self, request, public_id):
         country = request._request.locale.country
         product = catalog.public_products(country.code if country else None).filter(public_id=public_id).first()
         if product is None:
             raise NotFound
-        data = tryon_config(product, device=request.query_params.get("device", "MOBILE").upper(), request=request)
+        data = tryon_config(product, device=request.query_params.get("device", "MOBILE").upper(), request=request,
+                            tier=request.query_params.get("tier", "").upper())  # fmt: skip
         response = Response(TryOnConfigOut(data).data)
         response["Cache-Control"] = "public, max-age=60"
         patch_vary_headers(response, ("Cookie", "Accept-Language"))

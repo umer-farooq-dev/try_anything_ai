@@ -47,9 +47,9 @@ def _textured_glb() -> bytes:
     return frame.export(file_type="glb")
 
 
-def _publish(product):
-    """A published LIVE_3D glasses model (what Phase 6 produces), without running the factory."""
-    asset = apps.get_model("assets", "TryOnAsset").objects.create(product=product, kind="GLASSES", mode="LIVE_3D",
+def _publish(product, mode):
+    """A published glasses try-on — a 3D model (Phase 6) or a 2D cut-out (Phase 9) — without running the factory."""
+    asset = apps.get_model("assets", "TryOnAsset").objects.create(product=product, kind="GLASSES", mode=mode,
                                                                    status="LIVE")  # fmt: skip
     calibration = {
         "anchor": "NOSE_BRIDGE",
@@ -62,17 +62,31 @@ def _publish(product):
     }
     version = apps.get_model("assets", "AssetVersion").objects.create(
         asset=asset, version=1, origin="MANUAL_UPLOAD", state="PUBLISHED", calibration=calibration,
-        public_high_key="e2e/high.glb", public_low_key="e2e/low.glb", published_at=timezone.now(),
+        format="SPRITE" if mode == "LIVE_2D" else "GLB", dimensions_mm={"width": 142, "height": 50, "depth": 0},
+        public_high_key="e2e/high.glb", public_low_key="e2e/low.glb", public_sprite_key="e2e/sprite.png",
+        published_at=timezone.now(),
     )  # fmt: skip
     asset.active_version = version
     asset.save()
-    product.tryon_mode = "LIVE_3D"
+    product.tryon_mode = mode
     product.save()
 
 
-def test_P7_T12_live_session_sends_no_picture(live_server, page, catalog, csp_violations):  # noqa: F811
+def _sprite() -> bytes:
+    import io
+
+    from PIL import Image
+
+    image = io.BytesIO()
+    Image.new("RGBA", (284, 100), (20, 20, 20, 200)).save(image, "PNG")
+    return image.getvalue()
+
+
+@pytest.mark.parametrize("mode", ["LIVE_3D", "LIVE_2D"])
+def test_P7_T12_live_session_sends_no_picture(live_server, page, catalog, csp_violations, mode):  # noqa: F811
     aviator = catalog["aviator"]
-    _publish(aviator)
+    _publish(aviator, mode)
+    page.context.route("**/e2e/sprite.png", lambda route: route.fulfill(body=_sprite(), content_type="image/png"))
     ConsentPolicy.objects.create(purpose=ConsentPurpose.CAMERA_LIVE, version="2026-10")
     glb = _textured_glb()
     page.context.route("**/e2e/*.glb", lambda route: route.fulfill(body=glb, content_type="model/gltf-binary"))

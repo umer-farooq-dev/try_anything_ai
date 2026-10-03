@@ -63,7 +63,8 @@ def version_detail(request, public_id):
         "version": version,
         "product": product,
         "photo": product.primary_media,
-        "glb_url": assets.signed(version.glb_high_key),
+        "glb_url": assets.signed(version.glb_high_key) if version.glb_high_key else "",
+        "sprite_url": assets.signed(version.sprite_key) if version.sprite_key else "",
         "thumbs": {view: assets.signed(key) for view, key in version.thumbnails.items()},
         "reviews": version.reviews.select_related("reviewer").order_by("-created_at"),
         "variant_rows": _variant_rows(version, product),
@@ -247,7 +248,7 @@ def bulk(request):
 
 SETTING_FIELDS = ("triangles_low", "triangles_high", "bytes_low", "bytes_high", "texture_low", "texture_high",
                   "dimension_tolerance_pct", "floating_part_pct", "max_jobs_per_product_per_day",
-                  "auto_select_batch")  # fmt: skip
+                  "auto_select_batch", "sprite_min_px")  # fmt: skip
 
 
 @staff_required("assets.change_assetsettings")
@@ -265,10 +266,14 @@ def settings_page(request):
                     "scale_dimension": data.get("scale_dimension", ""), "scale_axis": data.get("scale_axis", "X"),
                     "default_size_mm": size or None, "anchor": data.get("anchor", ""),
                     "occluder": data.get("occluder", ""), "use_temple_template": "use_temple_template" in data,
+                    "live_enabled": "live_enabled" in data,
+                    "default_offset_mm": _floats(data.get("default_offset_mm") or "0 0 0"),
+                    "default_rotation_deg": _floats(data.get("default_rotation_deg") or "0 0 0"),
                 }, actor=request.user, request=request)  # fmt: skip
             else:
                 values = {name: data.get(name, "") for name in SETTING_FIELDS}
                 values["auto_select_enabled"] = "auto_select_enabled" in data
+                values["auto_publish_sprites"] = "auto_publish_sprites" in data
                 services.save_settings(values=values, actor=request.user, request=request)
         except (DomainError, ValueError, ArithmeticError) as exc:
             key = _error_key(exc) if isinstance(exc, DomainError) else "control.assets.error.invalid"

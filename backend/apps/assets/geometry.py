@@ -259,3 +259,32 @@ def thumbnail(parts: Parts, view: str, size: int = 512) -> bytes:
     out = io.BytesIO()
     image.save(out, format="PNG", optimize=True)
     return out.getvalue()
+
+
+# --- 2D try-on sprites (P9): the product photo with its background removed
+
+
+@dataclass
+class Cutout:
+    png: bytes
+    width: int
+    height: int
+    clear_share: float  # % of the trimmed picture that is see-through
+
+
+def cutout(png: bytes, *, max_px: int) -> Cutout:
+    """Trim a background-removed photo to the product itself and cap its size; keeps the alpha channel."""
+    try:
+        image = Image.open(io.BytesIO(png)).convert("RGBA")
+    except Exception as error:  # noqa: BLE001 - any decoder failure means "does not open"
+        raise GeometryError(f"cannot open: {error}") from error
+    solid = image.getchannel("A").point(lambda a: 255 if a > 8 else 0)
+    box = solid.getbbox()
+    if box is None:
+        raise GeometryError("nothing left after background removal")
+    image = image.crop(box)
+    image.thumbnail((max_px, max_px))
+    alpha = np.asarray(image.getchannel("A"))
+    out = io.BytesIO()
+    image.save(out, "PNG", optimize=True)
+    return Cutout(out.getvalue(), image.width, image.height, round(float((alpha <= 8).mean() * 100), 1))

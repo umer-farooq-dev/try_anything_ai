@@ -11,10 +11,13 @@
     <div class="card"><div class="card-body"><div class="row g-3">
         <div class="col-md-5"><p class="small text-muted mb-1">{% t 'control.assets.photo' %}</p>{% if photo %}<img class="img-fluid rounded border" src="{{ photo.url }}" alt="{{ product.title }}" referrerpolicy="no-referrer">{% endif %}</div>
         <div class="col-md-7"><p class="small text-muted mb-1">{% t 'control.assets.model' %}</p>
-            <model-viewer id="asset-viewer" src="{{ glb_url }}" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1" style="width:100%;height:360px;background:#f4f5f7;border-radius:8px" alt="{{ product.title }}"></model-viewer>
+            {% if version.format == 'SPRITE' %}<div class="text-center p-3 rounded" style="background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 50%/20px 20px">{% if sprite_url %}<img class="img-fluid" style="max-height:340px" src="{{ sprite_url }}" alt="{% t 'control.assets.sprite' %}">{% endif %}</div>{% else %}
+            <model-viewer id="asset-viewer" src="{{ glb_url }}" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1" style="width:100%;height:360px;background:#f4f5f7;border-radius:8px" alt="{{ product.title }}"></model-viewer>{% endif %}
             <div class="d-flex gap-2 mt-2">{% for view, url in thumbs.items %}<img src="{{ url }}" alt="{{ view }}" width="72" height="72" class="border rounded bg-light">{% endfor %}</div>
         </div>
     </div></div></div>
+    <p class="mb-2">{% if version.validation_report.passed %}<span class="text-success">✓ {% t 'control.assets.all_checks_passed' %}</span>{% else %}<span class="text-danger">✗ {% t 'control.assets.some_checks_failed' %}</span>{% endif %}</p>
+    <details class="mb-3"><summary class="text-muted small mb-2">{% t 'control.assets.technical' %}</summary>
     <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.assets.validation' %}</h4></div><div class="card-body pt-0"><table class="table table-sm small mb-0">
         <thead><tr><th scope="col">{% t 'control.assets.check' %}</th><th scope="col">{% t 'control.assets.value' %}</th><th scope="col">{% t 'control.assets.limit' %}</th><th scope="col"></th></tr></thead>
         <tbody>{% for check in version.validation_report.checks %}{% with label='control.assets.check.'|add:check.name %}<tr><td>{% t label %}</td><td>{{ check.value|default_if_none:'' }}</td><td>{{ check.limit|default_if_none:'' }}</td><td>{% if check.passed %}<span class="text-success">✓</span>{% else %}<span class="text-danger">✗</span>{% endif %}</td></tr>{% endwith %}{% endfor %}</tbody>
@@ -44,6 +47,7 @@
         <p class="form-text mb-0">{% t 'control.assets.calibration_help' anchor=version.calibration.anchor %}</p>
     </div></div>
     {% endif %}
+    </details>
 </div>
 <div class="col-xl-4">
     {% if version.state == 'AUTO_VALIDATED' and perms.assets.review_assetversion %}

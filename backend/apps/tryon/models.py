@@ -60,6 +60,8 @@ class LiveSettings(models.Model):
     lens_opacity = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.70"))
     lens_reflection = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.10"))
     finger_width_mm = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal("18.0"))
+    # P9-T03: an earring on the ear turned away from the camera is hidden beyond this head turn (degrees).
+    earring_hide_yaw_deg = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal("30.0"))
     abandon_minutes = models.PositiveSmallIntegerField(default=30)
     # Guidance (docs/08 §5): face width as a share of the picture, allowed off-centre share, minimum light 0..1.
     guide_min_face_share = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.12"))

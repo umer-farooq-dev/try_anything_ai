@@ -177,6 +177,7 @@ def product(request, slug):
         "best": best,
         "checked_at": max((offer.checked_at for offer in offers), default=None),
         "viewer": _viewer_url(found),
+        "live_tryon": found.tryon_mode in ("LIVE_2D", "LIVE_3D") and assets.live_enabled(found.category.kind),
     }
     return render(request, "storefront/pages/product.html", context)
 
@@ -190,13 +191,13 @@ def try_on(request, slug):
     found = catalog.public_product(slug, country)
     if found is None:
         return redirect("website:product", slug=slug)
-    if found.tryon_mode != "LIVE_3D":
+    if found.tryon_mode not in ("LIVE_2D", "LIVE_3D") or not assets.live_enabled(found.category.kind):
         return redirect("website:product", slug=found.slug)
     catalog.localize(languages=languages, products=[found])
     swatches: dict[str, object] = {}
     for variant in found.variants.all():
         swatches.setdefault(variant.color_family, variant)
-    more = list(catalog.public_products(country).filter(category=found.category, tryon_mode="LIVE_3D")
+    more = list(catalog.public_products(country).filter(category=found.category, tryon_mode__in=["LIVE_2D", "LIVE_3D"])
                 .exclude(pk=found.pk).select_related("brand")[:TRY_MORE])  # fmt: skip
     catalog.localize(languages=languages, products=more)
     page = {

@@ -116,6 +116,7 @@ KEYS = {
     "control.live.wrist_size_mm": "Wrist size mm (width thickness)",
     "control.live.finger_width_mm": "Finger width mm",
     "control.live.face_inset_mm": "Face shape set back mm",
+    "control.live.earring_hide_yaw_deg": "Hide the far earring beyond a head turn of (degrees)",
     "control.live.lens_opacity": "Lens tint (0 clear – 1 solid)",
     "control.live.lens_reflection": "Lens reflection strength",
     "control.live.models": "Tracking models",

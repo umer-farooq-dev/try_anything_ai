@@ -88,7 +88,8 @@ sign-in within 10 minutes (the parked POST is replayed after re-authentication).
   `wasm-unsafe-eval`). `style-src 'unsafe-inline'` (Phase 7): the 3D viewer web component (model-viewer) and the
   live try-on set inline styles; a style cannot run code, so scripts stay limited to our own files.
   `connect-src` also lists the origin of `CDN_BASE_URL`, where published GLB models are fetched from, and
-  `blob:` (the 3D loader reads a model's embedded textures through blob URLs the page itself creates).
+  `blob:` (the 3D loader reads a model's embedded textures through blob URLs the page itself creates);
+  `img-src` lists the same origin for 2D try-on cut-outs (Phase 9).
   Images also allow any `https:` origin (P4-T02): a product image whose source policy allows showing but not storing
   is loaded from the merchant's CDN. These `<img>` tags carry `referrerpolicy="no-referrer"`; images cannot run
   code, so scripts and connections stay limited to our own origins.

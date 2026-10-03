@@ -175,6 +175,8 @@ If not available: `{"mode":"NONE","fallback":"VIEWER_360|GALLERY"}`.
 | POST | `/tryon/alignment-reports` | P | – | `{asset_version, device_class, reason}` "doesn't look right" from the mirror → 201; no image |
 
 
+tryon-config (Phase 9): `mode: LIVE_2D` returns `sprite_url` and `size_mm {width, height}` instead of GLB URLs;
+`?tier=LOW` always gets the light model; a kind switched off returns NONE (2D) or VIEWER_360 (3D).
 tryon-config (Phase 7) also returns `glb_urls {low, high}`, `tracker` (`face`|`hand`), `tracker_model_url` and
 `live {stable_frames, min_confidence, fps_floor, low_fps_seconds, smoothing {min_cutoff, beta}, camera_fov_deg,
 anchor_points_mm, head_size_mm, head_centre_mm, wrist_size_mm, finger_width_mm}` — all edited in the console.

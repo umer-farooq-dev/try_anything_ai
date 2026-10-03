@@ -90,3 +90,8 @@ def public_url(key: str) -> str:
 def published_version(public_id: str) -> AssetVersion | None:
     """A version that is live right now (alignment reports may only point at what shoppers can see)."""
     return AssetVersion.objects.filter(public_id=public_id, state=VersionState.PUBLISHED).first()
+
+
+def live_enabled(kind: str) -> bool:
+    """P9-T06: live try-on is switched on for this category kind (3D settings → kind rules)."""
+    return KindProfile.objects.filter(kind=kind, live_enabled=True).exists()

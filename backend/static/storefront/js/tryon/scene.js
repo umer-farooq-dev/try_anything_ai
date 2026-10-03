@@ -8,6 +8,8 @@ import { FACE_TRIANGLES, FACE_VERTICES } from './face_mesh.js';
 
 /** @type {Map<string, Promise<THREE.Group>>} GLB cache: a colour switch never downloads the model again. */
 const cache = new Map();
+/** @type {Map<string, Promise<THREE.Texture>>} 2D try-on cut-outs */
+const textures = new Map();
 
 /** @param {string} url */
 export function loadModel(url) {
@@ -128,6 +130,36 @@ export class TryOnScene {
       if (index === 1) model.scale.x = -1; // the second earring is the mirror image
       const group = new THREE.Group();
       group.add(model);
+      group.visible = false;
+      this.scene.add(group);
+      return group;
+    });
+  }
+
+  /**
+   * P9 2D try-on: the cut-out product photo as a flat, real-size card (no 3D model needed).
+   * @param {string} url transparent PNG
+   * @param {{width: number, height: number}} sizeMm
+   * @param {number} count instances (earrings: 2)
+   * @param {'front'|'top'|'centre'} pivot 'top' hangs the card from the anchor (earrings, necklace)
+   */
+  async setSprite(url, sizeMm, count, pivot) {
+    if (!textures.has(url)) textures.set(url, new THREE.TextureLoader().loadAsync(url));
+    const texture = await textures.get(url);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const [width, height] = [sizeMm.width / 1000, sizeMm.height / 1000];
+    this.instances.forEach((group) => this.scene.remove(group));
+    this.originals.clear();
+    this.instances = Array.from({ length: count }, (_, index) => {
+      const card = new THREE.Mesh(
+        new THREE.PlaneGeometry(width, height),
+        new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+      );
+      card.renderOrder = 1;
+      if (pivot === 'top') card.position.y = -height / 2;
+      if (index === 1) card.scale.x = -1; // the second earring is the mirror image
+      const group = new THREE.Group();
+      group.add(card);
       group.visible = false;
       this.scene.add(group);
       return group;

@@ -83,7 +83,7 @@ class SecurityHeadersMiddleware:
             cdn += f" {published.scheme}://{published.netloc}"
         self.csp = (
             # img-src https: — product images the source may show but not store come from the merchant's CDN
-            f"default-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' blob:{cdn}; "
+            f"default-src 'self'; img-src 'self' data: blob: https:{cdn}; connect-src 'self' blob:{cdn}; "
             "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; "
             # 3D viewer web components (model-viewer) set inline styles; styles cannot run code, scripts stay strict.
             "style-src 'self' 'unsafe-inline'; "

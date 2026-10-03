@@ -27,6 +27,7 @@ from . import geometry
 from .enums import (
     CHECKLIST,
     Anchor,
+    AssetFormat,
     AssetStatus,
     JobError,
     JobStatus,
@@ -102,6 +103,7 @@ INT_LIMITS = {
     "texture_high": (128, 8192),
     "max_jobs_per_product_per_day": (1, 50),
     "auto_select_batch": (1, 1000),
+    "sprite_min_px": (32, 4096),
 }
 
 
@@ -126,8 +128,12 @@ def save_settings(*, values: dict, actor, request=None) -> AssetSettings:
 
 
 def save_profile(*, profile: KindProfile, values: dict, actor, request=None) -> KindProfile:
-    if values.get("tryon_mode") not in ("LIVE_3D", "VIEWER_360"):
+    if values.get("tryon_mode") not in ("LIVE_2D", "LIVE_3D", "VIEWER_360"):
         raise _invalid("tryon_mode")
+    for name, limit in (("default_offset_mm", 100), ("default_rotation_deg", 360)):
+        vector = values.get(name)
+        if vector and (len(vector) != 3 or any(abs(float(v)) > limit for v in vector)):
+            raise _invalid(name)
     if values.get("scale_dimension") and values["scale_dimension"] not in catalog_selectors.dimension_keys():
         raise _invalid("scale_dimension")
     size = values.get("default_size_mm")
@@ -135,7 +141,7 @@ def save_profile(*, profile: KindProfile, values: dict, actor, request=None) -> 
         raise _invalid("default_size_mm")
     if not values.get("scale_dimension") and size is None:
         raise _invalid("default_size_mm", "size_or_dimension_required")
-    if values.get("tryon_mode") == "LIVE_3D" and values.get("anchor") == Anchor.NONE:
+    if values.get("tryon_mode") in ("LIVE_2D", "LIVE_3D") and values.get("anchor") == Anchor.NONE:
         raise _invalid("anchor", "anchor_required_for_live")
     before = {name: str(getattr(profile, name)) for name in values}
     for name, value in values.items():
@@ -314,7 +320,10 @@ def request_generation(*, product, media=None, actor=None, retry_of: AssetGenera
         return _fail(job, JobError.NO_CLEAN_IMAGE)
     if required_size_mm(product, profile) is None:
         return _fail(job, JobError.NO_DIMENSIONS)
-    for purpose in (ModelPurpose.BG_REMOVAL, ModelPurpose.IMAGE_TO_3D):
+    purposes = [ModelPurpose.BG_REMOVAL]
+    if profile.tryon_mode != "LIVE_2D":
+        purposes.append(ModelPurpose.IMAGE_TO_3D)
+    for purpose in purposes:
         if active_model(purpose) is None:
             return _fail(job, JobError.LICENCE_BLOCKED, f"{purpose}: no registered commercial model")
     recompute_status(asset, running=True)
@@ -404,6 +413,12 @@ def run_generation(job_pk: int) -> AssetGenerationJob:
         result = gpu.remove_background(source=source, output=cutout)
         _check_result(ModelPurpose.BG_REMOVAL, result)
         seconds += result.gpu_seconds
+        if profile.tryon_mode == "LIVE_2D":  # P9: the cut-out photo is the asset; no 3D model, no GPU needed
+            _step(job, JobStatus.SCALING)
+            version = build_sprite_version(product=product, profile=profile, png=_get(RAW, cutout.key),
+                                           generator={"model": result.model, "version": result.model_version},
+                                           gpu_seconds=Decimal(str(round(seconds, 2))))  # fmt: skip
+            return _finish(job, version, seconds)
         _step(job, JobStatus.GENERATING)
         stage_error = JobError.GENERATION_FAILED
         raw = StorageRef(RAW, _key(job, "raw", "glb"), "model/gltf-binary")
@@ -427,6 +442,10 @@ def run_generation(job_pk: int) -> AssetGenerationJob:
         return _fail(job, JobError.NO_CLEAN_IMAGE, str(error))
     except geometry.GeometryError as error:
         return _fail(job, JobError.GENERATION_FAILED, str(error))
+    return _finish(job, version, seconds)
+
+
+def _finish(job: AssetGenerationJob, version: AssetVersion, seconds: float) -> AssetGenerationJob:
     config = GpuServiceConfig.objects.get_or_create(pk=1)[0]
     job.gpu_seconds = Decimal(str(round(seconds, 2)))
     job.cost_estimate = (job.gpu_seconds * config.cost_per_gpu_second).quantize(Decimal("0.0001"))
@@ -439,6 +458,57 @@ def run_generation(job_pk: int) -> AssetGenerationJob:
     job.save()
     recompute_status(version.asset)
     return job
+
+
+def build_sprite_version(*, product, profile: KindProfile, png: bytes, generator: dict,
+                         gpu_seconds: Decimal | None = None,
+                         origin: str = Origin.AI_GENERATED) -> AssetVersion:  # fmt: skip
+    """P9 2D try-on: trim the cut-out, size it from the product's measurement, check it, keep it as a SPRITE
+    version. When the checks pass and Assets settings allow it, it goes live at once (it is the product's own
+    photo)."""
+    limits = settings_row()
+    size_mm = required_size_mm(product, profile)
+    try:
+        sprite = geometry.cutout(png, max_px=limits.texture_high)
+    except geometry.GeometryError:
+        sprite = None
+    report = geometry.Report()
+    report.add("opens", sprite is not None)
+    if sprite is not None:
+        smallest = min(sprite.width, sprite.height)
+        report.add("transparency", 2.0 <= sprite.clear_share <= 95.0, sprite.clear_share, "2-95 %")
+        report.add("resolution", smallest >= limits.sprite_min_px, smallest, limits.sprite_min_px)
+        report.add("bytes_low", len(sprite.png) <= limits.bytes_low, len(sprite.png), limits.bytes_low)
+    report.add("dimensions", size_mm is not None, size_mm, profile.scale_dimension or "default size")
+    report.add("anchor", profile.anchor != "NONE", profile.anchor)
+    width_mm = height_mm = 0.0
+    if sprite is not None and size_mm:
+        ratio = sprite.height / sprite.width
+        width_mm, height_mm = (size_mm / ratio, size_mm) if profile.scale_axis == "Y" else (size_mm, size_mm * ratio)
+    asset = _asset_for(product, profile)
+    with transaction.atomic():
+        last = asset.versions.order_by("-version").values_list("version", flat=True).first() or 0
+        version = AssetVersion.objects.create(
+            asset=asset, version=last + 1, origin=origin, format=AssetFormat.SPRITE,
+            bytes_low=len(sprite.png) if sprite else 0,
+            dimensions_mm={"width": round(width_mm, 1), "height": round(height_mm, 1), "depth": 0},
+            calibration=default_calibration(profile, size_mm), validation_report=report.as_dict(),
+            generator=generator, gpu_seconds=gpu_seconds,
+        )  # fmt: skip
+    if sprite is not None:
+        version.sprite_key = storage.object_key(RAW, f"{version.public_id}-sprite", "png")
+        _put(RAW, version.sprite_key, sprite.png, "image/png")
+        version.thumbnails = {"front": version.sprite_key}
+        version.save(update_fields=["sprite_key", "thumbnails", "updated_at"])
+    VERSION_STATES.transition(version, V.AUTO_VALIDATED if report.passed else V.REJECTED, reason="validators")
+    if not report.passed:
+        version.reject_reason = "validators"
+        version.save(update_fields=["reject_reason", "updated_at"])
+    elif limits.auto_publish_sprites:
+        VERSION_STATES.transition(version, V.HUMAN_APPROVED, reason="auto_publish_sprite")
+        publish(version=version, actor=None)
+    recompute_status(asset)
+    return version
 
 
 def build_version(*, product, profile: KindProfile, glb: bytes, origin: str, source_key: str, generator: dict,
@@ -493,8 +563,8 @@ def default_calibration(profile: KindProfile, size_mm: float | None) -> dict:
         "anchor": profile.anchor,
         "real_width_mm": size_mm,
         "scale_factor": 1.0,
-        "offset_m": [0.0, 0.0, 0.0],
-        "rotation_deg": [0, 0, 0],
+        "offset_m": [round(v / 1000, 4) for v in (profile.default_offset_mm or [0.0, 0.0, 0.0])],
+        "rotation_deg": list(profile.default_rotation_deg or [0, 0, 0]),
         "occluder": profile.occluder,
         "lod": {"mobile": "low", "desktop": "high"},
     }
@@ -590,12 +660,17 @@ def publish(*, version: AssetVersion, actor, request=None) -> AssetVersion:
     if version.state != V.HUMAN_APPROVED:
         raise DomainError("INVALID_STATE_TRANSITION", details={"from": version.state, "to": V.PUBLISHED})
     asset = TryOnAsset.objects.select_related("active_version", "product").get(pk=version.asset_id)
-    for name in ("high", "low"):
-        key = storage.object_key(PUBLIC, f"{version.public_id}-{name}", "glb")
-        _put(PUBLIC, key, _get(RAW, getattr(version, f"glb_{name}_key")), "model/gltf-binary")
-        setattr(version, f"public_{name}_key", key)
+    if version.format == AssetFormat.SPRITE:
+        version.public_sprite_key = storage.object_key(PUBLIC, f"{version.public_id}-sprite", "png")
+        _put(PUBLIC, version.public_sprite_key, _get(RAW, version.sprite_key), "image/png")
+    else:
+        for name in ("high", "low"):
+            key = storage.object_key(PUBLIC, f"{version.public_id}-{name}", "glb")
+            _put(PUBLIC, key, _get(RAW, getattr(version, f"glb_{name}_key")), "model/gltf-binary")
+            setattr(version, f"public_{name}_key", key)
     version.published_at = timezone.now()
-    version.save(update_fields=["public_high_key", "public_low_key", "published_at", "updated_at"])
+    version.save(update_fields=["public_high_key", "public_low_key", "public_sprite_key", "published_at",
+                                "updated_at"])  # fmt: skip
     with transaction.atomic():
         _switch_active(asset, version, actor=actor, request=request)
     return version
@@ -607,13 +682,24 @@ def _switch_active(asset: TryOnAsset, version: AssetVersion, *, actor, request) 
         VERSION_STATES.transition(previous, V.RETIRED, actor=actor, reason="replaced", request=request)
     VERSION_STATES.transition(version, V.PUBLISHED, actor=actor, reason="publish", request=request)
     asset.active_version = version
-    asset.save(update_fields=["active_version", "updated_at"])
+    asset.mode = mode_for(asset.kind, version)
+    asset.save(update_fields=["active_version", "mode", "updated_at"])
     recompute_status(asset)
     catalog_services.set_tryon_mode(product=asset.product, mode=asset.mode, actor=actor, request=request)
 
 
+def mode_for(kind: str, version: AssetVersion) -> str:
+    """What the shopper gets from a live version: a cut-out photo gives LIVE_2D; a 3D model gives live 3D for
+    wearables and the 360-degree viewer for kinds worn nowhere (bags, shoes)."""
+    if version.format == AssetFormat.SPRITE:
+        return "LIVE_2D"
+    profile = KindProfile.objects.filter(kind=kind).first()
+    return "VIEWER_360" if profile is None or profile.anchor == "NONE" else "LIVE_3D"
+
+
 def rollback(*, asset: TryOnAsset, to_version: AssetVersion, actor, request=None) -> AssetVersion:
-    if to_version.asset_id != asset.pk or to_version.state != V.RETIRED or not to_version.public_high_key:
+    published = to_version.public_high_key or to_version.public_sprite_key
+    if to_version.asset_id != asset.pk or to_version.state != V.RETIRED or not published:
         raise DomainError("INVALID_STATE_TRANSITION", details={"from": to_version.state, "to": V.PUBLISHED})
     with transaction.atomic():
         asset = (

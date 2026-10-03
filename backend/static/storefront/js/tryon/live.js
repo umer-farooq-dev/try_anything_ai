@@ -198,7 +198,9 @@ class LiveMirror {
     this.scene.resize(video.videoWidth || 1280, video.videoHeight || 960);
     const count = this.config.calibration.anchor.startsWith('EARLOBE') ? 2 : 1; // earrings come in pairs
     this.count = count;
-    await this.scene.setModel(this.config.glb_urls[this.lod] || this.config.glb_url, count, this.plugin.pivot, this.live.lens);
+    if (this.config.mode === 'LIVE_2D') {
+      await this.scene.setSprite(this.config.sprite_url, this.config.size_mm, count, this.plugin.pivot);
+    } else await this.scene.setModel(this.config.glb_urls[this.lod] || this.config.glb_url, count, this.plugin.pivot, this.live.lens);
     this.scene.setOccluder(this.config.calibration.occluder || 'NONE', this.live, this.config.calibration.anchor);
     this.filters = Array.from({ length: count }, () => new PoseFilter({
       minCutoff: this.live.smoothing.min_cutoff, beta: this.live.smoothing.beta,
@@ -240,7 +242,11 @@ class LiveMirror {
       this.stableFrames = 0;
       this.poses = null;
     } else {
-      this.poses = poses.map((pose, index) => this.filters[index].filter(pose, now));
+      this.poses = poses.map((pose, index) => {
+        if (pose) return this.filters[index].filter(pose, now);
+        this.filters[index].reset(); // hidden (e.g. the earring on the ear turned away) — start fresh when back
+        return null;
+      });
       const occluder = this.plugin.tracker === 'face'
         ? headOccluder(result.matrix)
         : handOccluder(input, this.config.calibration.anchor, this.live);
@@ -285,7 +291,7 @@ class LiveMirror {
     if (this.rung < RESOLUTIONS.length - 1) {
       this.rung += 1;
       this.openCamera().catch(() => {});
-    } else if (this.lod !== 'low' && this.config.glb_urls?.low) {
+    } else if (this.config.mode === 'LIVE_3D' && this.lod !== 'low' && this.config.glb_urls?.low) {
       this.lod = 'low';
       this.scene.setModel(this.config.glb_urls.low, this.count, this.plugin.pivot, this.live.lens).then(() => this.colour(this.variant));
     } else {
@@ -370,12 +376,13 @@ async function main() {
   const device = capability();
   let config;
   try {
-    config = await api(`/products/${page.product}/tryon-config?device=${deviceClass() === 'DESKTOP' ? 'DESKTOP' : 'MOBILE'}`);
+    const device = deviceClass() === 'DESKTOP' ? 'DESKTOP' : 'MOBILE';
+    config = await api(`/products/${page.product}/tryon-config?device=${device}&tier=${capability().tier}`);
   } catch {
     showFallback(null);
     return;
   }
-  if (!device.supported || config.mode !== 'LIVE_3D' || !PLUGINS[config.calibration?.anchor]) {
+  if (!device.supported || !['LIVE_2D', 'LIVE_3D'].includes(config.mode) || !PLUGINS[config.calibration?.anchor]) {
     showFallback(config);
     return;
   }

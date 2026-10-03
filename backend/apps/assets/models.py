@@ -10,6 +10,7 @@ from apps.core.models import BaseModel, ImmutableModel, PublicIdMixin
 
 from .enums import (
     Anchor,
+    AssetFormat,
     AssetStatus,
     JobError,
     JobStatus,
@@ -36,6 +37,10 @@ class AssetSettings(models.Model):
     max_jobs_per_product_per_day = models.PositiveSmallIntegerField(default=3)
     auto_select_enabled = models.BooleanField(default=False)  # nightly candidate selection (F6 step 1)
     auto_select_batch = models.PositiveSmallIntegerField(default=50)
+    # 2D try-on (P9): the product's own photo with the background removed. Its checks are automatic; when they pass
+    # it can go live without a reviewer (founder 2026-10-03: no manual work for every product).
+    auto_publish_sprites = models.BooleanField(default=True)
+    sprite_min_px = models.PositiveSmallIntegerField(default=200)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip
 
@@ -58,6 +63,9 @@ class KindProfile(BaseModel):
     anchor = models.CharField(max_length=13, choices=Anchor.choices, default=Anchor.NONE)
     occluder = models.CharField(max_length=7, choices=Occluder.choices, default=Occluder.NONE)
     use_temple_template = models.BooleanField(default=False)  # glasses: template temples sized by TEMPLE_MM
+    live_enabled = models.BooleanField(default=True)  # P9-T06: live try-on on/off for this kind, independently
+    default_offset_mm = models.JSONField(default=list, blank=True)  # P9-T05: starting calibration for new versions
+    default_rotation_deg = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["kind"]
@@ -143,12 +151,15 @@ class AssetVersion(PublicIdMixin, BaseModel):
     asset = models.ForeignKey(TryOnAsset, on_delete=models.CASCADE, related_name="versions")
     version = models.PositiveIntegerField()
     origin = models.CharField(max_length=13, choices=Origin.choices)
+    format = models.CharField(max_length=6, choices=AssetFormat.choices, default=AssetFormat.GLB)
     state = models.CharField(max_length=14, choices=VersionState.choices, default=VersionState.DRAFT)
     source_glb_key = models.CharField(max_length=300, blank=True)
     glb_high_key = models.CharField(max_length=300, blank=True)
     glb_low_key = models.CharField(max_length=300, blank=True)
     public_high_key = models.CharField(max_length=300, blank=True)  # set on publish (public-assets)
     public_low_key = models.CharField(max_length=300, blank=True)
+    sprite_key = models.CharField(max_length=300, blank=True)  # SPRITE: trimmed transparent PNG (raw bucket)
+    public_sprite_key = models.CharField(max_length=300, blank=True)
     bytes_high = models.PositiveIntegerField(default=0)
     bytes_low = models.PositiveIntegerField(default=0)
     triangles_high = models.PositiveIntegerField(default=0)

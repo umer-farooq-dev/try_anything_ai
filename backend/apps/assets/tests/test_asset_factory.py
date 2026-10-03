@@ -16,7 +16,7 @@ from PIL import Image
 
 from apps.assets import services
 from apps.assets.enums import CHECKLIST, AssetStatus, JobError, VersionState
-from apps.assets.models import AssetGenerationJob, ModelRegistryEntry, TryOnAsset
+from apps.assets.models import AssetGenerationJob, KindProfile, ModelRegistryEntry, TryOnAsset
 from apps.catalog import services as catalog_services
 from apps.catalog.models import Product, ProductDimension, ProductMedia, Variant
 from apps.catalog.tests.test_public_api import _brand, _category
@@ -68,6 +68,7 @@ def glasses(s3):
                                         rights_status="APPROVED")  # fmt: skip
     product.primary_media = media
     product.save()
+    KindProfile.objects.filter(kind="GLASSES").update(tryon_mode="LIVE_3D")  # Phase 6/7 test the 3D pipeline
     return product
 
 

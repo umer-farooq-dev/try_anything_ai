@@ -24,7 +24,7 @@ from .enums import DEVICE_CHECKS, AlignmentReason, DeviceClass, FailureReason, S
 from .models import AlignmentReport, DeviceCheck, LiveSettings, TryOnSession, default_anchor_points
 
 S = SessionStatus
-LIVE_MODES = ("LIVE_3D",)
+LIVE_MODES = ("LIVE_2D", "LIVE_3D")
 CLOSED = (S.COMPLETED, S.ABANDONED, S.FAILED)
 
 
@@ -57,6 +57,7 @@ DECIMAL_LIMITS = {
     "smoothing_beta": (Decimal("0"), Decimal("50")),
     "camera_fov_deg": (Decimal("30"), Decimal("120")),
     "finger_width_mm": (Decimal("8"), Decimal("40")),
+    "earring_hide_yaw_deg": (Decimal("5"), Decimal("90")),
     "face_inset_mm": (Decimal("0"), Decimal("30")),
     "lens_opacity": (Decimal("0.05"), Decimal("1")),
     "lens_reflection": (Decimal("0"), Decimal("2")),
@@ -137,7 +138,12 @@ def start_session(*, subject: Subject, product_id: str, variant_id: str = "", de
         if variant is None:
             raise _invalid("variant")
     asset = assets.asset_for_product(product)
-    if asset is None or asset.active_version is None or asset.mode not in LIVE_MODES:
+    if (
+        asset is None
+        or asset.active_version is None
+        or asset.mode not in LIVE_MODES
+        or not assets.live_enabled(asset.kind)
+    ):
         raise DomainError("UNSUPPORTED_PRODUCT")
     consent = accounts.current_consent(subject, ConsentPurpose.CAMERA_LIVE)
     policy = accounts.consent_policies().get(ConsentPurpose.CAMERA_LIVE)

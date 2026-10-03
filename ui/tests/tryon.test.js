@@ -131,3 +131,44 @@ describe('guidance', () => {
     expect(guidance({ found: false, confidence: 0, light: 0.5 }, 'hand', live)).toBe('guide.show_wrist');
   });
 });
+
+describe('P9 watch and earrings', () => {
+  // A right hand, back of the hand to the camera, 40 cm away (world landmarks in metres, y down like MediaPipe).
+  const world = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
+  world[0] = { x: 0, y: 0.045, z: 0 };
+  world[5] = { x: -0.04, y: -0.04, z: 0 };
+  world[9] = { x: 0, y: -0.045, z: 0 };
+  world[13] = { x: 0.02, y: -0.04, z: 0 };
+  world[14] = { x: 0.02, y: -0.07, z: 0 };
+  world[17] = { x: 0.04, y: -0.035, z: 0 };
+  const focal = 1 / (2 * Math.tan((63 * Math.PI) / 360));
+  const project = (points) => points.map((p) => ({ x: 0.5 + (p.x * focal) / 0.4 / (4 / 3), y: 0.5 + (p.y * focal) / 0.4 }));
+  const live = { anchor_points_mm: { WRIST_CENTER: [0, 0, 0], FINGER: [0, 0, 0] }, camera_fov_deg: 63 };
+
+  it('puts the watch case centre within 3 mm of the wrist on a synthetic hand', () => {
+    const [watch] = PLUGINS.WRIST_CENTER.computeTransform(
+      { landmarks: project(world), world, handedness: 'Right', aspect: 4 / 3 }, { anchor: 'WRIST_CENTER' }, live);
+    const wrist = [0, -0.045, -0.4];
+    expect(Math.hypot(...watch.position.map((v, i) => v - wrist[i]))).toBeLessThan(0.003);
+  });
+
+  it('mirrors handedness: a left hand (mirror image) still faces the watch to the back of the hand', () => {
+    const face = (pose) => rotate(pose.quaternion, [0, 0, 1]);
+    const right = PLUGINS.WRIST_CENTER.computeTransform(
+      { landmarks: project(world), world, handedness: 'Right', aspect: 4 / 3 }, { anchor: 'WRIST_CENTER' }, live)[0];
+    const mirrored = world.map((p) => ({ ...p, x: -p.x }));
+    const left = PLUGINS.WRIST_CENTER.computeTransform(
+      { landmarks: project(mirrored), world: mirrored, handedness: 'Left', aspect: 4 / 3 }, { anchor: 'WRIST_CENTER' }, live)[0];
+    expect(face(right)[2]).toBeCloseTo(face(left)[2], 6);
+  });
+
+  it('hides the earring on the ear turned away from the camera', () => {
+    const settings = { ...LIVE, earring_hide_yaw_deg: 30 };
+    const pair = (yaw) => PLUGINS.EARLOBE_LEFT.computeTransform({ matrix: faceMatrix(yaw, [0, 0, -50]) },
+      { anchor: 'EARLOBE_LEFT' }, settings);
+    expect(pair(0).every(Boolean)).toBe(true);
+    const turned = [pair(45), pair(-45)];
+    turned.forEach((poses) => expect(poses.filter(Boolean)).toHaveLength(1));
+    expect(turned[0].findIndex((p) => p === null)).not.toBe(turned[1].findIndex((p) => p === null));
+  });
+});

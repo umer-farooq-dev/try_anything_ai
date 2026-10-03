@@ -692,6 +692,14 @@ paths:
           type: string
         required: true
       - in: query
+        name: tier
+        schema:
+          type: string
+          enum:
+          - HIGH
+          - LOW
+          - MID
+      - in: query
         name: variant
         schema:
           type: string
@@ -2173,6 +2181,14 @@ components:
           type: object
           additionalProperties:
             type: string
+        sprite_url:
+          type: string
+        size_mm:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+            nullable: true
         lod:
           type: string
         calibration:

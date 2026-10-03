@@ -1,8 +1,11 @@
-"""FakeInferenceProvider (P6-T02): deterministic outputs written straight to storage, for tests and local runs
-without a GPU server. The 3D output is a small glasses-like mesh (a wide flat front + two thin temples)."""
+"""FakeInferenceProvider (P6-T02): deterministic outputs written straight to storage, for the automated tests only
+(test settings). The 3D output is a small glasses-like mesh; background removal makes near-white pixels clear."""
+
+import io
 
 import numpy as np
 import trimesh
+from PIL import Image
 
 from apps.core import storage
 
@@ -54,7 +57,12 @@ class FakeInferenceProvider(InferenceProvider):
     def remove_background(self, *, source, output) -> InferenceResult:
         self._guard("bg")
         data = storage.client().get_object(Bucket=storage.bucket_name(source.purpose), Key=source.key)["Body"].read()
-        self._write(output, data)
+        image = Image.open(io.BytesIO(data)).convert("RGBA")
+        pixels = np.asarray(image).copy()
+        pixels[..., 3] = np.where(pixels[..., :3].min(axis=2) > 235, 0, 255)  # white studio background → clear
+        out = io.BytesIO()
+        Image.fromarray(pixels).save(out, "PNG")
+        self._write(output, out.getvalue())
         return self._result("BG_REMOVAL")
 
     def image_to_3d(self, *, source, output, seed=0) -> InferenceResult:

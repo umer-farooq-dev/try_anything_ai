@@ -544,6 +544,14 @@ status enum STARTED, RENDERED, COMPLETED, ABANDONED, FAILED, failure_reason enum
 NO_WEBGL, MODEL_LOAD_FAILED, TRACKING_LOST, UNSUPPORTED_DEVICE, OTHER) null, started_at, rendered_at, ended_at,
 avg_fps Decimal null`.
 
+### 2D try-on and per-kind switches (Phase 9)
+- AssetVersion adds `format (GLB|SPRITE), sprite_key, public_sprite_key`; a SPRITE version is the product photo with
+  its background removed, sized in `dimensions_mm` (width, height). Publishing it sets the asset/product mode LIVE_2D;
+  publishing a GLB sets LIVE_3D for worn kinds, VIEWER_360 otherwise.
+- KindProfile adds `live_enabled, default_offset_mm, default_rotation_deg`; `tryon_mode` may be LIVE_2D (wearables'
+  default until a GPU makes 3D models).
+- AssetSettings adds `auto_publish_sprites (default on), sprite_min_px`. LiveSettings adds `earring_hide_yaw_deg`.
+
 ### Live try-on configuration and QA (Phase 7)
 - **LiveSettings** (singleton): `stable_frames, min_confidence, fps_floor, low_fps_seconds, smoothing_min_cutoff,
   smoothing_beta, camera_fov_deg, face_model_url, hand_model_url (blank = bundled), anchor_points (mm in the canonical

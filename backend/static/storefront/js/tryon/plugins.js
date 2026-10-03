@@ -119,7 +119,13 @@ function facePlugin(anchors) {
   return ({ matrix }, calibration, live) => {
     if (!matrix) return null;
     const head = headPose(matrix);
+    // Head turn (yaw) from where the face points: the earring on the ear turned away is hidden past the limit.
+    const forward = rotate(head.quaternion, [0, 0, 1]);
+    const yawDeg = (Math.atan2(forward[0], forward[2]) * 180) / Math.PI;
+    const hideBeyond = live.earring_hide_yaw_deg ?? 90;
     return anchors.map((anchor, index) => {
+      const side = Math.sign(live.anchor_points_mm[anchor][0]);
+      if (anchor.startsWith('EARLOBE') && side * yawDeg > hideBeyond) return null;
       // The second earring is the mirror image of the first: its sideways offset flips.
       const [x, y, z] = calibration.offset_m ?? [0, 0, 0];
       const own = index === 1 ? { ...calibration, offset_m: [-x, y, z] } : calibration;
@@ -225,7 +231,7 @@ export function handOccluder(input, anchor, live) {
  * @typedef {Object} TryOnCategoryPlugin
  * @property {'face'|'hand'} tracker
  * @property {'front'|'top'|'centre'} pivot   which point of the model's bounding box sits on the anchor
- * @property {(input: any, cal: Calibration, live: LiveSettings) => Pose[]|null} computeTransform  null = hide
+ * @property {(input: any, cal: Calibration, live: LiveSettings) => (Pose|null)[]|null} computeTransform  null = hide
  */
 
 /** @type {Object<string, TryOnCategoryPlugin>} keyed by calibration anchor */

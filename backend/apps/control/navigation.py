@@ -178,10 +178,24 @@ NAV = (
 )
 
 
-def visible_nav(user) -> list[Group]:
+# Setup and technical pages (founder 2026-10-03: keep the everyday menu simple). They stay reachable under one
+# collapsed "Advanced settings" section at the bottom of the sidebar.
+ADVANCED = frozenset({
+    "control:status", "control:activity", "control:source_health", "control:alerts", "control:import_runs",
+    "control:dead_letters", "control:content_emails", "control:l10n_languages", "control:l10n_review",
+    "control:l10n_currencies", "control:l10n_rates", "control:l10n_countries", "control:l10n_defaults",
+    "control:asset_jobs", "control:asset_settings", "control:model_registry", "control:live_settings",
+    "control:admins", "control:roles", "control:site_settings", "control:gpu_service", "control:payment_gateways",
+    "control:login_providers", "control:consent_policies", "control:machine_translation", "control:bot_protection",
+})  # fmt: skip
+
+
+def visible_nav(user, *, advanced: bool = False) -> list[Group]:
+    """The everyday menu, or (advanced=True) the setup pages, each limited to what the user may open."""
     groups = []
     for group in NAV:
-        items = tuple(item for item in group.items if item.perm is None or user.has_perm(item.perm))
+        items = tuple(item for item in group.items if (item.url_name in ADVANCED) == advanced
+                      and (item.perm is None or user.has_perm(item.perm)))  # fmt: skip
         if items:
             groups.append(Group(group.label, items))
     return groups
