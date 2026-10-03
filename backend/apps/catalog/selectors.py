@@ -466,3 +466,18 @@ def offer_for_redirect(*, public_id: str, country: str | None) -> Offer | None:
 def brand_ids_of(product_ids) -> dict[int, int]:
     """{product id: brand id} — analytics funnel rows (P10-T05)."""
     return dict(Product.objects.filter(pk__in=list(product_ids)).values_list("pk", "brand_id"))
+
+
+def source_variants(*, source) -> list:
+    """Variants of a source with their offer's product URL as `url` (P11-T05 source migration)."""
+    url = Subquery(Offer.objects.filter(variant=OuterRef("pk"), source=source).values("product_url")[:1])
+    return list(Variant.objects.filter(source=source).select_related("product").annotate(url=url))
+
+
+def colors_of(product_ids) -> dict[int, set[str]]:
+    """{product id: colour families of its active variants} (partner reports, P11-T02)."""
+    colors: dict[int, set[str]] = {}
+    rows = Variant.objects.filter(product_id__in=list(product_ids), is_active=True)
+    for product_id, family in rows.values_list("product_id", "color_family"):
+        colors.setdefault(product_id, set()).add(family)
+    return colors

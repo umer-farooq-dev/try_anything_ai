@@ -1,0 +1,16 @@
+{% extends 'storefront/base.html' %}
+{% load localization %}
+{% block title %}{% if brand %}{% t 'partners.demo.title' brand=brand.name %}{% else %}{% t 'site.name' %}{% endif %}{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block main %}
+<section class="content-inner-3"><div class="container">
+{% if expired %}
+    <p class="text-muted py-5 text-center">{% t 'partners.demo.expired' %}</p>
+{% else %}
+    <h1 class="h2 title">{% t 'partners.demo.title' brand=brand.name %}</h1>
+    <p class="text-muted mb-4">{% t 'partners.demo.intro' %}</p>
+    {% if tryon %}<h2 class="h4 mb-3">{% t 'partners.demo.tryon' %}</h2>{% include 'storefront/partials/product_grid.html' with products=tryon %}{% endif %}
+    {% if others %}<h2 class="h4 mt-4 mb-3">{% t 'partners.demo.all' %}</h2>{% include 'storefront/partials/product_grid.html' with products=others %}{% endif %}
+{% endif %}
+</div></section>
+{% endblock %}

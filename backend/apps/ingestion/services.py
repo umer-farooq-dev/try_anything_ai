@@ -750,3 +750,99 @@ def sync_schedules(source: MerchantSource) -> None:
                 "enabled": enabled,
             },
         )
+
+
+# --- Scraping → official API migration (P11-T05)
+
+
+def _url_key(url: str) -> str:
+    parts = urlsplit(url or "")
+    return f"{parts.netloc.lower().removeprefix('www.')}{parts.path.rstrip('/')}"
+
+
+def migrate_source(*, source: MerchantSource, target: MerchantSource, actor, request=None) -> dict:
+    """Moves a brand from `source` (e.g. scraping) to its official `target` source without changing any product
+    or variant public id: the target's feed is read once, each old variant is matched by GTIN, then SKU, then
+    product URL, and matched variants (with their offers) and the category mappings move to the target. Favorites
+    and looks point at products, so they stay intact. The old source ends DISABLED with `migrated_to`. Unmatched
+    old variants are returned for manual review; unmatched new items arrive as new products on the target's next
+    run.
+
+    The target must be the brand's PARTNER_API (or BRAND_API) source with an approved policy and no products yet
+    (pause it right after approval so no import runs first)."""
+    if source.pk == target.pk or target.brand_id != source.brand_id:
+        raise _invalid("target", "other_brand")
+    if target.type not in (SourceType.PARTNER_API, SourceType.BRAND_API):
+        raise _invalid("target", "not_api")
+    if source.status not in (S.ACTIVE, S.PAUSED) or target.status not in (S.ACTIVE, S.PAUSED):
+        raise DomainError("INVALID_STATE_TRANSITION", details={"from": source.status, "to": S.DISABLED})
+    if not policy_is_valid(target.policy):
+        raise _invalid("target", "policy_not_approved")
+    if catalog_selectors.source_variants(source=target):
+        raise _invalid("target", "target_has_products")
+    with lock(f"source:{source.public_id}", ttl=RUN_LOCK_TTL) as old_free, \
+            lock(f"source:{target.public_id}", ttl=RUN_LOCK_TTL) as new_free:  # fmt: skip
+        if not (old_free and new_free):
+            raise DomainError("CONFLICT", details={"reason": "source_importing"})
+        try:
+            items = fetch(target, RunKind.FULL).items
+        except AdapterError as exc:
+            raise DomainError("SERVICE_UNAVAILABLE", details={"reason": "target_fetch_failed"}) from exc
+        by_gtin: dict[str, list[str]] = {}
+        by_sku: dict[str, list[str]] = {}
+        by_url: dict[str, list[str]] = {}
+        for raw in items:
+            for index, value in ((by_gtin, raw.gtin), (by_sku, raw.sku), (by_url, _url_key(raw.url))):
+                if value:
+                    index.setdefault(value, []).append(raw.source_variant_id)
+        moves, taken, unmatched = [], set(), []
+        for variant in catalog_selectors.source_variants(source=source):
+            new_id = None
+            for index, value in ((by_gtin, variant.gtin), (by_sku, variant.sku), (by_url, _url_key(variant.url))):
+                candidates = [c for c in index.get(value, []) if c not in taken] if value else []
+                if len(set(candidates)) == 1:  # ambiguous matches go to manual review
+                    new_id = candidates[0]
+                    break
+            if new_id is None:
+                unmatched.append({"variant": variant.public_id, "product": variant.product.public_id,
+                                  "title": variant.product.title, "gtin": variant.gtin, "sku": variant.sku,
+                                  "url": variant.url or ""})  # fmt: skip
+            else:
+                taken.add(new_id)
+                moves.append((variant.pk, new_id))
+        with transaction.atomic():
+            catalog_services.repoint_variants(moves=moves, source=source, target=target)
+            known = set(target.category_mappings.values_list("source_category", flat=True))
+            CategoryMapping.objects.bulk_create(  # the new feed usually names categories the same way
+                CategoryMapping(source=target, source_category=m.source_category, category_id=m.category_id)
+                for m in source.category_mappings.exclude(source_category__in=known)
+            )
+            source.migrated_to = target
+            source.save(update_fields=["migrated_to", "updated_at"])
+            SOURCE_STATES.transition(source, S.DISABLED, actor=actor, reason=f"migrated to {target.public_id}",
+                                     request=request)  # fmt: skip
+            sync_schedules(source)
+            result = {"matched": len(moves), "unmatched": unmatched,
+                      "new_items": len({r.source_variant_id for r in items} - taken)}  # fmt: skip
+            _audit("source.migrated", source, actor, after={"target": target.public_id, "matched": len(moves),
+                                                            "unmatched": len(unmatched)}, request=request)  # fmt: skip
+    return result
+
+
+def revoke_partner_media(*, brand, actor, request=None) -> int:
+    """A partner agreement ended (P11): the brand's official sources lose their media rights per policy — images
+    hidden and stored copies deleted. → stored copies deleted."""
+    deleted = 0
+    for source in MerchantSource.objects.filter(brand=brand, type=SourceType.PARTNER_API).select_related("policy"):
+        policy = source.policy
+        before = {
+            "media_display_allowed": policy.media_display_allowed,
+            "media_store_allowed": policy.media_store_allowed,
+        }
+        policy.media_display_allowed = policy.media_store_allowed = policy.media_transform_allowed = False
+        policy.save(update_fields=["media_display_allowed", "media_store_allowed", "media_transform_allowed",
+                                   "updated_at"])  # fmt: skip
+        deleted += catalog_services.revoke_media(products=catalog_selectors.source_products(source=source))
+        _audit("source.media_rights_revoked", source, actor, before=before, after={"reason": "agreement_ended"},
+               request=request)  # fmt: skip
+    return deleted

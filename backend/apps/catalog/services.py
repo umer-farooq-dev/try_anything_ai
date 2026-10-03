@@ -823,3 +823,13 @@ def mark_stale_offers(*, now=None) -> dict[str, int]:
         transition_product(product=product, to=S.ARCHIVED, reason="stale for 14 days")
         archived += 1
     return {"offers": stale_offers, "hidden": hidden, "archived": archived}
+
+
+@transaction.atomic
+def repoint_variants(*, moves: list[tuple[int, str]], source, target) -> int:
+    """P11-T05: variant pk → its id at the new source. Product and variant public ids never change; each variant's
+    offer moves with it. → variants moved."""
+    for variant_pk, new_id in moves:
+        Variant.objects.filter(pk=variant_pk, source=source).update(source=target, source_variant_id=new_id)
+        Offer.objects.filter(variant_id=variant_pk, source=source).update(source=target)
+    return len(moves)

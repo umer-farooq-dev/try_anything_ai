@@ -93,7 +93,19 @@ ASSET_SETTINGS = [  # Super Admin; GPU service and licence registry +re-auth
 ]
 HOMEPAGE = ["catalog.change_homepage"]  # Catalog → Home page (sections, hero, banners)
 AFFILIATE_REPORT = ["affiliate.view_affiliateclick"]
-FUNNEL_REPORT = ["analytics.view_dailyfunnel"]  # P10-T05 brand/product funnel
+FUNNEL_REPORT = ["analytics.view_dailyfunnel"]
+PARTNERS = [  # P11: partner records, agreements, reports, demo links, partner 3D files (+re-auth on writes)
+    "partners.view_brandpartner",
+    "partners.add_brandpartner",
+    "partners.change_brandpartner",
+    "partners.change_partneragreement",
+    "partners.view_brandreport",
+    "partners.add_brandreport",
+]
+SOURCE_MIGRATE = [
+    "partners.add_sourcemigration",
+    "partners.change_partnersettings",
+]  # Super Admin (docs/05 §2.13)  # P10-T05 brand/product funnel
 LOOKS_AND_RECOMMENDATIONS = [  # P10: editorial looks and the ranker's weights / on-off switch
     "engagement.view_savedlook",
     "engagement.add_savedlook",
@@ -141,6 +153,8 @@ MATRIX: dict[str, list[str]] = {
     "homepage": HOMEPAGE,
     "affiliate_report": AFFILIATE_REPORT,
     "funnel_report": FUNNEL_REPORT,
+    "partners": PARTNERS,
+    "source_migrate": SOURCE_MIGRATE,
     "looks_and_recommendations": LOOKS_AND_RECOMMENDATIONS,
     "site_settings": SITE_SETTINGS,
 }
@@ -159,7 +173,7 @@ ROLES: dict[str, list[str]] = {
     + LOOKS_AND_RECOMMENDATIONS,
     ASSET_REVIEWER: ASSETS_VIEW + ASSET_GENERATE + ASSET_REVIEW,
     BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES + SUBSCRIPTIONS_VIEW + RECONCILE + REFUND,
-    PARTNER_MANAGER: SOURCES_VIEW + TAKEDOWN + AFFILIATE_REPORT + FUNNEL_REPORT,
+    PARTNER_MANAGER: SOURCES_VIEW + TAKEDOWN + AFFILIATE_REPORT + FUNNEL_REPORT + PARTNERS,
     SUPER_ADMIN: VIEW_PEOPLE
     + MANAGE_USERS
     + LANGUAGES_AND_TRANSLATIONS
@@ -187,5 +201,7 @@ ROLES: dict[str, list[str]] = {
     + AFFILIATE_REPORT
     + FUNNEL_REPORT
     + LOOKS_AND_RECOMMENDATIONS
+    + PARTNERS
+    + SOURCE_MIGRATE
     + SITE_SETTINGS,
 }

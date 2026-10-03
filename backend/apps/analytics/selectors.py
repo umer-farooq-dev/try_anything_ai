@@ -1,10 +1,11 @@
 """Read side: the daily funnel (P10-T05) for the console and partner reports, and popularity for the ranker."""
 
-from datetime import date
+from datetime import UTC, date, datetime, time, timedelta
 
-from django.db.models import F, Sum
+from django.db.models import Count, F, Sum
 
-from .models import DailyFunnel
+from .enums import EventName
+from .models import DailyFunnel, Event
 
 METRICS = ("views", "tryon_starts", "tryon_renders", "vton_results", "saves", "outbound_clicks")
 
@@ -34,3 +35,13 @@ def funnel_by_product(brand_id: int, start: date, end: date) -> list[dict]:
 
 def funnel_total(start: date, end: date) -> dict:
     return DailyFunnel.objects.filter(day__gte=start, day__lte=end).aggregate(**{n: Sum(n) for n in METRICS})
+
+
+def brand_activity(brand_id: int, start: date, end: date) -> dict:
+    """Partner reports (P11-T02): brand page views and the device mix of the brand's page and product views."""
+    since = datetime.combine(start, time.min, tzinfo=UTC)
+    until = datetime.combine(end, time.min, tzinfo=UTC) + timedelta(days=1)
+    rows = Event.objects.filter(brand_id=brand_id, occurred_at__gte=since, occurred_at__lt=until,
+                                name__in=[EventName.BRAND_VIEW, EventName.PDP_VIEW])  # fmt: skip
+    devices = dict(rows.values_list("device_class").annotate(n=Count("id")).values_list("device_class", "n"))
+    return {"brand_views": rows.filter(name=EventName.BRAND_VIEW).count(), "devices": devices}

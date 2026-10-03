@@ -51,6 +51,13 @@ NAV = (
         ),
     ),
     Group(
+        "control.nav.partners_group",
+        (
+            Item("control.nav.partners", "iconoir-community", "control:partners", "partners.view_brandpartner"),
+            Item("control.nav.takedowns", "iconoir-timer", "control:takedowns", "partners.view_brandpartner"),
+        ),
+    ),
+    Group(
         "control.nav.sources_group",
         (
             Item("control.nav.sources", "iconoir-database", "control:sources", "ingestion.view_merchantsource"),
@@ -170,6 +177,12 @@ NAV = (
                 "localization.change_machinetranslationconfig",
             ),
             Item(
+                "control.nav.partner_settings",
+                "iconoir-settings",
+                "control:partner_settings",
+                "partners.change_partnersettings",
+            ),
+            Item(
                 "control.nav.recommendations",
                 "iconoir-light-bulb",
                 "control:recommendations",
@@ -195,7 +208,7 @@ ADVANCED = frozenset({
     "control:asset_jobs", "control:asset_settings", "control:model_registry", "control:live_settings",
     "control:admins", "control:roles", "control:site_settings", "control:gpu_service", "control:payment_gateways",
     "control:login_providers", "control:consent_policies", "control:machine_translation", "control:bot_protection",
-    "control:recommendations",
+    "control:recommendations", "control:partner_settings",
 })  # fmt: skip
 
 

@@ -1,0 +1,66 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{{ partner.brand.name }}{% endblock %}
+{% block page_title %}{{ partner.brand.name }}{% endblock %}
+{% block page_content %}
+{% with status_key='control.partners.status.'|add:partner.status %}
+<div class="d-flex flex-wrap align-items-center gap-2 pt-3 mb-3">
+    <a href="{% url 'control:partners' %}" class="me-auto">← {% t 'control.nav.partners' %}</a>
+    <span class="badge bg-secondary">{% t status_key %}</span>
+    {% if perms.partners.change_brandpartner %}{% for to in moves %}{% with key='control.partners.move.'|add:to %}<form method="post" action="{% url 'control:partner_update' partner.public_id %}">{% csrf_token %}<input type="hidden" name="to" value="{{ to }}"><button class="btn btn-sm btn-outline-primary" type="submit">{% t key %}</button></form>{% endwith %}{% endfor %}{% endif %}
+</div>
+{% endwith %}
+<div class="row">
+<div class="col-lg-6">
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.partners.contact' %}</h4></div><div class="card-body">
+        <form method="post" action="{% url 'control:partner_update' partner.public_id %}">{% csrf_token %}{% include 'control/pages/partners/_contact.html' %}{% if perms.partners.change_brandpartner %}<button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>{% endif %}</form>
+    </div></div>
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.partners.demo' %}</h4></div><div class="card-body">
+        <p class="form-text">{% t 'control.partners.demo_help' days=demo_days %}</p>
+        {% if demo_url %}<input class="form-control" readonly value="{{ demo_url }}" aria-label="{% t 'control.partners.demo' %}">{% else %}<a class="btn btn-sm btn-outline-primary" href="?demo=1">{% t 'control.partners.demo_make' %}</a>{% endif %}
+    </div></div>
+    {% if perms.partners.change_brandpartner %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.partners.upload' %}</h4></div><div class="card-body">
+        <p class="form-text">{% t 'control.partners.upload_help' %}</p>
+        <form method="post" action="{% url 'control:partner_upload' partner.public_id %}" enctype="multipart/form-data">{% csrf_token %}
+            <div class="mb-2"><label class="form-label" for="u-p">{% t 'control.partners.product_link' %}</label><input class="form-control" id="u-p" name="product" required></div>
+            <div class="mb-2"><label class="form-label" for="u-f">{% t 'control.partners.file' %}</label><input class="form-control" id="u-f" name="file" type="file" accept=".glb" required></div>
+            <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="rescale" id="u-r"><label class="form-check-label" for="u-r">{% t 'control.partners.rescale' %}</label></div>
+            <button class="btn btn-primary" type="submit">{% t 'control.partners.upload_go' %}</button>
+        </form>
+    </div></div>{% endif %}
+</div>
+<div class="col-lg-6">
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.partners.agreements' %}</h4></div><div class="card-body">
+        {% for agreement in agreements %}<div class="border-bottom pb-2 mb-2"><strong>{{ agreement.starts_at|date:'Y-m-d' }} – {{ agreement.ends_at|date:'Y-m-d'|default:'…' }}</strong>{% if agreement.rights_revoked_at %} <span class="badge bg-light text-dark">{% t 'control.partners.ended' %}</span>{% endif %}
+            <div class="small">{% for right, on in agreement.rights.items %}{% if on %}{% with key='control.partners.right.'|add:right %}<span class="badge bg-success-subtle text-success me-1">{% t key %}</span>{% endwith %}{% endif %}{% endfor %}</div>
+            {% if agreement.commission_terms %}<div class="small text-muted">{{ agreement.commission_terms|linebreaksbr }}</div>{% endif %}</div>
+        {% empty %}<p class="text-muted">{% t 'control.partners.no_agreements' %}</p>{% endfor %}
+        {% if perms.partners.change_partneragreement %}<form method="post" action="{% url 'control:partner_agreement' partner.public_id %}" class="mt-3">{% csrf_token %}
+            <div class="row g-2 mb-2"><div class="col"><label class="form-label" for="a-s">{% t 'control.partners.starts' %}</label><input class="form-control" id="a-s" name="starts_at" type="date" required></div>
+            <div class="col"><label class="form-label" for="a-e">{% t 'control.partners.ends' %}</label><input class="form-control" id="a-e" name="ends_at" type="date"></div></div>
+            <fieldset class="mb-2"><legend class="form-label fs-6">{% t 'control.partners.rights' %}</legend>{% for right in rights %}{% with key='control.partners.right.'|add:right %}<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="right_{{ right }}" id="a-{{ right }}"><label class="form-check-label" for="a-{{ right }}">{% t key %}</label></div>{% endwith %}{% endfor %}</fieldset>
+            <div class="mb-2"><label class="form-label" for="a-c">{% t 'control.partners.commission' %}</label><textarea class="form-control" id="a-c" name="commission_terms" rows="2"></textarea></div>
+            <button class="btn btn-primary" type="submit">{% t 'control.partners.add_agreement' %}</button>
+        </form>{% endif %}
+    </div></div>
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.partners.reports' %}</h4></div><div class="card-body">
+        <ul class="list-unstyled">{% for report in reports %}<li class="py-1">{{ report.period_start|date:'Y-m-d' }} – {{ report.period_end|date:'Y-m-d' }} · <a href="{% url 'control:partner_report' partner.public_id report.public_id %}" target="_blank" rel="noopener">{% t 'control.partners.open_report' %}</a></li>{% empty %}<li class="text-muted">{% t 'control.partners.no_reports' %}</li>{% endfor %}</ul>
+        {% if perms.partners.add_brandreport %}<form method="post" action="{% url 'control:partner_report_generate' partner.public_id %}" class="row g-2 align-items-end">{% csrf_token %}
+            <div class="col"><label class="form-label" for="r-s">{% t 'control.partners.starts' %}</label><input class="form-control" id="r-s" name="period_start" type="date" required></div>
+            <div class="col"><label class="form-label" for="r-e">{% t 'control.partners.ends' %}</label><input class="form-control" id="r-e" name="period_end" type="date" max="{{ today|date:'Y-m-d' }}" required></div>
+            <div class="col-auto"><button class="btn btn-primary" type="submit">{% t 'control.partners.make_report' %}</button></div>
+        </form>{% endif %}
+    </div></div>
+    <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.partners.migrate' %}</h4></div><div class="card-body">
+        <p class="form-text">{% t 'control.partners.migrate_help' %}</p>
+        {% if perms.partners.add_sourcemigration and sources|length > 1 %}<form method="post" action="{% url 'control:partner_migrate' partner.public_id %}" class="row g-2 align-items-end">{% csrf_token %}
+            <div class="col"><label class="form-label" for="m-s">{% t 'control.partners.from_source' %}</label><select class="form-select" id="m-s" name="source">{% for s in sources %}<option value="{{ s.public_id }}">{{ s.name }} ({{ s.type }}, {{ s.status }})</option>{% endfor %}</select></div>
+            <div class="col"><label class="form-label" for="m-t">{% t 'control.partners.to_source' %}</label><select class="form-select" id="m-t" name="target">{% for s in sources %}{% if s.type == 'PARTNER_API' or s.type == 'BRAND_API' %}<option value="{{ s.public_id }}">{{ s.name }} ({{ s.status }})</option>{% endif %}{% endfor %}</select></div>
+            <div class="col-auto"><button class="btn btn-primary" type="submit">{% t 'control.partners.migrate_go' %}</button></div>
+        </form>{% endif %}
+        {% for m in migrations %}<div class="border-top pt-2 mt-2 small"><strong>{{ m.source.name }} → {{ m.target.name }}</strong> · {{ m.created_at|date:'Y-m-d H:i' }} · {% t 'control.partners.migrated' matched=m.matched new=m.new_items %}
+            {% if m.unmatched %}<details><summary>{% t 'control.partners.unmatched' count=m.unmatched|length %}</summary><ul>{% for row in m.unmatched %}<li>{{ row.title }} · {{ row.sku|default:'—' }} · {{ row.gtin|default:'—' }}</li>{% endfor %}</ul></details>{% endif %}</div>{% endfor %}
+    </div></div>
+</div>
+</div>
+{% endblock %}

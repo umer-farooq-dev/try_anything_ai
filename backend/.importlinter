@@ -208,6 +208,27 @@ forbidden_modules =
 ignore_imports =
     apps.engagement.tests.** -> apps.**
 
+[importlinter:contract:partners-depends-on-catalog-ingestion-analytics-assets]
+name = partners imports core, localization, catalog, ingestion, analytics selectors and assets only
+type = forbidden
+source_modules = apps.partners
+forbidden_modules =
+    apps.accounts
+    apps.content
+    apps.affiliate
+    apps.subscriptions
+    apps.billing
+    apps.tryon.services
+    apps.tryon.api
+    apps.engagement
+    apps.analytics.services
+    apps.analytics.api
+    apps.website
+    apps.control
+allow_indirect_imports = True
+ignore_imports =
+    apps.partners.tests.** -> apps.**
+
 [importlinter:contract:catalog-never-imports-affiliate]
 name = catalog never imports affiliate
 type = forbidden
@@ -232,6 +253,7 @@ source_modules =
     apps.assets
     apps.tryon
     apps.engagement
+    apps.partners
 forbidden_modules =
     apps.website
     apps.control

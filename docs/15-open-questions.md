@@ -109,3 +109,13 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
 - Recommendation: decide after the first 3–5 target languages are chosen; start with the Fake provider.
 - Answer (founder, 2026-10-01): both, chosen in the console. System settings → Machine translation holds the provider (DeepL or Google Cloud Translation), its API key (encrypted, write-only, ADR-031), the on/off switch `auto_translate` and `auto_publish_machine`. Switching provider needs that provider's key. A no-network Fake provider is offered only in local/test settings.
 - Status: RESOLVED
+
+### OQ-13: PDF library for brand reports (P11-T03)
+- Raised by: Claude Code - Date: 2026-10-03 - Phase/task: P11-T03
+- Blocking: the PDF file only. Reports are generated and exported now as a self-contained, print-ready HTML file
+  in the `exports` bucket behind a signed link; "Print → Save as PDF" in a browser gives the PDF.
+- Question: may we add a server-side HTML → PDF library (not in docs/13 §9)?
+- Options: WeasyPrint (BSD, pure Python + system Pango libraries in the image), a headless Chromium print via the
+  Playwright already used for scraping (no new dependency, heavier), or keep HTML only.
+- Recommendation: Playwright print in the worker (no new dependency) when PDF is needed.
+- Status: OPEN

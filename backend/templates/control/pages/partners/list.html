@@ -1,0 +1,23 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.partners' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.partners' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.partners.intro' %}</p>
+{% if expiring %}<div class="alert alert-warning" role="alert"><strong>{% t 'control.partners.expiring' days=days %}</strong>
+    <ul class="mb-0">{% for agreement in expiring %}<li><a href="{% url 'control:partner' agreement.partner.public_id %}">{{ agreement.partner.brand.name }}</a> — {{ agreement.ends_at|date:'Y-m-d' }}</li>{% endfor %}</ul></div>{% endif %}
+<div class="row">
+<div class="col-lg-8"><div class="card"><div class="card-body pt-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th scope="col">{% t 'control.funnel.brand' %}</th><th scope="col">{% t 'control.partners.status' %}</th><th scope="col">{% t 'control.partners.owner' %}</th></tr></thead>
+    <tbody>{% for partner in partners %}{% with key='control.partners.status.'|add:partner.status %}<tr><th scope="row"><a href="{% url 'control:partner' partner.public_id %}">{{ partner.brand.name }}</a></th><td>{% t key %}</td><td>{{ partner.owner.email|default:'—' }}</td></tr>{% endwith %}
+    {% empty %}<tr><td colspan="3" class="text-muted">{% t 'control.partners.none' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div></div>
+{% if perms.partners.add_brandpartner %}<div class="col-lg-4"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.partners.new' %}</h4></div><div class="card-body">
+    <form method="post">{% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="p-brand">{% t 'control.funnel.brand' %}</label><select class="form-select" id="p-brand" name="brand" required>{% for brand in brands %}<option value="{{ brand.public_id }}">{{ brand.name }}</option>{% endfor %}</select></div>
+        {% include 'control/pages/partners/_contact.html' %}
+        <button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+    </form>
+</div></div></div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.partner_settings' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.partner_settings' %}{% endblock %}
+{% block page_content %}
+<form method="post" class="pt-3">{% csrf_token %}
+<div class="card"><div class="card-body row g-3">
+    {% for name, low, high, value in fields %}{% with label='control.partners.setting.'|add:name %}<div class="col-md-3"><label class="form-label" for="ps-{{ name }}">{% t label %}</label><input class="form-control" id="ps-{{ name }}" name="{{ name }}" type="number" min="{{ low }}" max="{{ high }}" value="{{ value }}"></div>{% endwith %}{% endfor %}
+</div></div>
+<button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+</form>
+{% endblock %}

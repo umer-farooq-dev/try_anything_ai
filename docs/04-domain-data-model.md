@@ -649,6 +649,14 @@ by event_id); try-on starts/renders = live TryOnSession rows; outbound clicks = 
   affiliate}, commission_terms Text, starts_at, ends_at, document_key`.
 - **BrandReport** (prefix `rpt`): `partner FK, period_start, period_end, metrics JSON (schema in phase-11),
   object_key (exports), generated_by, generated_at`.
+- Phase 11 additions: PartnerAgreement adds `rights_revoked_at` (the end-of-agreement flow ran once).
+  **SourceMigration**: `source FK, target FK (MerchantSource), matched, new_items, unmatched JSON [{variant,
+  product, title, gtin, sku, url}], created_by` (P11-T05 record for manual review).
+  **PartnerSettings** (singleton pk=1): `min_cohort 20, expiry_warning_days 30, demo_link_days 14,
+  takedown_sla_hours 24`. Report `conversions` is `null` until affiliate-network conversions are connected.
+- End of agreement: a daily Beat task `partners.end_agreements` (and ending the partnership) revokes media rights
+  when the agreement granted `media_display` and no newer agreement covers the partner: the brand's PARTNER_API
+  source policies lose display/store/transform and their images are hidden and stored copies deleted.
 
 ---
 

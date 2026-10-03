@@ -1,0 +1,25 @@
+KEYS = {
+    # Brand report export (P11-T03) — read by the brand
+    "partners.report.title": "Performance report",
+    "partners.report.privacy": 'Totals only. Counts below the privacy threshold are shown as "<N".',
+    "partners.report.views": "Brand and product views",
+    "partners.report.pdp_views": "Product page views",
+    "partners.report.tryon_starts": "Try-ons started",
+    "partners.report.tryon_renders": "Try-ons shown",
+    "partners.report.vton_results": "Photo try-ons",
+    "partners.report.saves": "Saves",
+    "partners.report.outbound_clicks": "Clicks to your shop",
+    "partners.report.conversions": "Sales (not tracked yet)",
+    "partners.report.top_products": "Top products",
+    "partners.report.product": "Product",
+    "partners.report.top_colors": "Top colours",
+    "partners.report.devices": "Devices",
+    "partners.report.too_few": "Not enough activity in this period to show.",
+    "partners.report.footer": "TryAnything AI",
+    # Demo showcase page (P11-T04)
+    "partners.demo.title": "{brand} on TryAnything AI",
+    "partners.demo.intro": "A preview of how your products look and try on for shoppers.",
+    "partners.demo.tryon": "Products you can try on",
+    "partners.demo.all": "More products",
+    "partners.demo.expired": "This preview link has expired or is not valid.",
+}

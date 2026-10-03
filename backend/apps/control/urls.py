@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import assets, billing, catalog, content, engagement, live, sources, views
+from . import assets, billing, catalog, content, engagement, live, partners, sources, views
 from . import localization as l10n
 
 app_name = "control"
@@ -66,6 +66,16 @@ urlpatterns = [
     path("catalog/home/", catalog.homepage, name="homepage"),
     path("reports/affiliate-clicks/", views.affiliate_clicks, name="affiliate_clicks"),
     path("reports/funnel/", engagement.funnel, name="funnel"),
+    path("partners/", partners.partner_list, name="partners"),
+    path("partners/takedowns/", partners.takedowns, name="takedowns"),
+    path("partners/<str:public_id>/", partners.partner_detail, name="partner"),
+    path("partners/<str:public_id>/update/", partners.partner_update, name="partner_update"),
+    path("partners/<str:public_id>/agreements/", partners.agreement_save, name="partner_agreement"),
+    path("partners/<str:public_id>/reports/", partners.report_generate, name="partner_report_generate"),
+    path("partners/<str:public_id>/reports/<str:report_id>/", partners.report_download, name="partner_report"),
+    path("partners/<str:public_id>/upload/", partners.partner_upload, name="partner_upload"),
+    path("partners/<str:public_id>/migrate/", partners.source_migrate, name="partner_migrate"),
+    path("settings/partners/", partners.partner_settings, name="partner_settings"),
     path("catalog/looks/", engagement.looks, name="looks"),
     path("catalog/looks/<str:public_id>/", engagement.look, name="look"),
     path("catalog/looks/<str:public_id>/delete/", engagement.delete_look, name="look_delete"),

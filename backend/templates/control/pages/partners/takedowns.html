@@ -1,0 +1,15 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.takedowns' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.takedowns' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.takedowns.intro' hours=sla %}</p>
+<div class="card"><div class="card-body pt-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th scope="col">{% t 'control.takedowns.source' %}</th><th scope="col">{% t 'control.takedowns.reason' %}</th><th scope="col">{% t 'control.takedowns.requested' %}</th><th scope="col">{% t 'control.takedowns.done' %}</th><th scope="col" class="text-end">{% t 'control.takedowns.hours' %}</th><th scope="col">{% t 'control.takedowns.sla' %}</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+        <td><a href="{% url 'control:source_detail' row.source %}">{{ row.source }}</a></td><td>{{ row.reason }}</td><td>{{ row.requested_at|date:'Y-m-d H:i' }}</td>
+        <td>{% if row.done_at %}{{ row.done_at|date:'Y-m-d H:i' }}{% else %}{% t 'control.takedowns.pending' %}{% endif %}</td><td class="text-end">{{ row.hours }}</td>
+        <td>{% if row.within_sla %}<span class="badge bg-success">{% t 'control.takedowns.ok' %}</span>{% else %}<span class="badge bg-danger">{% t 'control.takedowns.late' %}</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="text-muted">{% t 'control.takedowns.none' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+{% endblock %}

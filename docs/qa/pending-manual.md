@@ -18,6 +18,10 @@ has the details; this page is the single list to work through.
 | 11 | 8 | Choose a dress try-on model whose licence allows commercial use | Founder + Claude Code | Licence check |
 | 12 | 9 | Watch device QA (slow wrist rotation, skin tones, light, both hands) and the watch template strap for 3D | Founder / Claude Code | Staging; GPU for 3D |
 | 14 | 10 | Turn on recommendations (console → Advanced → Recommendations) after real products are imported; add a few editorial looks | Founder | Real catalog |
+| 15 | 11 | Review one real brand report (Partners → brand → Make report) | Founder | Real traffic |
+| 16 | 11 | Move one brand from scraping to its official API (Partners → brand → Move) | Founder + Claude Code | A brand's API access |
+| 17 | 11 | Takedown drill: take a test source down and check it finishes within 24 h on the Takedowns board | Founder | Staging |
+| 18 | 11 | Decide the PDF library for brand reports (OQ-13); HTML export works now | Founder | — |
 | 13 | 9 | Run gpu_service on the Contabo VPS in CPU mode (rembg only) for 2D cut-outs; register rembg in AI model licences | Claude Code + founder | Staging |
 
 Laptop testing: the local website (port 8017) and local storage (port 9000) stop after two hours or a restart, and

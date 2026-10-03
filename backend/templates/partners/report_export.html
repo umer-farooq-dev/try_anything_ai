@@ -1,0 +1,33 @@
+{% load localization %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand.name }} · {% t 'partners.report.title' %}</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1d1f;max-width:860px;margin:32px auto;padding:0 16px;line-height:1.5}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}
+.muted{color:#6b6b70;font-size:13px}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e3e3e6}td.n,th.n{text-align:right}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.box{border:1px solid #e3e3e6;border-radius:8px;padding:12px}.box b{display:block;font-size:22px}
+@media print{body{margin:0}}
+</style></head><body>
+<h1>{{ brand.name }} — {% t 'partners.report.title' %}</h1>
+<p class="muted">{{ m.period.start }} – {{ m.period.end }} · {% t 'partners.report.privacy' %}</p>
+<div class="grid">
+    <div class="box"><span class="muted">{% t 'partners.report.views' %}</span><b>{{ m.views }}</b></div>
+    <div class="box"><span class="muted">{% t 'partners.report.pdp_views' %}</span><b>{{ m.pdp_views }}</b></div>
+    <div class="box"><span class="muted">{% t 'partners.report.tryon_starts' %}</span><b>{{ m.tryon_starts }}</b></div>
+    <div class="box"><span class="muted">{% t 'partners.report.tryon_renders' %}</span><b>{{ m.tryon_renders }}</b></div>
+    <div class="box"><span class="muted">{% t 'partners.report.vton_results' %}</span><b>{{ m.vton_results }}</b></div>
+    <div class="box"><span class="muted">{% t 'partners.report.saves' %}</span><b>{{ m.saves }}</b></div>
+    <div class="box"><span class="muted">{% t 'partners.report.outbound_clicks' %}</span><b>{{ m.outbound_clicks }}</b></div>
+    <div class="box"><span class="muted">{% t 'partners.report.conversions' %}</span><b>{% if m.conversions is None %}—{% else %}{{ m.conversions }}{% endif %}</b></div>
+</div>
+<h2>{% t 'partners.report.top_products' %}</h2>
+<table><thead><tr><th>{% t 'partners.report.product' %}</th><th class="n">{% t 'partners.report.pdp_views' %}</th><th class="n">{% t 'partners.report.tryon_starts' %}</th><th class="n">{% t 'partners.report.saves' %}</th><th class="n">{% t 'partners.report.outbound_clicks' %}</th></tr></thead>
+<tbody>{% for row in m.top_products %}<tr><td>{{ row.title }}</td><td class="n">{{ row.views }}</td><td class="n">{{ row.tryon_starts }}</td><td class="n">{{ row.saves }}</td><td class="n">{{ row.outbound_clicks }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">{% t 'partners.report.too_few' %}</td></tr>{% endfor %}</tbody></table>
+<h2>{% t 'partners.report.top_colors' %}</h2>
+<table><tbody>{% for row in m.top_colors %}{% with key='catalog.color.'|add:row.color %}<tr><td>{% t key %}</td><td class="n">{{ row.views }}</td></tr>{% endwith %}{% empty %}<tr><td class="muted">{% t 'partners.report.too_few' %}</td></tr>{% endfor %}</tbody></table>
+<h2>{% t 'partners.report.devices' %}</h2>
+<table><tbody>{% for device, count in m.device_mix.items %}<tr><td>{{ device }}</td><td class="n">{{ count }}</td></tr>{% empty %}<tr><td class="muted">{% t 'partners.report.too_few' %}</td></tr>{% endfor %}</tbody></table>
+<p class="muted">{% t 'partners.report.footer' %} · {{ report.public_id }}</p>
+</body></html>
