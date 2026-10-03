@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import account, billing, catalog
+from . import account, billing, catalog, engagement
 from .views import content_page
 
 app_name = "website"
@@ -28,6 +28,9 @@ urlpatterns = [
     path("account/sessions/<int:session_id>/revoke/", account.revoke_session, name="account_revoke_session"),
     path("account/sessions/revoke-others/", account.revoke_other_sessions, name="account_revoke_others"),
     path("account/privacy/", account.privacy, name="account_privacy"),
+    path("account/style/", engagement.style_profile, name="account_style"),
+    path("account/style/reset/", engagement.reset_style_profile, name="account_style_reset"),
+    path("saved/", engagement.saved, name="saved"),
     path("pages/<slug:slug>/", content_page, name="page"),
     path("bot/", content_page, {"slug": "bot"}, name="bot"),  # crawler info + removal contact (docs/09)
 ]

@@ -45,3 +45,13 @@ def alignment_reports(*, open_only: bool = True):
 
 def device_checks(version):
     return DeviceCheck.objects.filter(asset_version=version).select_related("checked_by")
+
+
+def sessions_per_product(start, end) -> dict[int, dict]:
+    """P10-T05 funnel: {product id: {"started": n, "rendered": n}} for sessions started in [start, end)."""
+    rows = (
+        TryOnSession.objects.filter(started_at__gte=start, started_at__lt=end)
+        .values("product_id")
+        .annotate(started=Count("id"), rendered=Count("id", filter=Q(rendered_at__isnull=False)))
+    )
+    return {row["product_id"]: {"started": row["started"], "rendered": row["rendered"]} for row in rows}

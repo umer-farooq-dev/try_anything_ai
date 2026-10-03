@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import assets, billing, catalog, content, live, sources, views
+from . import assets, billing, catalog, content, engagement, live, sources, views
 from . import localization as l10n
 
 app_name = "control"
@@ -65,6 +65,11 @@ urlpatterns = [
     path("settings/site/", catalog.site_settings, name="site_settings"),
     path("catalog/home/", catalog.homepage, name="homepage"),
     path("reports/affiliate-clicks/", views.affiliate_clicks, name="affiliate_clicks"),
+    path("reports/funnel/", engagement.funnel, name="funnel"),
+    path("catalog/looks/", engagement.looks, name="looks"),
+    path("catalog/looks/<str:public_id>/", engagement.look, name="look"),
+    path("catalog/looks/<str:public_id>/delete/", engagement.delete_look, name="look_delete"),
+    path("settings/recommendations/", engagement.recommendations, name="recommendations"),
     path("sources/", sources.sources, name="sources"),
     path("sources/new/", sources.source_new, name="source_new"),
     path("sources/health/", sources.health, name="source_health"),

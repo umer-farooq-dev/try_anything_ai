@@ -30,10 +30,25 @@
                 {% if best %}<a class="btn btn-secondary btnhover" href="{{ buy_url }}" data-outbound target="_blank" rel="sponsored noopener noreferrer">{% t 'site.pdp.buy' brand=product.brand.name %}</a>{% endif %}
                 {% if live_tryon %}<a class="btn btn-outline-secondary btnhover" href="{% url 'website:try_on' product.slug %}" data-tryon-cta>{% t 'site.pdp.tryon_live' %}</a>{% elif product.tryon_mode == 'PHOTO_GENERATIVE' or product.tryon_mode == 'LIVE_2D' %}<button class="btn btn-outline-secondary" type="button" disabled>{% t 'site.pdp.tryon_soon' %}</button>{% endif %}
             </div>
+            <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-favorite="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}" aria-pressed="{% if is_favorite %}true{% else %}false{% endif %}">{% if is_favorite %}{% t 'saved.saved' %}{% else %}{% t 'saved.save' %}{% endif %}</button>
+                <form class="d-flex flex-wrap gap-2" data-add-to-look="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}">
+                    <label class="visually-hidden" for="look-pick">{% t 'saved.add_to_look' %}</label>
+                    <select class="form-select form-select-sm w-auto" id="look-pick" name="look"><option value="">{% t 'saved.new_look' %}</option>{% for look in looks %}<option value="{{ look.public_id }}">{{ look.title }}</option>{% endfor %}</select>
+                    <label class="visually-hidden" for="look-title">{% t 'saved.look_title' %}</label>
+                    <input class="form-control form-control-sm w-auto" id="look-title" name="title" maxlength="80" placeholder="{% t 'saved.look_title' %}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">{% t 'saved.add_to_look' %}</button>
+                </form>
+            </div>
+            <p class="small text-success" data-engagement-msg role="status" hidden></p>
             <p class="small text-muted">{% t 'site.pdp.affiliate_disclosure' %}</p>
             {% if product.description %}<div class="pdp-description mt-4"><h2 class="h5">{% t 'site.pdp.details' %}</h2><p>{{ product.description|linebreaksbr }}</p></div>{% endif %}
         </div>
     </div>
 </div></section>
+{% if recommended %}<section class="content-inner-3 pt-0"><div class="container">
+    <h2 class="title mb-4">{% t 'site.pdp.recommended' %}</h2>
+    {% include 'storefront/partials/recommended.html' with rows=recommended %}
+</div></section>{% endif %}
 {% endblock %}
-{% block scripts %}{% if viewer %}<script type="module" src="{% static 'vendor/model-viewer/model-viewer.min.js' %}"></script>{% endif %}<script src="{% static 'storefront/js/pdp.js' %}" defer></script>{% endblock %}
+{% block scripts %}{% if viewer %}<script type="module" src="{% static 'vendor/model-viewer/model-viewer.min.js' %}"></script>{% endif %}<script src="{% static 'storefront/js/pdp.js' %}" defer></script>{% i18n_script 'saved' %}<script type="module" src="{% static 'storefront/js/engagement.js' %}"></script>{% endblock %}

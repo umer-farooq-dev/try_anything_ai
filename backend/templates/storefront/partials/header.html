@@ -22,6 +22,7 @@
                     <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">{% t 'site.locale.apply' %}</button></noscript>
                 </form>
             </li>
+            <li><a class="btn btn-outline-secondary btnhover" href="{% url 'website:saved' %}">{% t 'site.nav.saved' %}</a></li>
             {% if request.user.is_authenticated %}
             <li><a class="btn btn-secondary btnhover" href="{% url 'website:account_dashboard' %}">{% t 'site.nav.account' %}</a></li>
             {% else %}

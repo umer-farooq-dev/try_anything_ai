@@ -1,0 +1,18 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.funnel' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.funnel' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex flex-wrap align-items-center gap-2 pt-3 mb-3">
+    <p class="text-muted mb-0 me-auto">{% if brand %}<a href="?days={{ days }}">← {% t 'control.funnel.all_brands' %}</a> · {{ brand.name }}{% else %}{% t 'control.funnel.intro' %}{% endif %}</p>
+    {% for option in day_options %}<a class="btn btn-sm {% if option == days %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?days={{ option }}{% if brand %}&amp;brand={{ brand.public_id }}{% endif %}">{% t 'control.live.days' days=option %}</a>{% endfor %}
+</div>
+<div class="card"><div class="card-body pt-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th scope="col">{% if brand %}{% t 'control.live.product' %}{% else %}{% t 'control.funnel.brand' %}{% endif %}</th><th scope="col" class="text-end">{% t 'control.funnel.views' %}</th><th scope="col" class="text-end">{% t 'control.funnel.tryon_starts' %}</th><th scope="col" class="text-end">{% t 'control.funnel.tryon_renders' %}</th><th scope="col" class="text-end">{% t 'control.funnel.vton_results' %}</th><th scope="col" class="text-end">{% t 'control.funnel.saves' %}</th><th scope="col" class="text-end">{% t 'control.funnel.outbound_clicks' %}</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+        <th scope="row">{% if brand %}<a href="{% url 'website:product' row.product__slug %}" target="_blank" rel="noopener">{{ row.product__title }}</a>{% else %}<a href="?days={{ days }}&amp;brand={{ row.brand__public_id }}">{{ row.brand__name }}</a>{% endif %}</th>
+        <td class="text-end">{{ row.views }}</td><td class="text-end">{{ row.tryon_starts }}</td><td class="text-end">{{ row.tryon_renders }}</td><td class="text-end">{{ row.vton_results }}</td><td class="text-end">{{ row.saves }}</td><td class="text-end">{{ row.outbound_clicks }}</td>
+    </tr>{% empty %}<tr><td colspan="7" class="text-muted">{% t 'control.funnel.none' %}</td></tr>{% endfor %}</tbody>
+    {% if not brand and rows %}<tfoot><tr class="fw-semibold"><th scope="row">{% t 'control.funnel.total' %}</th><td class="text-end">{{ total.views }}</td><td class="text-end">{{ total.tryon_starts }}</td><td class="text-end">{{ total.tryon_renders }}</td><td class="text-end">{{ total.vton_results }}</td><td class="text-end">{{ total.saves }}</td><td class="text-end">{{ total.outbound_clicks }}</td></tr></tfoot>{% endif %}
+</table></div><p class="form-text mb-0 mt-2">{% t 'control.funnel.help' %}</p></div></div>
+{% endblock %}

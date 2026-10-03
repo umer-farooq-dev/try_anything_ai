@@ -1,0 +1,1 @@
+{% load localization %}<div class="row">{% for row in rows %}<div class="col-6 col-xl-3 col-lg-4 col-md-4 m-b30">{% include 'storefront/partials/product_card.html' with product=row.product reason=row.reason_text %}</div>{% endfor %}</div>

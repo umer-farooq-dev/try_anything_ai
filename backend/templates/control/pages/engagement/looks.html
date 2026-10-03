@@ -1,0 +1,17 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.looks' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.looks' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.looks.intro' %}</p>
+<div class="row">
+<div class="col-lg-7"><div class="card"><div class="card-body pt-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th scope="col">{% t 'control.looks.title' %}</th><th scope="col">{% t 'control.looks.products' %}</th><th scope="col">{% t 'control.looks.updated' %}</th></tr></thead>
+    <tbody>{% for look in looks %}<tr><th scope="row"><a href="{% url 'control:look' look.public_id %}">{{ look.title }}</a></th><td>{% for item in look.items.all %}{{ item.product.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{{ look.updated_at|date:'Y-m-d' }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="text-muted">{% t 'control.looks.none' %}</td></tr>{% endfor %}</tbody>
+</table></div></div></div></div>
+{% if perms.engagement.add_savedlook %}<div class="col-lg-5"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.looks.new' %}</h4></div><div class="card-body">
+    <form method="post">{% csrf_token %}{% include 'control/pages/engagement/_look_fields.html' %}<button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button></form>
+</div></div></div>{% endif %}
+</div>
+{% endblock %}

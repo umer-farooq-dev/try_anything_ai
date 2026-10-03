@@ -93,6 +93,14 @@ ASSET_SETTINGS = [  # Super Admin; GPU service and licence registry +re-auth
 ]
 HOMEPAGE = ["catalog.change_homepage"]  # Catalog → Home page (sections, hero, banners)
 AFFILIATE_REPORT = ["affiliate.view_affiliateclick"]
+FUNNEL_REPORT = ["analytics.view_dailyfunnel"]  # P10-T05 brand/product funnel
+LOOKS_AND_RECOMMENDATIONS = [  # P10: editorial looks and the ranker's weights / on-off switch
+    "engagement.view_savedlook",
+    "engagement.add_savedlook",
+    "engagement.change_savedlook",
+    "engagement.delete_savedlook",
+    "engagement.change_recommendationsettings",
+]
 SITE_SETTINGS = [  # +re-auth
     "accounts.manage_staff",  # System settings → Admins (add / edit / delete staff accounts)
     "accounts.change_loginproviderconfig",
@@ -132,6 +140,8 @@ MATRIX: dict[str, list[str]] = {
     "refund_approve": REFUND_APPROVE,
     "homepage": HOMEPAGE,
     "affiliate_report": AFFILIATE_REPORT,
+    "funnel_report": FUNNEL_REPORT,
+    "looks_and_recommendations": LOOKS_AND_RECOMMENDATIONS,
     "site_settings": SITE_SETTINGS,
 }
 
@@ -144,10 +154,12 @@ ROLES: dict[str, list[str]] = {
     + SOURCES
     + HOMEPAGE
     + ASSETS_VIEW
-    + ASSET_GENERATE,
+    + ASSET_GENERATE
+    + FUNNEL_REPORT
+    + LOOKS_AND_RECOMMENDATIONS,
     ASSET_REVIEWER: ASSETS_VIEW + ASSET_GENERATE + ASSET_REVIEW,
     BILLING_OPERATOR: ["accounts.view_user"] + CURRENCIES_AND_RATES + SUBSCRIPTIONS_VIEW + RECONCILE + REFUND,
-    PARTNER_MANAGER: SOURCES_VIEW + TAKEDOWN + AFFILIATE_REPORT,
+    PARTNER_MANAGER: SOURCES_VIEW + TAKEDOWN + AFFILIATE_REPORT + FUNNEL_REPORT,
     SUPER_ADMIN: VIEW_PEOPLE
     + MANAGE_USERS
     + LANGUAGES_AND_TRANSLATIONS
@@ -173,5 +185,7 @@ ROLES: dict[str, list[str]] = {
     + REFUND
     + REFUND_APPROVE
     + AFFILIATE_REPORT
+    + FUNNEL_REPORT
+    + LOOKS_AND_RECOMMENDATIONS
     + SITE_SETTINGS,
 }

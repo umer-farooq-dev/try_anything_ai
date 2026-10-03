@@ -15,6 +15,7 @@
                     <li><a href="{% url 'website:account_dashboard' %}"{% if active == 'dashboard' %} aria-current="page"{% endif %}>{% t 'site.account.dashboard' %}</a></li>
                     <li><a href="{% url 'website:account_billing' %}"{% if active == 'billing' %} aria-current="page"{% endif %}>{% t 'site.account.billing' %}</a></li>
                     <li><a href="{% url 'website:account_security' %}"{% if active == 'security' %} aria-current="page"{% endif %}>{% t 'site.account.security' %}</a></li>
+                    <li><a href="{% url 'website:account_style' %}"{% if active == 'style' %} aria-current="page"{% endif %}>{% t 'site.account.style' %}</a></li>
                     <li><a href="{% url 'website:account_privacy' %}"{% if active == 'privacy' %} aria-current="page"{% endif %}>{% t 'site.account.privacy' %}</a></li>
                 </ul>
                 <form method="post" action="{% url 'account_logout' %}" class="px-3 py-3">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary btnhover w-100">{% t 'site.account.sign_out' %}</button></form>

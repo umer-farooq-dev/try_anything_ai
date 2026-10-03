@@ -21,6 +21,8 @@ from apps.core.api.pagination import CursorPagination
 from apps.localization import selectors as l10n
 from apps.tryon.enums import AlignmentReason
 
+from . import engagement
+
 PAGE_SIZE = 24
 
 
@@ -72,7 +74,8 @@ def _listing(request, template: str, rows, context: dict, **fixed):
 
 def home(request):
     languages, country = _viewer(request)
-    context = catalog.home(languages, country) | {"since": catalog.new_arrival_since()}
+    context = catalog.home(languages, country) | {"since": catalog.new_arrival_since(),
+                                                  "recommended": engagement.rail(request, context="home")}  # fmt: skip
     return render(request, "storefront/pages/home.html", context)
 
 
@@ -178,7 +181,8 @@ def product(request, slug):
         "checked_at": max((offer.checked_at for offer in offers), default=None),
         "viewer": _viewer_url(found),
         "live_tryon": found.tryon_mode in ("LIVE_2D", "LIVE_3D") and assets.live_enabled(found.category.kind),
-    }
+        "since": catalog.new_arrival_since(),
+    } | engagement.pdp_context(request, found)
     return render(request, "storefront/pages/product.html", context)
 
 

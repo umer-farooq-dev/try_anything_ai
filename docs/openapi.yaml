@@ -306,6 +306,66 @@ paths:
               schema:
                 $ref: '#/components/schemas/BatchOut'
           description: ''
+  /api/v1/favorites:
+    get:
+      operationId: favorites_list
+      tags:
+      - favorites
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FavoriteOut'
+          description: ''
+    post:
+      operationId: favorites_create
+      tags:
+      - favorites
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FavoriteIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FavoriteIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FavoriteIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteOut'
+          description: ''
+  /api/v1/favorites/{product_id}:
+    delete:
+      operationId: favorites_destroy
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - favorites
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/guest/entitlements:
     get:
       operationId: guest_entitlements_retrieve
@@ -405,6 +465,117 @@ paths:
               schema:
                 $ref: '#/components/schemas/HomeOut'
           description: ''
+  /api/v1/looks:
+    get:
+      operationId: looks_list
+      tags:
+      - looks
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LookOut'
+          description: ''
+    post:
+      operationId: looks_create
+      tags:
+      - looks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LookIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LookIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LookOut'
+          description: ''
+  /api/v1/looks/{look_id}:
+    get:
+      operationId: looks_retrieve
+      parameters:
+      - in: path
+        name: look_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - looks
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LookOut'
+          description: ''
+    patch:
+      operationId: looks_partial_update
+      parameters:
+      - in: path
+        name: look_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - looks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLookPatchIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLookPatchIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLookPatchIn'
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LookOut'
+          description: ''
+    delete:
+      operationId: looks_destroy
+      parameters:
+      - in: path
+        name: look_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - looks
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/me/consents:
     get:
       operationId: me_consents_list
@@ -498,6 +669,61 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/InvoiceOut'
+          description: ''
+  /api/v1/me/style-profile:
+    get:
+      operationId: me_style_profile_retrieve
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StyleProfile'
+          description: ''
+    put:
+      operationId: me_style_profile_update
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StyleProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StyleProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StyleProfile'
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StyleProfile'
+          description: ''
+  /api/v1/me/style-profile/reset:
+    post:
+      operationId: me_style_profile_reset_create
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StyleProfile'
           description: ''
   /api/v1/me/usage:
     get:
@@ -735,6 +961,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/v1/recommendations:
+    get:
+      operationId: recommendations_list
+      parameters:
+      - in: query
+        name: context
+        schema:
+          type: string
+          enum:
+          - home
+          - pdp
+      - in: query
+        name: product
+        schema:
+          type: string
+        description: product id (prd_…) for context=pdp
+      tags:
+      - recommendations
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecommendationOut'
           description: ''
   /api/v1/search/suggest:
     get:
@@ -1480,6 +1736,24 @@ components:
         * `TRACKING_LOST` - Tracking Lost
         * `UNSUPPORTED_DEVICE` - Unsupported Device
         * `OTHER` - Other
+    FavoriteIn:
+      type: object
+      properties:
+        product:
+          type: string
+          maxLength: 40
+        variant:
+          type: string
+          maxLength: 40
+      required:
+      - product
+    FavoriteOut:
+      type: object
+      properties:
+        product:
+          $ref: '#/components/schemas/ProductListItem'
+      required:
+      - product
     FeatureOut:
       type: object
       properties:
@@ -1611,6 +1885,64 @@ components:
           type: string
       required:
       - status
+    LookIn:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 80
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LookItemIn'
+      required:
+      - items
+      - title
+    LookItemIn:
+      type: object
+      properties:
+        product:
+          type: string
+          maxLength: 40
+        variant:
+          type: string
+          maxLength: 40
+      required:
+      - product
+    LookItemOut:
+      type: object
+      properties:
+        product:
+          $ref: '#/components/schemas/ProductListItem'
+        variant:
+          type: string
+          nullable: true
+      required:
+      - product
+      - variant
+    LookOut:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LookItemOut'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - items
+      - title
+      - updated_at
     MediaOut:
       type: object
       properties:
@@ -1698,6 +2030,24 @@ components:
         * `SIGNUP_WALL_SHOWN` - Signup Wall Shown
         * `SIGNUP_COMPLETED` - Signup Completed
         * `CHECKOUT_STARTED` - Checkout Started
+    OccasionsEnum:
+      enum:
+      - CASUAL
+      - OFFICE
+      - WEDDING
+      - PARTY
+      - EID
+      - SPORT
+      - TRAVEL
+      type: string
+      description: |-
+        * `CASUAL` - Casual
+        * `OFFICE` - Office
+        * `WEDDING` - Wedding
+        * `PARTY` - Party
+        * `EID` - Eid
+        * `SPORT` - Sport
+        * `TRAVEL` - Travel
     PageLinkOut:
       type: object
       properties:
@@ -1758,6 +2108,16 @@ components:
           nullable: true
         has_more:
           type: boolean
+    PatchedLookPatchIn:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 80
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LookItemIn'
     PdpTryOnOut:
       type: object
       properties:
@@ -2023,6 +2383,22 @@ components:
       required:
       - checks
       - status
+    ReasonCodeEnum:
+      enum:
+      - SAVED_SIMILAR_COLOR
+      - IN_BUDGET
+      - SIZE_AVAILABLE
+      - NEW_ARRIVAL
+      - POPULAR_IN_CATEGORY
+      - COMPLETES_LOOK
+      type: string
+      description: |-
+        * `SAVED_SIMILAR_COLOR` - Saved Similar Color
+        * `IN_BUDGET` - In Budget
+        * `SIZE_AVAILABLE` - Size Available
+        * `NEW_ARRIVAL` - New Arrival
+        * `POPULAR_IN_CATEGORY` - Popular In Category
+        * `COMPLETES_LOOK` - Completes Look
     ReasonEnum:
       enum:
       - TOO_BIG
@@ -2039,6 +2415,19 @@ components:
         * `SHAKY` - Shaky
         * `WRONG_COLOUR` - Wrong Colour
         * `OTHER` - Other
+    RecommendationOut:
+      type: object
+      properties:
+        product:
+          $ref: '#/components/schemas/ProductListItem'
+        reason_code:
+          $ref: '#/components/schemas/ReasonCodeEnum'
+        reason_text:
+          type: string
+      required:
+      - product
+      - reason_code
+      - reason_text
     RenderedIn:
       type: object
       properties:
@@ -2081,6 +2470,21 @@ components:
       - kind
       - reservation_expires_at
       - status
+    Sizes:
+      type: object
+      properties:
+        top:
+          type: string
+          maxLength: 20
+        bottom:
+          type: string
+          maxLength: 20
+        shoe:
+          type: string
+          maxLength: 20
+        ring:
+          type: string
+          maxLength: 20
     StatusEnum:
       enum:
       - COMPLETED
@@ -2091,6 +2495,40 @@ components:
         * `COMPLETED` - COMPLETED
         * `ABANDONED` - ABANDONED
         * `FAILED` - FAILED
+    StyleProfile:
+      type: object
+      properties:
+        sizes:
+          $ref: '#/components/schemas/Sizes'
+        budget_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        budget_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        currency:
+          type: string
+          maxLength: 3
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColorsEnum'
+        occasions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OccasionsEnum'
+        disliked_tags:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          maxItems: 30
+        personalization_enabled:
+          type: boolean
     SubscriptionOut:
       type: object
       properties:

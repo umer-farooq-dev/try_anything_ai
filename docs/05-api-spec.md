@@ -227,6 +227,13 @@ Polling guidance: client polls every 2 s up to 60 s, then every 5 s.
 | POST | `/me/style-profile/reset` | U | |
 | GET | `/recommendations` | S | `?context=home|pdp&product=` → `[{product, reason_code, reason_text}]` |
 
+Phase 10 notes: `/favorites` and `/looks` items are `ProductListItem` (only products available in the viewer
+country); POST `/favorites` is idempotent (201 with the stored row). Over FAVORITES_MAX / SAVED_LOOKS_MAX a guest gets
+`GUEST_LIMIT_SIGNUP_REQUIRED`, a user `QUOTA_EXCEEDED` (`ENTITLEMENT_DENIED` when the limit is 0). `/me/style-profile`
+without a signed-in user → `NOT_AUTHENTICATED`. `/recommendations` returns `[]` while `recommendations_enabled` is off;
+`reason_code` ∈ SAVED_SIMILAR_COLOR, IN_BUDGET, SIZE_AVAILABLE, NEW_ARRIVAL, POPULAR_IN_CATEGORY, COMPLETES_LOOK and
+`reason_text` is its localized text (`engagement.reason.<code>`).
+
 ### 2.11 Analytics
 `POST /events/batch` (S or P with anonymous session id): `{events:[{event_id, name, occurred_at, product?, brand?,
 properties{}}]}` max 50 per batch; dedupe by event_id; requires ANALYTICS consent for non-essential events

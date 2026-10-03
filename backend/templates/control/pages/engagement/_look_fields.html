@@ -1,0 +1,2 @@
+{% load localization %}<div class="mb-3"><label class="form-label" for="look-title">{% t 'control.looks.title' %}</label><input class="form-control" id="look-title" name="title" maxlength="80" required value="{{ look.title|default:'' }}"></div>
+<div class="mb-3"><label class="form-label" for="look-products">{% t 'control.looks.products' %}</label><textarea class="form-control" id="look-products" name="products" rows="5" required>{{ products|default:'' }}</textarea><div class="form-text">{% t 'control.looks.products_help' %}</div></div>

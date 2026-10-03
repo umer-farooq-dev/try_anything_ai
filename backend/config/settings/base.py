@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.assets",
     "apps.tryon",
+    "apps.engagement",
     "apps.website",
     "apps.control",
 ]

@@ -4,6 +4,7 @@
         <span class="card-brand">{{ product.brand.name }}</span>
         <h5 class="title"><a href="{% url 'website:product' product.slug %}">{{ product.title }}</a></h5>
         {% if product.best %}<h5 class="price">{% money product.best.amount product.best.currency %}</h5>{% endif %}
+        {% if reason %}<p class="card-reason small text-muted mb-0">{{ reason }}</p>{% endif %}
     </div>
     <div class="product-tag">{% if product.first_seen_at >= since %}<span class="badge">{% t 'site.card.new' %}</span>{% endif %}{% if product.tryon_mode != 'NONE' %}<span class="badge badge-tryon">{% t 'site.card.tryon' %}</span>{% endif %}</div>
 </div>

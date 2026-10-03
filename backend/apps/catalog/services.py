@@ -698,6 +698,15 @@ def find_all_duplicates() -> int:
     return sum(find_duplicates(product=product) for product in Product.objects.filter(merged_into=None).iterator())
 
 
+# ADR-028 merge: apps that point at products (favorites, looks …) register a move in AppConfig.ready(), so catalog
+# never imports them. Called as move(dropped, kept) inside the merge transaction.
+_PRODUCT_MERGES: dict = {}
+
+
+def register_product_merge(name: str, move) -> None:
+    _PRODUCT_MERGES[name] = move
+
+
 @transaction.atomic
 def merge_duplicate(*, candidate: DuplicateCandidate, actor, keep_duplicate: bool = False, request=None) -> Product:
     """Move variants (with their offers), images, dimensions and translations to the kept product; the other one
@@ -717,6 +726,8 @@ def merge_duplicate(*, candidate: DuplicateCandidate, actor, keep_duplicate: boo
     drop.dimensions.exclude(key__in=kept_keys).update(product=keep)
     kept_languages = set(keep.translations.values_list("language_id", flat=True))
     drop.translations.exclude(language_id__in=kept_languages).update(product=keep)
+    for _name, move in sorted(_PRODUCT_MERGES.items()):
+        move(drop, keep)
     archive_products(products=Product.objects.filter(pk=drop.pk), actor=actor, reason="merged")
     Product.objects.filter(pk=drop.pk).update(merged_into=keep, primary_media=None)
     candidate.status, candidate.reviewed_by, candidate.reviewed_at = DuplicateStatus.MERGED, actor, timezone.now()

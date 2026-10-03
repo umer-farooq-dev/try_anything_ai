@@ -35,6 +35,7 @@ NAV = (
             Item("control.nav.categories", "iconoir-folder", "control:catalog_categories", "catalog.view_category"),
             Item("control.nav.duplicates", "iconoir-copy", "control:catalog_duplicates", "catalog.view_product"),
             Item("control.nav.homepage", "iconoir-home", "control:homepage", "catalog.change_homepage"),
+            Item("control.nav.looks", "iconoir-sparks", "control:looks", "engagement.view_savedlook"),
         ),
     ),
     Group(
@@ -46,6 +47,7 @@ NAV = (
                 "control:affiliate_clicks",
                 "affiliate.view_affiliateclick",
             ),
+            Item("control.nav.funnel", "iconoir-filter", "control:funnel", "analytics.view_dailyfunnel"),
         ),
     ),
     Group(
@@ -168,6 +170,12 @@ NAV = (
                 "localization.change_machinetranslationconfig",
             ),
             Item(
+                "control.nav.recommendations",
+                "iconoir-light-bulb",
+                "control:recommendations",
+                "engagement.change_recommendationsettings",
+            ),
+            Item(
                 "control.nav.bot_protection",
                 "iconoir-shield",
                 "control:bot_protection",
@@ -187,6 +195,7 @@ ADVANCED = frozenset({
     "control:asset_jobs", "control:asset_settings", "control:model_registry", "control:live_settings",
     "control:admins", "control:roles", "control:site_settings", "control:gpu_service", "control:payment_gateways",
     "control:login_providers", "control:consent_policies", "control:machine_translation", "control:bot_protection",
+    "control:recommendations",
 })  # fmt: skip
 
 

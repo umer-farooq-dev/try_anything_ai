@@ -44,6 +44,8 @@ name = catalog imports only core and localization (ingestion depends on catalog,
 type = forbidden
 source_modules = apps.catalog
 forbidden_modules =
+    apps.engagement
+    apps.analytics
     apps.accounts
     apps.content
     apps.ingestion
@@ -83,6 +85,8 @@ name = affiliate imports only core, localization and catalog (catalog reaches it
 type = forbidden
 source_modules = apps.affiliate
 forbidden_modules =
+    apps.analytics
+    apps.engagement
     apps.accounts
     apps.content
     apps.ingestion
@@ -90,15 +94,18 @@ forbidden_modules =
     apps.control
 
 [importlinter:contract:analytics-depends-on-core-localization-accounts-catalog]
-name = analytics imports only core, localization, accounts and catalog
+name = analytics imports core, localization, accounts, catalog and the funnel sources (affiliate, tryon selectors)
 type = forbidden
 source_modules = apps.analytics
 forbidden_modules =
     apps.content
     apps.ingestion
-    apps.affiliate
+    apps.engagement
+    apps.affiliate.services
+    apps.affiliate.views
     apps.website
     apps.control
+allow_indirect_imports = True
 
 [importlinter:contract:subscriptions-depends-on-core-localization-catalog]
 name = subscriptions imports only core, localization and catalog (billing calls subscriptions, never the reverse)
@@ -181,6 +188,26 @@ forbidden_modules =
     apps.tryon.selectors
     apps.tryon.api
 
+[importlinter:contract:engagement-depends-on-catalog-subscriptions-analytics]
+name = engagement imports core, localization, catalog, subscriptions and analytics selectors only
+type = forbidden
+source_modules = apps.engagement
+forbidden_modules =
+    apps.accounts
+    apps.content
+    apps.ingestion
+    apps.affiliate
+    apps.billing
+    apps.assets
+    apps.tryon
+    apps.analytics.services
+    apps.analytics.api
+    apps.website
+    apps.control
+# Cross-app acceptance tests set up rows in other apps (guest merge, clicks, events); the app code itself stays clean.
+ignore_imports =
+    apps.engagement.tests.** -> apps.**
+
 [importlinter:contract:catalog-never-imports-affiliate]
 name = catalog never imports affiliate
 type = forbidden
@@ -204,6 +231,7 @@ source_modules =
     apps.billing
     apps.assets
     apps.tryon
+    apps.engagement
 forbidden_modules =
     apps.website
     apps.control

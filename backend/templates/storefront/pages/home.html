@@ -25,6 +25,10 @@
     <h2 class="title mb-4">{% t 'site.home.featured_brands' %}</h2>
     <div class="row">{% for brand in featured_brands %}<div class="col-6 col-md-3 m-b30"><a class="brand-tile" href="{% url 'website:brand' brand.slug %}">{{ brand.name }}</a></div>{% endfor %}</div>
 </div></section>{% endif %}
+{% if recommended %}<section class="content-inner-3 pb-0"><div class="container">
+    <h2 class="title mb-4">{% t 'site.home.recommended' %}</h2>
+    {% include 'storefront/partials/recommended.html' with rows=recommended %}
+</div></section>{% endif %}
 {% if new_arrivals %}<section class="content-inner-3"><div class="container">
     <div class="d-flex justify-content-between align-items-center mb-4"><h2 class="title mb-0">{% t 'site.home.new_arrivals' %}</h2><a href="{% url 'website:search' %}?new_arrivals=true">{% t 'site.home.see_all' %}</a></div>
     {% include 'storefront/partials/product_grid.html' with products=new_arrivals %}

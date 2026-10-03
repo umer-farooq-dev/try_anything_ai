@@ -22,3 +22,14 @@ def click_report(days: int) -> dict:
             rows.annotate(day=TruncDate("created_at")).values("day").annotate(clicks=Count("id")).order_by("-day")
         ),
     }
+
+
+def clicks_per_product(start, end) -> dict[int, int]:
+    """P10-T05 funnel: outbound clicks recorded in [start, end) per product (the source of truth for the funnel)."""
+    rows = AffiliateClick.objects.filter(created_at__gte=start, created_at__lt=end)
+    per_product = rows.values("offer__variant__product_id").annotate(clicks=Count("id"))
+    return {row["offer__variant__product_id"]: row["clicks"] for row in per_product}
+
+
+def clicks_between(start, end) -> int:
+    return AffiliateClick.objects.filter(created_at__gte=start, created_at__lt=end).count()

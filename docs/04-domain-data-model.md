@@ -607,6 +607,16 @@ max_age 24h.
   Array, personalization_enabled bool default true`.
 - Favorites/looks use subject fields so guest→user merge is a single UPDATE (duplicates resolved by keeping the user's row).
 
+### Phase 10 additions
+- SavedLook adds `is_editorial bool` (P10-T04): a staff-curated look (subject = the curator), never listed in anyone's
+  `/looks`; the ranker uses it for COMPLETES_LOOK. The "max items 8" is `RecommendationSettings.look_max_items`.
+- **RecommendationSettings** (singleton pk=1, console → Advanced → Recommendations): `weight_preference .25,
+  weight_size .20, weight_budget .15, weight_compatibility .15, weight_freshness .10, weight_quality .10,
+  weight_popularity .05, reason_min_signal .50, rail_size 8, candidate_pool 400, popularity_days 30,
+  look_max_items 8, neutral_colors Array(color_family)`. The on/off is the `recommendations_enabled` switch.
+- Favorites and look items follow a merged product (ADR-028) through `catalog.services.register_product_merge`.
+- Disliked tags match a product's `attributes` values (material, pattern, formality, occasions) and colour families.
+
 ---
 
 ## 11. `analytics`
@@ -620,6 +630,14 @@ TRYON_PERMISSION_DENIED, TRYON_RENDERED, TRYON_QUALITY, TRYON_COLOR_SWITCH, VTON
 FAVORITE_ADD, LOOK_SAVE, OUTBOUND_CLICK, SIGNUP_WALL_SHOWN, SIGNUP_COMPLETED, CHECKOUT_STARTED`.
 Allowed property keys per name are defined in `analytics/schemas.py`; unknown keys dropped. Never images,
 landmarks, emails, free text.
+
+---
+
+### DailyFunnel (P10-T05)
+`day Date, brand FK, product FK, views, tryon_starts, tryon_renders, vton_results, saves, outbound_clicks`.
+Unique `(day, product)`. Rebuilt hourly by Beat task `analytics.build_funnel` (yesterday + today, UTC days).
+Sources: views = PDP_VIEW, vton_results = VTON_RESULT_VIEWED, saves = FAVORITE_ADD + LOOK_SAVE events (deduplicated
+by event_id); try-on starts/renders = live TryOnSession rows; outbound clicks = AffiliateClick rows (reconciles ±0).
 
 ---
 

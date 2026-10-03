@@ -461,3 +461,8 @@ def offer_for_redirect(*, public_id: str, country: str | None) -> Offer | None:
         .select_related("source")
         .first()
     )
+
+
+def brand_ids_of(product_ids) -> dict[int, int]:
+    """{product id: brand id} — analytics funnel rows (P10-T05)."""
+    return dict(Product.objects.filter(pk__in=list(product_ids)).values_list("pk", "brand_id"))

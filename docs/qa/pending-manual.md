@@ -17,6 +17,7 @@ has the details; this page is the single list to work through.
 | 10 | 6/8 | GPU for 3D generation and dress try-on | Founder | Budget; Contabo GPU VPS is €999/month, RunPod RTX 4090 ≈ $0.34–0.74/hour |
 | 11 | 8 | Choose a dress try-on model whose licence allows commercial use | Founder + Claude Code | Licence check |
 | 12 | 9 | Watch device QA (slow wrist rotation, skin tones, light, both hands) and the watch template strap for 3D | Founder / Claude Code | Staging; GPU for 3D |
+| 14 | 10 | Turn on recommendations (console → Advanced → Recommendations) after real products are imported; add a few editorial looks | Founder | Real catalog |
 | 13 | 9 | Run gpu_service on the Contabo VPS in CPU mode (rembg only) for 2D cut-outs; register rembg in AI model licences | Claude Code + founder | Staging |
 
 Laptop testing: the local website (port 8017) and local storage (port 9000) stop after two hours or a restart, and

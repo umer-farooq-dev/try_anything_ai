@@ -27,3 +27,26 @@ class Event(PublicIdMixin, models.Model):
 
     def __str__(self):
         return f"{self.name}:{self.event_id}"
+
+
+class DailyFunnel(models.Model):
+    """P10-T05: one row per product and UTC day, rebuilt by `analytics.build_funnel`. Views, VTON results and saves
+    come from events (deduplicated by event_id); try-on starts/renders from live sessions; outbound clicks from
+    AffiliateClick, so they reconcile exactly."""
+
+    day = models.DateField()
+    brand = models.ForeignKey("catalog.Brand", on_delete=models.CASCADE, related_name="+")
+    product = models.ForeignKey("catalog.Product", on_delete=models.CASCADE, related_name="+")
+    views = models.PositiveIntegerField(default=0)
+    tryon_starts = models.PositiveIntegerField(default=0)
+    tryon_renders = models.PositiveIntegerField(default=0)
+    vton_results = models.PositiveIntegerField(default=0)
+    saves = models.PositiveIntegerField(default=0)
+    outbound_clicks = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["day", "product"], name="funnel_day_product_unique")]
+        indexes = [models.Index(fields=["brand", "day"])]
+
+    def __str__(self):
+        return f"{self.day}:{self.product_id}"

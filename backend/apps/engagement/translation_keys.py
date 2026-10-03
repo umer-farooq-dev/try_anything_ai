@@ -1,0 +1,20 @@
+KEYS = {
+    # Recommendation reasons (P10-T03; the app shows the same text)
+    "engagement.reason.SAVED_SIMILAR_COLOR": "In a colour you like",
+    "engagement.reason.IN_BUDGET": "Within your budget",
+    "engagement.reason.SIZE_AVAILABLE": "Available in your size",
+    "engagement.reason.NEW_ARRIVAL": "New arrival",
+    "engagement.reason.POPULAR_IN_CATEGORY": "Popular right now",
+    "engagement.reason.COMPLETES_LOOK": "Completes the look",
+    "engagement.occasion.CASUAL": "Casual",
+    "engagement.occasion.OFFICE": "Office",
+    "engagement.occasion.WEDDING": "Wedding",
+    "engagement.occasion.PARTY": "Party",
+    "engagement.occasion.EID": "Eid",
+    "engagement.occasion.SPORT": "Sport",
+    "engagement.occasion.TRAVEL": "Travel",
+    "engagement.size.top": "Top size",
+    "engagement.size.bottom": "Bottom size",
+    "engagement.size.shoe": "Shoe size",
+    "engagement.size.ring": "Ring size",
+}
