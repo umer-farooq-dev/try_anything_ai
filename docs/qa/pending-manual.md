@@ -22,6 +22,9 @@ has the details; this page is the single list to work through.
 | 16 | 11 | Move one brand from scraping to its official API (Partners → brand → Move) | Founder + Claude Code | A brand's API access |
 | 17 | 11 | Takedown drill: take a test source down and check it finishes within 24 h on the Takedowns board | Founder | Staging |
 | 18 | 11 | Decide the PDF library for brand reports (OQ-13); HTML export works now | Founder | — |
+| 19 | 8 | Golden set: run `manage.py vton_golden` on the GPU server, score the sheet, agree the pass mark per garment type and the cost ceiling; then turn on `vton_enabled` | Founder + Claude Code | GPU + model (#10, #11), consenting test models |
+| 20 | 8 | Privacy assessment for photo try-on (photos of people, 24 h / 30 d retention, age check) before beta | Founder | Legal text |
+| 21 | 8 | Run the ClamAV container next to the app on the server (`CLAMAV_HOST`) and set `STORAGE_CORS_ORIGINS` to the site address | Claude Code | Staging |
 | 13 | 9 | Run gpu_service on the Contabo VPS in CPU mode (rembg only) for 2D cut-outs; register rembg in AI model licences | Claude Code + founder | Staging |
 
 Laptop testing: the local website (port 8017) and local storage (port 9000) stop after two hours or a restart, and

@@ -28,7 +28,8 @@
             {% if sizes %}<div class="mb-3"><span class="d-block mb-1">{% t 'site.pdp.sizes' %}</span><div class="d-flex flex-wrap gap-2">{% for size in sizes %}<span class="badge bg-light text-dark border">{{ size }}</span>{% endfor %}</div></div>{% endif %}
             <div class="d-flex flex-wrap gap-2 my-4">
                 {% if best %}<a class="btn btn-secondary btnhover" href="{{ buy_url }}" data-outbound target="_blank" rel="sponsored noopener noreferrer">{% t 'site.pdp.buy' brand=product.brand.name %}</a>{% endif %}
-                {% if live_tryon %}<a class="btn btn-outline-secondary btnhover" href="{% url 'website:try_on' product.slug %}" data-tryon-cta>{% t 'site.pdp.tryon_live' %}</a>{% elif product.tryon_mode == 'PHOTO_GENERATIVE' or product.tryon_mode == 'LIVE_2D' %}<button class="btn btn-outline-secondary" type="button" disabled>{% t 'site.pdp.tryon_soon' %}</button>{% endif %}
+                {% if live_tryon %}<a class="btn btn-outline-secondary btnhover" href="{% url 'website:try_on' product.slug %}" data-tryon-cta>{% t 'site.pdp.tryon_live' %}</a>{% endif %}
+                {% if photo_tryon %}<a class="btn btn-outline-secondary btnhover" href="{% url 'website:photo_try_on' product.slug %}" data-photo-tryon>{% t 'site.pdp.tryon_photo' %}</a>{% endif %}
             </div>
             <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-favorite="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}" aria-pressed="{% if is_favorite %}true{% else %}false{% endif %}">{% if is_favorite %}{% t 'saved.saved' %}{% else %}{% t 'saved.save' %}{% endif %}</button>

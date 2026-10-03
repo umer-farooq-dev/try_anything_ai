@@ -16,18 +16,18 @@ User is guided to stand correctly, photo is auto-captured, and a realistic front
 ## Tasks
 | ID | Task |
 |---|---|
-| P8-T01 | Models VtonUpload, TryOnJob, TryOnResult + control screens (no image preview for staff) |
-| P8-T02 | Upload flow: `/tryon/uploads` signed PUT (content-length-range, type), `/complete` → validation task (magic bytes, Pillow decode limits, ClamAV, EXIF strip + re-encode, person count via pose detection) |
-| P8-T03 | `InferenceProvider.vton` implementation for OQ-4 winner (+ Fake); gpu_service `/v1/vton` if self-hosted |
-| P8-T04 | Garment selection: variant's best image by image_class (CLEAN_PRODUCT > ON_MODEL), garment_type from category |
-| P8-T05 | Job lifecycle tasks with priority (PRIORITY_QUEUE), retries (max 3 on retryable), timeouts, admission control (`10` §5) |
-| P8-T06 | Usage: reserve TRYON_PHOTO on create, commit/release per `06`; cache hit (upload, variant) = no charge |
-| P8-T07 | Color switch endpoint `/tryon/jobs/{id}/variant` |
-| P8-T08 | Retention tasks: upload expiry 24 h (or reuse window), result expiry 30 d; delete endpoints |
-| P8-T09 | Website capture (try page + JS): PoseLandmarker guide (`08` §5.2), countdown, retake, upload progress, age confirmation checkbox, consent sheet |
-| P8-T10 | Website result (JS): progress UI (polling), result view with 'style preview' label, swatch bar → variant job, delete, fallback message for unsupported garment |
-| P8-T11 | Control: GPU queue dashboard, cost per result, failure reasons, model version; quality flag review (metadata only) |
-| P8-T12 | Golden set evaluation script + scoring sheet storage `docs/qa/phase-08/` |
+| P8-T01 | Models VtonUpload, TryOnJob, TryOnResult + control screens (no image preview for staff). *Done: models + console Photo try-on queue (numbers only; staff never see a photo).* |
+| P8-T02 | Upload flow: `/tryon/uploads` signed PUT (content-length-range, type), `/complete` → validation task (magic bytes, Pillow decode limits, ClamAV, EXIF strip + re-encode, person count via pose detection). *Done: signed PUT bound to type and exact size; validation task: magic bytes, Pillow pixel limit, size, ClamAV (clamd container), one person (MediaPipe pose, CPU), EXIF dropped by re-encoding.* |
+| P8-T03 | `InferenceProvider.vton` implementation for OQ-4 winner (+ Fake); gpu_service `/v1/vton` if self-hosted. *Contract done (gpu_service `/v1/vton`, provider client, fake for tests). The model itself waits on the GPU and a commercial-licence model (pending-manual #10, #11); until one is registered in AI model licences, jobs fail POLICY and nothing is charged.* |
+| P8-T04 | Garment selection: variant's best image by image_class (CLEAN_PRODUCT > ON_MODEL), garment_type from category. *Done: `catalog.selectors.garment_media` (variant image first, CLEAN_PRODUCT before ON_MODEL, rights approved) + source transform rights.* |
+| P8-T05 | Job lifecycle tasks with priority (PRIORITY_QUEUE), retries (max 3 on retryable), timeouts, admission control (`10` §5). *Done: gpu-vton queue, PRIORITY_QUEUE plans first, TIMEOUT/PROVIDER_DOWN retried up to max_attempts, admission control (queue wait, daily cap).* |
+| P8-T06 | Usage: reserve TRYON_PHOTO on create, commit/release per `06`; cache hit (upload, variant) = no charge. *Done: reserve on create, commit on SUCCEEDED, release on FAILED/CANCELED; cached (photo, colour) costs nothing.* |
+| P8-T07 | Color switch endpoint `/tryon/jobs/{id}/variant`. *Done.* |
+| P8-T08 | Retention tasks: upload expiry 24 h (or reuse window), result expiry 30 d; delete endpoints. *Done: hourly `tryon.expire_vton`; DELETE upload (cascades results) and result.* |
+| P8-T09 | Website capture (try page + JS): PoseLandmarker guide (`08` §5.2), countdown, retake, upload progress, age confirmation checkbox, consent sheet. *Done: /p/<slug>/photo/ — age check, PHOTO_UPLOAD (+ optional PHOTO_REUSE) consent, PoseLandmarker guide in the vision worker, 1.5 s hold, countdown, capture ≤ 1920 px, retake, upload progress.* |
+| P8-T10 | Website result (JS): progress UI (polling), result view with 'style preview' label, swatch bar → variant job, delete, fallback message for unsupported garment. *Done: polling progress, "Style preview" label, colour swatches → variant job, delete, guidance for unusable photos / unsupported items.* |
+| P8-T11 | Control: GPU queue dashboard, cost per result, failure reasons, model version; quality flag review (metadata only). *Done: console → 3D assets → Photo try-on queue (waiting, GPU seconds, cost per result, failures, refusals, model versions, flagged results).* |
+| P8-T12 | Golden set evaluation script + scoring sheet storage `docs/qa/phase-08/`. *Done: `manage.py vton_golden` writes scoring sheets to docs/qa/phase-08/ (pictures never committed).* |
 
 ## Acceptance criteria (Given / When / Then → automated test per line unless marked MANUAL)
 - Given upload with PNG header but EXE content, then REJECTED BAD_TYPE.

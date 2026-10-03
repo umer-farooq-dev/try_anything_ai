@@ -28,7 +28,11 @@ def test_P1_T09_init_storage_is_idempotent_and_sets_rules():
         names = {b["Name"] for b in client.list_buckets()["Buckets"]}
         assert names == {storage.bucket_name(p) for p in storage.BUCKETS}
         rules = client.get_bucket_lifecycle_configuration(Bucket="test-private-uploads")["Rules"]
-        assert [r["Expiration"]["Days"] for r in rules] == [1]
+        assert {r["ID"]: r["Expiration"]["Days"] for r in rules} == {"expire": 90, "expire-short": 1}  # D-15: 24 h
+        short = next(r for r in rules if r["ID"] == "expire-short")
+        assert short["Filter"] == {"Tag": {"Key": "retention", "Value": "short"}}
+        cors = client.get_bucket_cors(Bucket="test-private-uploads")["CORSRules"][0]
+        assert (cors["AllowedMethods"], cors["AllowedOrigins"]) == (["PUT"], ["http://localhost:8017"])
         assert client.get_bucket_versioning(Bucket="test-public-assets")["Status"] == "Enabled"
         assert "s3:GetObject" in client.get_bucket_policy(Bucket="test-public-assets")["Policy"]
 

@@ -1,5 +1,6 @@
-"""docs/04 §7 (ADR-012): live try-on runs in the browser; the server keeps sessions, settings and QA records only.
-No image, video or landmark data is ever stored here."""
+"""docs/04 §7-8: live try-on runs in the browser (ADR-012): for it the server keeps sessions, settings and QA records
+only — no image, video or landmark. Photo try-on (Phase 8, ADR-014) keeps the shopper's photo and results only in
+private buckets with expiry; rows here hold keys and metadata, never pixels."""
 
 from decimal import Decimal
 
@@ -10,7 +11,18 @@ from django.db.models import Q
 from apps.core.enums import SubjectType
 from apps.core.models import BaseModel, PublicIdMixin
 
-from .enums import AlignmentReason, DeviceClass, FailureReason, SessionStatus, Tier
+from .enums import (
+    AlignmentReason,
+    DeviceClass,
+    FailureReason,
+    JobError,
+    JobStatus,
+    RejectReason,
+    ResultAction,
+    SessionStatus,
+    Tier,
+    UploadStatus,
+)
 
 
 def default_anchor_points() -> dict:
@@ -140,3 +152,125 @@ class AlignmentReport(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+# --- Photo try-on (Phase 8, docs/04 §8). Pictures live only in private buckets; staff never see them.
+
+
+class VtonUpload(PublicIdMixin, BaseModel):
+    PUBLIC_ID_PREFIX = "upl"
+
+    subject_type = models.CharField(max_length=5, choices=SubjectType.choices)
+    subject_id = models.BigIntegerField()
+    object_key = models.CharField(max_length=300)  # private-uploads
+    content_type = models.CharField(max_length=20)
+    bytes = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64, blank=True)
+    width = models.PositiveIntegerField(null=True, blank=True)
+    height = models.PositiveIntegerField(null=True, blank=True)
+    consent = models.ForeignKey("accounts.ConsentRecord", on_delete=models.PROTECT, related_name="+")
+    reuse_allowed = models.BooleanField(default=False)  # PHOTO_REUSE consent: kept for the reuse window
+    status = models.CharField(max_length=14, choices=UploadStatus.choices, default=UploadStatus.PENDING_UPLOAD)
+    reject_reason = models.CharField(max_length=15, choices=RejectReason.choices, blank=True)
+    expires_at = models.DateTimeField()
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["subject_type", "subject_id"]), models.Index(fields=["status", "expires_at"])]
+
+    def __str__(self):
+        return self.public_id
+
+
+class TryOnJob(PublicIdMixin, BaseModel):
+    PUBLIC_ID_PREFIX = "job"
+
+    subject_type = models.CharField(max_length=5, choices=SubjectType.choices)
+    subject_id = models.BigIntegerField()
+    upload = models.ForeignKey(VtonUpload, on_delete=models.CASCADE, related_name="jobs")
+    product = models.ForeignKey("catalog.Product", on_delete=models.CASCADE, related_name="+")
+    variant = models.ForeignKey("catalog.Variant", on_delete=models.CASCADE, related_name="+")
+    garment_media = models.ForeignKey("catalog.ProductMedia", null=True, on_delete=models.SET_NULL, related_name="+")
+    garment_type = models.CharField(max_length=10)
+    status = models.CharField(max_length=14, choices=JobStatus.choices, default=JobStatus.QUEUED)
+    progress = models.SmallIntegerField(default=0)
+    priority = models.SmallIntegerField(default=0)  # 0 normal, 10 priority plan
+    provider = models.CharField(max_length=40, blank=True)
+    model_version = models.CharField(max_length=120, blank=True)
+    attempts = models.SmallIntegerField(default=0)
+    error_code = models.CharField(max_length=20, choices=JobError.choices, blank=True)
+    idempotency_key = models.CharField(max_length=160, unique=True)
+    reservation_id = models.CharField(max_length=40, blank=True)
+    queued_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    gpu_seconds = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    cost_estimate_amount = models.DecimalField(max_digits=10, decimal_places=4, null=True, blank=True)
+    cost_estimate_currency = models.CharField(max_length=3, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["status", "priority", "queued_at"]),
+                   models.Index(fields=["subject_type", "subject_id"])]  # fmt: skip
+
+    def __str__(self):
+        return self.public_id
+
+
+class TryOnResult(PublicIdMixin, BaseModel):
+    PUBLIC_ID_PREFIX = "res"
+
+    job = models.OneToOneField(TryOnJob, on_delete=models.CASCADE, related_name="result")
+    upload = models.ForeignKey(VtonUpload, on_delete=models.CASCADE, related_name="results")
+    variant = models.ForeignKey("catalog.Variant", on_delete=models.CASCADE, related_name="+")
+    object_key = models.CharField(max_length=300)  # private-results
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    quality_score = models.SmallIntegerField(null=True, blank=True)
+    safety_flags = models.JSONField(default=dict, blank=True)
+    expires_at = models.DateTimeField()
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    user_action = models.CharField(max_length=7, choices=ResultAction.choices, default=ResultAction.NONE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["upload", "variant"], condition=models.Q(deleted_at=None),
+                                               name="result_upload_variant_live")]  # fmt: skip  # colour-switch cache
+
+    def __str__(self):
+        return self.public_id
+
+
+def _d(value: str):
+    return models.DecimalField(max_digits=5, decimal_places=2, default=Decimal(value))
+
+
+class VtonSettings(models.Model):
+    """Singleton (pk=1): photo try-on limits, retention, capture guidance and admission control, edited in the
+    console → Advanced → Photo try-on settings. Defaults are the docs' values (docs/05 §2.7, 08 §5.2, 10 §5)."""
+
+    max_upload_mb = models.PositiveSmallIntegerField(default=10)
+    min_side_px = models.PositiveSmallIntegerField(default=512)
+    max_pixels = models.PositiveIntegerField(default=40_000_000)  # decompression-bomb guard
+    upload_ttl_hours = models.PositiveSmallIntegerField(default=24)
+    reuse_ttl_days = models.PositiveSmallIntegerField(default=30)  # with PHOTO_REUSE consent
+    result_ttl_days = models.PositiveSmallIntegerField(default=30)
+    max_attempts = models.PositiveSmallIntegerField(default=3)
+    queue_wait_limit_seconds = models.PositiveSmallIntegerField(default=60)  # admission control
+    expected_gpu_seconds = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("10"))
+    daily_gpu_spend_cap = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0"))  # 0 = no cap
+    gpu_price_per_second = models.DecimalField(max_digits=10, decimal_places=6, default=Decimal("0.000200"))
+    cost_currency = models.CharField(max_length=3, default="USD")
+    guide_min_height = _d("0.60")
+    guide_max_height = _d("0.90")
+    guide_level = _d("0.05")
+    guide_arms = _d("0.08")
+    guide_visibility = _d("0.60")
+    guide_hold_seconds = _d("1.50")
+    countdown_seconds = models.PositiveSmallIntegerField(default=3)
+    capture_max_px = models.PositiveSmallIntegerField(default=1920)
+    capture_quality = _d("0.90")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")  # fmt: skip
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "photo try-on settings"

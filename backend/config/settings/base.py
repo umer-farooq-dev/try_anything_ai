@@ -169,6 +169,10 @@ STORAGE_BUCKET_PREFIX = env("STORAGE_BUCKET_PREFIX", default="local")
 CDN_BASE_URL = env("CDN_BASE_URL", default="http://localhost:9000")
 
 # MediaPipe pose model for the image classifier (P3-T09); fetched and hash-checked on first use if missing.
+# Site origins allowed to PUT photos straight into the private-uploads bucket (photo try-on); infra, per environment.
+STORAGE_CORS_ORIGINS = env.list("STORAGE_CORS_ORIGINS", default=["http://localhost:8017"])
+CLAMAV_HOST = env("CLAMAV_HOST", default="")  # clamd container (docs/09 §2); empty = skip only when DEBUG
+CLAMAV_PORT = env.int("CLAMAV_PORT", default=3310)
 POSE_MODEL_PATH = env("POSE_MODEL_PATH", default=str(BASE_DIR / "var" / "models" / "pose_landmarker_lite.task"))
 
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="TryAnything AI <noreply@localhost>")
@@ -237,6 +241,8 @@ CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_TIME_LIMIT = 15 * 60
 CELERY_TASK_DEFAULT_QUEUE = "default"
+# Priorities within a queue (photo try-on: PRIORITY_QUEUE plans first). Redis: 0 = served first.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"priority_steps": [0, 3, 6, 9], "queue_order_strategy": "priority"}
 CELERY_TASK_QUEUES = tuple(
     Queue(name)
     for name in (
@@ -256,6 +262,7 @@ CELERY_TASK_ROUTES = {
     "assets.*": {"queue": "assets"},
     "billing.*": {"queue": "billing"},
     "analytics.*": {"queue": "analytics"},
+    "tryon.run_vton_job": {"queue": "gpu-vton"},
     "content.send_email": {"queue": "notifications"},
 }
 # The asset factory always calls our own GPU server (System settings → GPU server). The fake provider exists only for

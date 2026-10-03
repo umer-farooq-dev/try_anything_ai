@@ -17,6 +17,7 @@ x-app-env: &app-env
   STORAGE_BUCKET_PREFIX: local
   CDN_BASE_URL: http://localhost:9000
   EMAIL_URL: smtp://mailpit:1025
+  CLAMAV_HOST: clamav
 
 x-app: &app
   build:
@@ -69,6 +70,14 @@ services:
     command: ["python", "manage.py", "init_storage"]
     depends_on:
       storage: { condition: service_healthy }
+
+  # Malware scan of photo try-on uploads (docs/09 §2). First start downloads the virus database (~1-2 min).
+  clamav:
+    image: clamav/clamav:stable
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      retries: 20
 
   mailpit:
     image: axllent/mailpit:latest

@@ -375,14 +375,24 @@ def _get(purpose: str, key: str) -> bytes:
     return storage.client().get_object(Bucket=storage.bucket_name(purpose), Key=key)["Body"].read()
 
 
-def _input_ref(job: AssetGenerationJob) -> StorageRef:
-    media = job.input_media
-    assert media is not None  # jobs without an image fail before the pipeline (NO_CLEAN_IMAGE)
+def media_ref(media, name: str) -> StorageRef:
+    """A product image as a storage object the GPU server can read: our stored copy, else a fresh SSRF-safe JPEG
+    copy in ingestion-raw under `name` (asset factory input, photo try-on garment)."""
     if media.object_key:
         return StorageRef(PUBLIC, media.object_key, "image/jpeg")
-    key = _key(job, "input", "jpg")
+    key = storage.object_key(RAW, name, "jpg")
     _put(RAW, key, ingestion_services.fetch_image_jpeg(media.source_url), "image/jpeg")
     return StorageRef(RAW, key, "image/jpeg")
+
+
+def transform_allowed(product) -> bool:
+    """ADR-011/013: may 3D or photo try-on derive from this product's images?"""
+    return ingestion_services.transform_allowed(product)
+
+
+def _input_ref(job: AssetGenerationJob) -> StorageRef:
+    assert job.input_media is not None  # jobs without an image fail before the pipeline (NO_CLEAN_IMAGE)
+    return media_ref(job.input_media, f"{job.public_id}-input")
 
 
 def _step(job: AssetGenerationJob, status: str) -> None:

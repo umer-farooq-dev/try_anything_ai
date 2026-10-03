@@ -1,14 +1,15 @@
 // Vision worker (docs/08 §5, ADR-012): runs MediaPipe on camera frames inside the browser. Frames arrive as
 // ImageBitmaps and never leave this worker; only poses, a face box and a light level go back to the page.
 //
-// Messages in:  {type: 'init', tracker: 'face'|'hand', bundleUrl, wasmBase, modelUrl, minConfidence}
+// Messages in:  {type: 'init', tracker: 'face'|'hand'|'pose', bundleUrl, wasmBase, modelUrl, minConfidence}
 //               {type: 'frame', bitmap: ImageBitmap, time: number}
 // Messages out: {type: 'ready', delegate} | {type: 'error', reason} |
 //               {type: 'result', time, found, confidence, box?, light, matrix?, landmarks?, world?, handedness?}
+// Pose (photo try-on guide): landmarks carry {x, y, visibility}; the photo itself is taken on the page.
 
 /** @type {any} */
 let tracker = null;
-/** @type {'face'|'hand'} */
+/** @type {'face'|'hand'|'pose'} */
 let kind = 'face';
 /** @type {OffscreenCanvas|null} */
 let probe = null;
@@ -35,15 +36,18 @@ async function init({ tracker: wanted, bundleUrl, wasmBase, modelUrl, minConfide
   kind = wanted;
   const vision = await import(bundleUrl);
   const files = await vision.FilesetResolver.forVisionTasks(wasmBase, true);
-  const Task = kind === 'face' ? vision.FaceLandmarker : vision.HandLandmarker;
+  const Task = { face: vision.FaceLandmarker, hand: vision.HandLandmarker, pose: vision.PoseLandmarker }[kind];
   const options = (delegate) => ({
     baseOptions: { modelAssetPath: modelUrl, delegate },
     runningMode: 'VIDEO',
-    ...(kind === 'face'
-      ? { numFaces: 1, outputFacialTransformationMatrixes: true, minFacePresenceConfidence: minConfidence,
-          minFaceDetectionConfidence: minConfidence, minTrackingConfidence: minConfidence }
-      : { numHands: 1, minHandPresenceConfidence: minConfidence, minHandDetectionConfidence: minConfidence,
-          minTrackingConfidence: minConfidence }),
+    ...{
+      face: { numFaces: 1, outputFacialTransformationMatrixes: true, minFacePresenceConfidence: minConfidence,
+              minFaceDetectionConfidence: minConfidence, minTrackingConfidence: minConfidence },
+      hand: { numHands: 1, minHandPresenceConfidence: minConfidence, minHandDetectionConfidence: minConfidence,
+              minTrackingConfidence: minConfidence },
+      pose: { numPoses: 2, minPoseDetectionConfidence: minConfidence, minPosePresenceConfidence: minConfidence,
+              minTrackingConfidence: minConfidence },
+    }[kind],
   });
   // GPU delegate first; devices without worker WebGL fall back to the CPU.
   for (const delegate of ['GPU', 'CPU']) {
@@ -61,6 +65,12 @@ function detect(bitmap, time) {
   const light = lightLevel(bitmap);
   const result = tracker.detectForVideo(bitmap, time);
   bitmap.close();
+  if (kind === 'pose') {
+    const people = result.landmarks?.length ?? 0;
+    if (!people) return { found: false, confidence: 0, light, people };
+    const points = result.landmarks[0].map(({ x, y, visibility }) => ({ x, y, visibility: visibility ?? 0 }));
+    return { found: true, confidence: 1, light, people, box: box(points), landmarks: points };
+  }
   if (kind === 'face') {
     const landmarks = result.faceLandmarks?.[0];
     const matrix = result.facialTransformationMatrixes?.[0]?.data;

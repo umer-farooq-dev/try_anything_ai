@@ -1,0 +1,50 @@
+{% extends 'storefront/base.html' %}
+{% load static localization %}
+{% block title %}{% t 'tryon.photo.title' product=product.title %} · {% t 'site.name' %}{% endblock %}
+{% block robots %}noindex,follow{% endblock %}
+{% block event_attrs %}data-event="PAGE_VIEW" data-product="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}"{% endblock %}
+{% block main %}
+<section class="content-inner-3 tryon-page"><div class="container">
+    <nav class="breadcrumb-row mb-3" aria-label="{% t 'site.breadcrumb' %}"><a href="{% url 'website:brand' product.brand.slug %}">{{ product.brand.name }}</a> / <a href="{% url 'website:product' product.slug %}">{{ product.title }}</a></nav>
+    <div class="row">
+        <div class="col-lg-8 m-b30">
+            <div class="tryon-start text-center" data-photo-start>
+                {% if media %}<img class="tryon-start-image" src="{{ media.0 }}" alt="{{ product.title }}" referrerpolicy="no-referrer">{% endif %}
+                <h1 class="h3 mt-3">{% t 'tryon.photo.title' product=product.title %}</h1>
+                <p class="text-muted">{% t 'tryon.photo.intro' %}</p>
+                <ul class="tryon-privacy list-unstyled small text-muted"><li>{% t 'tryon.photo.privacy_private' %}</li><li>{% t 'tryon.photo.privacy_delete' hours=upload_hours days=result_days %}</li></ul>
+                <div class="form-check d-inline-block text-start mb-2"><input class="form-check-input" type="checkbox" id="photo-age" data-photo-age><label class="form-check-label" for="photo-age">{% t 'tryon.photo.age' %}</label></div><br>
+                <div class="form-check d-inline-block text-start mb-3"><input class="form-check-input" type="checkbox" id="photo-reuse" data-photo-reuse><label class="form-check-label" for="photo-reuse">{% t 'tryon.photo.reuse' days=reuse_days %}</label></div><br>
+                <button type="button" class="btn btn-secondary btnhover" data-photo-begin>{% t 'tryon.photo.start' %}</button>
+                <a class="btn btn-outline-secondary btn-sm mt-2 d-none" href="{% url 'website:pricing' %}" data-photo-upgrade>{% t 'tryon.live.see_plans' %}</a>
+            </div>
+            <div class="tryon-stage is-mirrored d-none" data-photo-stage>
+                <video class="tryon-layer" data-photo-video playsinline muted></video>
+                <p class="tryon-guide" data-photo-guide role="status" aria-live="polite"></p>
+                <button type="button" class="btn btn-light btn-sm tryon-stage-close" data-photo-cancel>{% t 'tryon.live.stop' %}</button>
+            </div>
+            <div class="text-center d-none" data-photo-review>
+                <img class="photo-preview" data-photo-preview alt="{% t 'tryon.photo.your_photo' %}">
+                <div class="d-flex justify-content-center gap-2 mt-3"><button type="button" class="btn btn-outline-secondary" data-photo-retake>{% t 'tryon.photo.retake' %}</button><button type="button" class="btn btn-secondary btnhover" data-photo-use>{% t 'tryon.photo.use' %}</button></div>
+            </div>
+            <div class="d-none" data-photo-working><div class="progress mt-3" role="progressbar" aria-label="{% t 'tryon.photo.working' %}"><div class="progress-bar" data-photo-progress></div></div></div>
+            <div class="text-center d-none" data-photo-result>
+                <span class="badge bg-dark mb-2">{% t 'tryon.photo.style_preview' %}</span>
+                <img class="photo-result" data-photo-result-image alt="{% t 'tryon.photo.result_alt' product=product.title %}">
+                <p class="small text-muted mt-2">{% t 'tryon.photo.disclaimer' %}</p>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-photo-delete>{% t 'tryon.photo.delete' %}</button>
+            </div>
+            <p class="small mt-3 mb-0" data-photo-status role="status" aria-live="polite"></p>
+        </div>
+        <div class="col-lg-4">
+            <span class="card-brand">{{ product.brand.name }}</span>
+            <h2 class="h4 title">{{ product.title }}</h2>
+            {% if swatches|length > 1 %}<span class="d-block mb-1">{% t 'site.pdp.color' %}</span><div class="d-flex flex-wrap gap-2 mb-3">{% for variant in swatches %}{% with key='catalog.color.'|add:variant.color_family %}<button type="button" class="btn btn-outline-secondary btn-sm" data-photo-variant="{{ variant.public_id }}" aria-pressed="{% if variant.public_id == page.variant %}true{% else %}false{% endif %}">{{ variant.color_name|default:'' }}{% if not variant.color_name %}{% t key %}{% endif %}</button>{% endwith %}{% endfor %}</div>{% endif %}
+            <a class="btn btn-secondary btnhover" href="{% url 'website:product' product.slug %}">{% t 'tryon.live.view_product' %}</a>
+        </div>
+    </div>
+</div></section>
+{{ page|json_script:"photo-page" }}
+{% i18n_script 'consent' 'guide' 'tryon' %}
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'storefront/js/tryon/photo.js' %}"></script>{% endblock %}

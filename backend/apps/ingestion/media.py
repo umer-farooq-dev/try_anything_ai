@@ -13,17 +13,16 @@ import os
 import socket
 import time
 from dataclasses import dataclass
-from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 import numpy as np
 import requests
-from django.conf import settings
 from PIL import Image, ImageOps
 
 from apps.catalog.enums import ImageClass
 from apps.core import storage
 from apps.core.exceptions import RetryableError
+from apps.core.people import count_people
 
 from .adapters.base import USER_AGENT
 
@@ -32,11 +31,6 @@ MAX_PIXELS = 40_000_000  # docs/09: refuse decompression bombs before decoding
 FORMATS = ["JPEG", "PNG", "WEBP", "GIF"]
 MIN_SIDE = 800
 BORDER_UNIFORMITY = 0.9
-POSE_MODEL_URL = (
-    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/"
-    "pose_landmarker_lite.task"
-)
-POSE_MODEL_SHA256 = "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a"
 
 
 class MediaError(Exception):
@@ -148,38 +142,6 @@ def _regions(mask: np.ndarray) -> int:
         return int(((ends - starts) >= 4).sum())  # ignore specks narrower than ~3%
 
     return max(runs(mask.sum(axis=0) >= 2), runs(mask.sum(axis=1) >= 2))
-
-
-def count_people(image: Image.Image) -> int:
-    os.environ.setdefault("GLOG_minloglevel", "2")  # MediaPipe's native INFO/WARNING lines flood worker logs
-    from mediapipe import Image as MpImage
-    from mediapipe import ImageFormat
-    from mediapipe.tasks.python import BaseOptions, vision
-
-    options = vision.PoseLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=str(ensure_pose_model())),
-        running_mode=vision.RunningMode.IMAGE,
-        num_poses=2,
-    )
-    # A landmarker per image (~0.1 s, small next to the politeness delay); a cached one breaks at interpreter exit.
-    with vision.PoseLandmarker.create_from_options(options) as landmarker:
-        result = landmarker.detect(MpImage(image_format=ImageFormat.SRGB, data=np.ascontiguousarray(image)))
-    return len(result.pose_landmarks)
-
-
-def ensure_pose_model() -> Path:
-    """The pinned model file; downloaded once and refused unless its hash matches."""
-    path = Path(settings.POSE_MODEL_PATH)
-    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == POSE_MODEL_SHA256:
-        return path
-    body = requests.get(POSE_MODEL_URL, timeout=(10, 120)).content
-    if hashlib.sha256(body).hexdigest() != POSE_MODEL_SHA256:
-        raise RuntimeError("pose model hash mismatch")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_suffix(".part")
-    partial.write_bytes(body)
-    partial.replace(path)
-    return path
 
 
 # --- Stored copy (ADR-008 public-assets), only where the policy allows storing

@@ -481,3 +481,20 @@ def colors_of(product_ids) -> dict[int, set[str]]:
     for product_id, family in rows.values_list("product_id", "color_family"):
         colors.setdefault(product_id, set()).add(family)
     return colors
+
+
+GARMENT_CLASSES = ("CLEAN_PRODUCT", "ON_MODEL")  # P8-T04 preference order
+
+
+def garment_media(product, variant) -> ProductMedia | None:
+    """P8-T04: the variant's best image for photo try-on — CLEAN_PRODUCT before ON_MODEL, the variant's own images
+    before the product's, display rights approved."""
+    rows = ProductMedia.objects.filter(
+        Q(variant=None) | Q(variant=variant),
+        product=product,
+        rights_status=RightsStatus.APPROVED,
+        image_class__in=GARMENT_CLASSES,
+    )
+    rank = GARMENT_CLASSES.index
+    ranked = sorted(rows, key=lambda m: (m.variant_id is None, rank(m.image_class), m.sort_order, m.pk))
+    return ranked[0] if ranked else None

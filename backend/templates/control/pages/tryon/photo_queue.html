@@ -1,0 +1,32 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.photo_queue' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.photo_queue' %}{% endblock %}
+{% block page_content %}
+<div class="d-flex flex-wrap align-items-center gap-2 pt-3 mb-3">
+    <p class="text-muted mb-0 me-auto">{% t 'control.photo.intro' %} {% if enabled %}<span class="badge bg-success">{% t 'control.photo.on' %}</span>{% else %}<span class="badge bg-secondary">{% t 'control.photo.off' %}</span>{% endif %}</p>
+    {% for option in day_options %}<a class="btn btn-sm {% if option == days %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?days={{ option }}">{% t 'control.live.days' days=option %}</a>{% endfor %}
+</div>
+<div class="row">
+    <div class="col-md-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.photo.waiting' %}</p><h3 class="mb-0">{{ stats.waiting }}</h3></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.photo.avg_gpu' %}</p><h3 class="mb-0">{{ stats.avg_gpu_seconds|floatformat:1|default:'—' }} s</h3></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.photo.cost_per_result' %}</p><h3 class="mb-0">{{ stats.cost_per_result|floatformat:4|default:'—' }}</h3></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><p class="text-muted mb-1">{% t 'control.photo.spent_today' %}</p><h3 class="mb-0">{{ stats.spent_today|floatformat:2 }}</h3></div></div></div>
+</div>
+<div class="row">
+    <div class="col-lg-4"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.photo.by_status' %}</h4></div><div class="card-body pt-0"><table class="table table-sm mb-0"><tbody>
+        {% for status, count in stats.by_status.items %}<tr><td>{{ status }}</td><td class="text-end">{{ count }}</td></tr>{% empty %}<tr><td class="text-muted">—</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+    <div class="col-lg-4"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.photo.failures' %}</h4></div><div class="card-body pt-0"><table class="table table-sm mb-0"><tbody>
+        {% for row in stats.failures %}<tr><td>{{ row.error_code|default:'—' }}</td><td class="text-end">{{ row.n }}</td></tr>{% empty %}<tr><td class="text-muted">—</td></tr>{% endfor %}
+        {% for reason, count in stats.rejected.items %}<tr><td>{% t 'control.photo.rejected' %}: {{ reason }}</td><td class="text-end">{{ count }}</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+    <div class="col-lg-4"><div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.photo.models' %}</h4></div><div class="card-body pt-0"><table class="table table-sm mb-0"><tbody>
+        {% for row in stats.models %}<tr><td>{{ row.model_version }}</td><td class="text-end">{{ row.n }}</td></tr>{% empty %}<tr><td class="text-muted">—</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.photo.flagged' %}</h4></div><div class="card-body pt-0">
+    <p class="form-text">{% t 'control.photo.flagged_help' %}</p>
+    <table class="table table-sm mb-0"><tbody>{% for row in stats.flagged %}<tr><td>{{ row.public_id }}</td><td>{{ row.safety_flags }}</td><td>{{ row.quality_score|default:'—' }}</td><td>{{ row.created_at|date:'Y-m-d H:i' }}</td></tr>{% empty %}<tr><td class="text-muted">—</td></tr>{% endfor %}</tbody></table>
+</div></div>
+{% endblock %}

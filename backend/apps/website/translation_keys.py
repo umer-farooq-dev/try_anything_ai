@@ -216,4 +216,5 @@ KEYS = {
     "saved.no_favorites": "Nothing saved yet. Tap Save on a product you like.",
     "saved.no_looks": 'No looks yet. Use "Add to look" on a product page to start one.',
     "saved.guest_note": "Sign up to keep what you saved on every device.",
+    "site.pdp.tryon_photo": "Try it on with a photo",
 }

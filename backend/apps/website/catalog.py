@@ -1,8 +1,10 @@
 """Website catalog pages (docs/08 §3, P4-T01/T02/T04): server-rendered from the catalog selectors, in the viewer's
 language and country (ADR-026/027) — the same rules as the public API."""
 
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+import waffle
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.http import Http404
@@ -19,6 +21,7 @@ from apps.catalog.api.serializers import ProductFiltersIn, media_url
 from apps.catalog.enums import BrandTier, ColorFamily, Gender
 from apps.core.api.pagination import CursorPagination
 from apps.localization import selectors as l10n
+from apps.tryon import vton
 from apps.tryon.enums import AlignmentReason
 
 from . import engagement
@@ -182,6 +185,7 @@ def product(request, slug):
         "viewer": _viewer_url(found),
         "live_tryon": found.tryon_mode in ("LIVE_2D", "LIVE_3D") and assets.live_enabled(found.category.kind),
         "since": catalog.new_arrival_since(),
+        "photo_tryon": photo_available(found),
     } | engagement.pdp_context(request, found)
     return render(request, "storefront/pages/product.html", context)
 
@@ -226,3 +230,50 @@ def try_on(request, slug):
         "report_reasons": AlignmentReason.values,
     }
     return render(request, "storefront/pages/try.html", context)
+
+
+def photo_available(product) -> bool:
+    """P8: the photo try-on call to action shows only while `vton_enabled` is on, for clothing."""
+    return product.category.garment_type != "NONE" and waffle.switch_is_active(vton.SWITCH)
+
+
+def photo_try_on(request, slug):
+    """P8-T09/T10 dress photo try-on page; anything else (or the feature off) goes back to the product page."""
+    languages, country = _viewer(request)
+    found = catalog.public_product(slug, country)
+    if found is None:
+        return redirect("website:product", slug=slug)
+    if not photo_available(found):
+        return redirect("website:product", slug=found.slug)
+    catalog.localize(languages=languages, products=[found])
+    swatches: dict[str, Any] = {}
+    for variant in found.variants.all():
+        swatches.setdefault(variant.color_family, variant)
+    row = vton.settings_row()
+    first = next(iter(swatches.values()), None)
+    page = {
+        "product": found.public_id,
+        "brand": found.brand.public_id,
+        "variant": request.GET.get("variant") or (first.public_id if first else ""),
+        "rules": {"min_height": float(row.guide_min_height), "max_height": float(row.guide_max_height),
+                  "level": float(row.guide_level), "arms": float(row.guide_arms),
+                  "visibility": float(row.guide_visibility), "hold_seconds": float(row.guide_hold_seconds)},
+        "countdown": row.countdown_seconds,
+        "capture": {"max_px": row.capture_max_px, "quality": float(row.capture_quality)},
+        "static": {
+            "worker": static("storefront/js/tryon/vision.worker.js"),
+            "bundle": settings.STATIC_URL + "vendor/mediapipe/vision_bundle.mjs",
+            "wasm": settings.STATIC_URL + "vendor/mediapipe/wasm",
+            "model": static("vendor/mediapipe/models/pose_landmarker_lite.task"),
+        },
+    }  # fmt: skip
+    context = {
+        "product": found,
+        "swatches": list(swatches.values()),
+        "page": page,
+        "media": [media_url(m) for m in found.media.all()[:1]],
+        "upload_hours": row.upload_ttl_hours,
+        "reuse_days": row.reuse_ttl_days,
+        "result_days": row.result_ttl_days,
+    }
+    return render(request, "storefront/pages/photo.html", context)

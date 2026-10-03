@@ -177,6 +177,8 @@ forbidden_modules =
     apps.website
     apps.control
 allow_indirect_imports = True
+ignore_imports =
+    apps.tryon.tests.** -> apps.**
 
 [importlinter:contract:assets-uses-only-tryon-providers]
 name = assets reaches tryon only through its AI providers (live sessions depend on assets, never the reverse)

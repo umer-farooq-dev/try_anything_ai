@@ -581,6 +581,20 @@ Index `(status, priority, queued_at)`.
 safety_flags JSON, expires_at (created + 30d), deleted_at, user_action enum NONE, SAVED, DELETED`.
 Partial unique `(upload, variant) where deleted_at is null` → color-switch cache.
 
+### Photo try-on additions (Phase 8)
+- VtonUpload/TryOnJob carry `subject_type/subject_id` (guest → user merge moves them); TryOnJob money is
+  `cost_estimate_amount + cost_estimate_currency` (§0 money convention).
+- **VtonSettings** (singleton pk=1, console → Advanced → Photo try-on settings): `max_upload_mb 10, min_side_px 512,
+  max_pixels 40M, upload_ttl_hours 24, reuse_ttl_days 30, result_ttl_days 30, max_attempts 3,
+  queue_wait_limit_seconds 60, expected_gpu_seconds 10, daily_gpu_spend_cap 0 (= none), gpu_price_per_second,
+  cost_currency USD`, and the capture guide (docs/08 §5.2) `guide_min_height .60, guide_max_height .90,
+  guide_level .05, guide_arms .08, guide_visibility .60, guide_hold_seconds 1.5, countdown_seconds 3,
+  capture_max_px 1920, capture_quality .90`. The admission-control caps live here (docs/10 §5 said SiteSetting) so
+  all photo try-on numbers are on one console page. On/off is the `vton_enabled` switch on the same page.
+- Storage: validated photos are re-encoded JPEGs tagged `retention=short` (bucket backstop 24 h) or `long` (reuse,
+  backstop 90 days); the hourly task `tryon.expire_vton` deletes on time. `private-uploads` allows browser PUT from
+  `STORAGE_CORS_ORIGINS` (infra setting).
+
 ---
 
 ## 9. `affiliate`

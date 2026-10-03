@@ -725,6 +725,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/StyleProfile'
           description: ''
+  /api/v1/me/tryon-history:
+    get:
+      operationId: me_tryon_history_list
+      description: 'GET /me/tryon-history (signed-in users): photo try-on results
+        within the plan''s HISTORY_DAYS.'
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HistoryItemOut'
+          description: ''
   /api/v1/me/usage:
     get:
       operationId: me_usage_list
@@ -1094,6 +1113,138 @@ paths:
       responses:
         '201':
           description: No response body
+  /api/v1/tryon/jobs:
+    post:
+      operationId: tryon_jobs_create
+      description: 'POST /tryon/jobs: reserves one TRYON_PHOTO, or returns the cached
+        result for (photo, colour) free.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JobIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JobIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOut'
+          description: ''
+  /api/v1/tryon/jobs/{public_id}:
+    get:
+      operationId: tryon_jobs_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOut'
+          description: ''
+  /api/v1/tryon/jobs/{public_id}/cancel:
+    post:
+      operationId: tryon_jobs_cancel_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOut'
+          description: ''
+  /api/v1/tryon/jobs/{public_id}/variant:
+    post:
+      operationId: tryon_jobs_variant_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariantIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VariantIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VariantIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOut'
+          description: ''
+  /api/v1/tryon/results/{public_id}:
+    delete:
+      operationId: tryon_results_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/tryon/sessions:
     post:
       operationId: tryon_sessions_create
@@ -1197,6 +1348,93 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SessionOut'
+          description: ''
+  /api/v1/tryon/uploads:
+    post:
+      operationId: tryon_uploads_create
+      description: 'POST /tryon/uploads: PHOTO_UPLOAD consent → a signed PUT bound
+        to the type and exact size (max 10 MB).'
+      tags:
+      - tryon
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UploadIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadCreatedOut'
+          description: ''
+  /api/v1/tryon/uploads/{public_id}:
+    get:
+      operationId: tryon_uploads_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadOut'
+          description: ''
+    delete:
+      operationId: tryon_uploads_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/tryon/uploads/{public_id}/complete:
+    post:
+      operationId: tryon_uploads_complete_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - tryon
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadOut'
           description: ''
 components:
   schemas:
@@ -1541,6 +1779,16 @@ components:
       - purpose
       - recorded_at
       - up_to_date
+    ContentTypeEnum:
+      enum:
+      - image/jpeg
+      - image/png
+      - image/webp
+      type: string
+      description: |-
+        * `image/jpeg` - image/jpeg
+        * `image/png` - image/png
+        * `image/webp` - image/webp
     CountryOut:
       type: object
       properties:
@@ -1796,6 +2044,31 @@ components:
       required:
       - expires_at
       - id
+    HistoryItemOut:
+      type: object
+      properties:
+        id:
+          type: string
+        product:
+          type: string
+        variant:
+          type: string
+        url:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - expires_at
+      - id
+      - product
+      - url
+      - variant
     HomeOut:
       type: object
       properties:
@@ -1862,6 +2135,47 @@ components:
       - number
       - paid_at
       - status
+    JobIn:
+      type: object
+      properties:
+        upload:
+          type: string
+          maxLength: 40
+        product:
+          type: string
+          maxLength: 40
+        variant:
+          type: string
+          maxLength: 40
+      required:
+      - product
+      - upload
+      - variant
+    JobOut:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        progress:
+          type: integer
+        error_code:
+          type: string
+        variant:
+          type: string
+        result:
+          allOf:
+          - $ref: '#/components/schemas/ResultOut'
+          nullable: true
+          readOnly: true
+      required:
+      - error_code
+      - id
+      - progress
+      - result
+      - status
+      - variant
     LanguageOut:
       type: object
       properties:
@@ -2435,6 +2749,21 @@ components:
           type: integer
           maximum: 600000
           minimum: 0
+    ResultOut:
+      type: object
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - expires_at
+      - id
+      - url
     SessionIn:
       type: object
       properties:
@@ -2670,6 +2999,62 @@ components:
       required:
       - beta
       - mode
+    UploadCreatedOut:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        reject_reason:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        upload_url:
+          type: string
+        upload_headers:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - expires_at
+      - id
+      - reject_reason
+      - status
+      - upload_headers
+      - upload_url
+    UploadIn:
+      type: object
+      properties:
+        content_type:
+          $ref: '#/components/schemas/ContentTypeEnum'
+        bytes:
+          type: integer
+          minimum: 1
+        reuse_allowed:
+          type: boolean
+          default: false
+      required:
+      - bytes
+      - content_type
+    UploadOut:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        reject_reason:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - expires_at
+      - id
+      - reject_reason
+      - status
     UsageOut:
       type: object
       properties:
@@ -2694,6 +3079,14 @@ components:
       - reserved
       - window_end
       - window_start
+    VariantIn:
+      type: object
+      properties:
+        variant:
+          type: string
+          maxLength: 40
+      required:
+      - variant
     VariantOut:
       type: object
       properties:

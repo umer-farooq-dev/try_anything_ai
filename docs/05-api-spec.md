@@ -195,6 +195,11 @@ anchor_points_mm, head_size_mm, head_centre_mm, wrist_size_mm, finger_width_mm}`
 | DELETE | `/tryon/results/{id}` | S | – | delete result object |
 | GET | `/me/tryon-history` | U | – | sessions + results within HISTORY_DAYS |
 Polling guidance: client polls every 2 s up to 60 s, then every 5 s.
+Phase 8 notes: while `vton_enabled` is off every endpoint above returns `503 FEATURE_DISABLED` except the DELETEs
+(people can always remove their photos). Admission control returns `503 FEATURE_DISABLED` with
+`details {reason: busy|daily_cap, retry_after_seconds}`. An expired upload → `410 EXPIRED`. Another subject's
+upload/job/result → 404. A product whose category `garment_type` is NONE, or with no usable garment image or
+transform rights → `422 UNSUPPORTED_GARMENT`. `GET /tryon/jobs/{id}` also returns `variant`.
 
 ### 2.8 Plans, entitlements, dashboard
 | Method | Path | Auth | Notes |

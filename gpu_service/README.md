@@ -6,7 +6,7 @@ Runs the open-source models on our GPU server; nothing calls a third-party AI AP
 |---|---|---|
 | `POST /v1/bg-remove` | rembg (u2net) | CPU works, GPU faster |
 | `POST /v1/image-to-3d` | Microsoft TRELLIS | NVIDIA GPU, ~16 GB+ VRAM |
-| `POST /v1/vton` | chosen in Phase 8 | NVIDIA GPU |
+| `POST /v1/vton` | a dress try-on model with a commercial licence (not chosen yet: needs the GPU) | NVIDIA GPU |
 | `GET /healthz` | lists loaded models | — |
 
 Every request is signed by Django (HMAC-SHA256, `X-GPU-Timestamp` ± 300 s). Inputs/outputs are signed storage

@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from django.templatetags.static import static
 from django.utils.cache import patch_vary_headers
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
@@ -20,9 +20,11 @@ from apps.assets import selectors as assets
 from apps.catalog import selectors as catalog
 from apps.core.exceptions import DomainError
 from apps.core.subjects import get_subject
+from apps.subscriptions.features import HISTORY_DAYS
+from apps.subscriptions.services import entitlements
 
-from .. import services
-from ..enums import AlignmentReason, DeviceClass, FailureReason, SessionStatus, Tier
+from .. import services, vton
+from ..enums import UPLOAD_TYPES, AlignmentReason, DeviceClass, FailureReason, SessionStatus, Tier
 
 TRACKERS = {"NOSE_BRIDGE": "face", "EARLOBE_LEFT": "face", "EARLOBE_RIGHT": "face", "NECK_BASE": "face",
             "WRIST_CENTER": "hand", "FINGER": "hand"}  # fmt: skip
@@ -270,3 +272,203 @@ class AlignmentReportView(APIView):
         services.report_alignment(subject=get_subject(request), asset_version_id=values["asset_version"],
                                   device_class=values["device_class"], reason=values["reason"])  # fmt: skip
         return Response(status=201)
+
+
+# --- Photo try-on (Phase 8, docs/05 §2.7). DELETE works even while the feature is off: people can always remove
+# their photos.
+
+
+def _key(request) -> str:
+    key = request.headers.get("Idempotency-Key", "")
+    try:
+        uuid.UUID(key)
+    except ValueError:
+        raise DomainError("VALIDATION_ERROR", fields={"Idempotency-Key": ["required_uuid"]}) from None
+    return key
+
+
+def _country(request) -> str | None:
+    country = request._request.locale.country
+    return country.code if country else None
+
+
+class UploadIn(serializers.Serializer):
+    content_type = serializers.ChoiceField(choices=list(UPLOAD_TYPES))
+    bytes = serializers.IntegerField(min_value=1)
+    reuse_allowed = serializers.BooleanField(default=False)
+
+
+class UploadOut(serializers.Serializer):
+    id = serializers.CharField(source="public_id")
+    status = serializers.CharField()
+    reject_reason = serializers.CharField(allow_blank=True)
+    expires_at = serializers.DateTimeField()
+
+
+class UploadCreatedOut(UploadOut):
+    upload_url = serializers.CharField()
+    upload_headers = serializers.DictField(child=serializers.CharField())
+
+
+class UploadsView(APIView):
+    """POST /tryon/uploads: PHOTO_UPLOAD consent → a signed PUT bound to the type and exact size (max 10 MB)."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [TryOnThrottle]
+
+    @extend_schema(request=UploadIn, responses={201: UploadCreatedOut})
+    def post(self, request):
+        subject = _subject(request)
+        data = UploadIn(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        upload, put = vton.create_upload(subject=subject, content_type=values["content_type"], size=values["bytes"],
+                                         reuse_allowed=values["reuse_allowed"])  # fmt: skip
+        body = UploadOut(upload).data | {"upload_url": put["url"], "upload_headers": put["headers"]}
+        return _private(Response(body, status=201))
+
+
+class UploadView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: UploadOut})
+    def get(self, request, public_id):
+        vton.require_enabled()
+        return _private(Response(UploadOut(vton.own_upload(_subject(request), public_id)).data))
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, public_id):
+        vton.delete_upload(subject=_subject(request), upload_id=public_id)
+        return _private(Response(status=204))
+
+
+class UploadCompleteView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(request=None, responses={200: UploadOut})
+    def post(self, request, public_id):
+        vton.require_enabled()
+        upload = vton.complete_upload(subject=_subject(request), upload_id=public_id)
+        return _private(Response(UploadOut(upload).data))
+
+
+class JobIn(serializers.Serializer):
+    upload = serializers.CharField(max_length=40)
+    product = serializers.CharField(max_length=40)
+    variant = serializers.CharField(max_length=40)
+
+
+class VariantIn(serializers.Serializer):
+    variant = serializers.CharField(max_length=40)
+
+
+class ResultOut(serializers.Serializer):
+    id = serializers.CharField(source="public_id")
+    url = serializers.SerializerMethodField()
+    expires_at = serializers.DateTimeField()
+
+    def get_url(self, result) -> str:
+        return vton.result_url(result)
+
+
+class JobOut(serializers.Serializer):
+    id = serializers.CharField(source="public_id")
+    status = serializers.CharField()
+    progress = serializers.IntegerField()
+    error_code = serializers.CharField(allow_blank=True)
+    variant = serializers.CharField(source="variant.public_id")
+    result = serializers.SerializerMethodField()
+
+    @extend_schema_field(ResultOut(allow_null=True))
+    def get_result(self, job):
+        result = vton.live_result(job)
+        return ResultOut(result).data if result else None
+
+
+IDEMPOTENCY = [OpenApiParameter("Idempotency-Key", str, OpenApiParameter.HEADER, required=True)]
+
+
+class JobsView(APIView):
+    """POST /tryon/jobs: reserves one TRYON_PHOTO, or returns the cached result for (photo, colour) free."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [TryOnThrottle]
+
+    @extend_schema(request=JobIn, responses={202: JobOut}, parameters=IDEMPOTENCY)
+    def post(self, request):
+        subject = _subject(request)
+        data = JobIn(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        job = vton.create_job(subject=subject, upload_id=values["upload"], product_id=values["product"],
+                              variant_id=values["variant"], idempotency_key=_key(request),
+                              country=_country(request))  # fmt: skip
+        return _private(Response(JobOut(job).data, status=202))
+
+
+class JobView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: JobOut})
+    def get(self, request, public_id):
+        vton.require_enabled()
+        return _private(Response(JobOut(vton.own_job(_subject(request), public_id)).data))
+
+
+class JobVariantView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [TryOnThrottle]
+
+    @extend_schema(request=VariantIn, responses={202: JobOut}, parameters=IDEMPOTENCY)
+    def post(self, request, public_id):
+        subject = _subject(request)
+        data = VariantIn(data=request.data)
+        data.is_valid(raise_exception=True)
+        job = vton.switch_variant(subject=subject, job_id=public_id, variant_id=data.validated_data["variant"],
+                                  idempotency_key=_key(request), country=_country(request))  # fmt: skip
+        return _private(Response(JobOut(job).data, status=202))
+
+
+class JobCancelView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(request=None, responses={200: JobOut})
+    def post(self, request, public_id):
+        return _private(Response(JobOut(vton.cancel_job(subject=_subject(request), job_id=public_id)).data))
+
+
+class ResultView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, public_id):
+        vton.delete_result(subject=_subject(request), result_id=public_id)
+        return _private(Response(status=204))
+
+
+class HistoryItemOut(serializers.Serializer):
+    id = serializers.CharField(source="public_id")
+    product = serializers.CharField(source="job.product.public_id")
+    variant = serializers.CharField(source="variant.public_id")
+    url = serializers.SerializerMethodField()
+    created_at = serializers.DateTimeField()
+    expires_at = serializers.DateTimeField()
+
+    def get_url(self, result) -> str:
+        return vton.result_url(result)
+
+
+class HistoryView(APIView):
+    """GET /me/tryon-history (signed-in users): photo try-on results within the plan's HISTORY_DAYS."""
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: HistoryItemOut(many=True)})
+    def get(self, request):
+        subject = get_subject(request)
+        if subject is None or subject.type != "USER":
+            raise DomainError("NOT_AUTHENTICATED")
+        decision = entitlements.decide(subject=subject, feature=HISTORY_DAYS)
+        days = int(decision.value.get("days", 0)) if decision.allowed else 0
+        rows = list(vton.history(subject=subject, days=days)[:100])
+        return _private(Response(HistoryItemOut(rows, many=True).data))

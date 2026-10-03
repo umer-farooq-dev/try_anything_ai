@@ -76,6 +76,7 @@ ASSETS_VIEW = [
     "tryon.view_tryonsession",
     "tryon.view_devicecheck",
     "tryon.view_alignmentreport",
+    "tryon.view_tryonjob",  # photo try-on queue: metadata only, never a picture
 ]
 ASSET_GENERATE = ["assets.generate_asset"]
 ASSET_REVIEW = [  # publish/rollback +re-auth
@@ -90,6 +91,7 @@ ASSET_SETTINGS = [  # Super Admin; GPU service and licence registry +re-auth
     "assets.change_gpuserviceconfig",
     "assets.change_modelregistryentry",
     "tryon.change_livesettings",
+    "tryon.change_vtonsettings",
 ]
 HOMEPAGE = ["catalog.change_homepage"]  # Catalog → Home page (sections, hero, banners)
 AFFILIATE_REPORT = ["affiliate.view_affiliateclick"]

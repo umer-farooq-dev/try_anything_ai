@@ -1,0 +1,18 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.photo_settings' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.photo_settings' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.photo.settings_intro' %}</p>
+<form method="post">{% csrf_token %}
+<div class="card"><div class="card-body">
+    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="p-on" name="enabled"{% if enabled %} checked{% endif %}><label class="form-check-label" for="p-on">{% t 'control.photo.enabled' %}</label></div>
+    <div class="form-text">{% t 'control.photo.enabled_help' %}</div>
+</div></div>
+<div class="card"><div class="card-body row g-3">
+    {% for name, low, high, value, step in fields %}{% with label='control.photo.setting.'|add:name %}<div class="col-md-3"><label class="form-label" for="ps-{{ name }}">{% t label %}</label><input class="form-control" id="ps-{{ name }}" name="{{ name }}" type="number" step="{{ step }}" min="{{ low }}" max="{{ high }}" value="{{ value }}"></div>{% endwith %}{% endfor %}
+    <p class="form-text col-12 mb-0">{% t 'control.photo.cost_help' currency=row.cost_currency %}</p>
+</div></div>
+<button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
+</form>
+{% endblock %}

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import assets, billing, catalog, content, engagement, live, partners, sources, views
+from . import assets, billing, catalog, content, engagement, live, partners, photo, sources, views
 from . import localization as l10n
 
 app_name = "control"
@@ -34,6 +34,8 @@ urlpatterns = [
     path("assets/settings/", assets.settings_page, name="asset_settings"),
     path("assets/models/", assets.model_registry, name="model_registry"),
     path("assets/live/", live.settings_page, name="live_settings"),
+    path("tryon/photo/", photo.queue, name="photo_queue"),
+    path("settings/photo-tryon/", photo.settings_page, name="photo_settings"),
     path("assets/live/report/", live.report, name="live_report"),
     path("assets/live/reports/<int:pk>/resolve/", live.resolve_report, name="live_report_resolve"),
     path("assets/live/versions/<str:public_id>/devices/", live.device_checks, name="live_devices"),
