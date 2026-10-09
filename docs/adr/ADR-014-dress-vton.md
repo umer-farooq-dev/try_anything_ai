@@ -1,6 +1,6 @@
 # ADR-014: Dress try-on: front-view photo VTON, provider-neutral
 
-- **Status:** ACCEPTED
+- **Status:** SUPERSEDED as the main dress try-on by ADR-032 (2026-10-09). This photo flow remains as the optional "HD photo".
 - **Date:** 2026-09-30
 - **Deciders:** Founder (Muhammad Ali Shah)
 

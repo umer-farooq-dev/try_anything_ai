@@ -119,3 +119,13 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
   Playwright already used for scraping (no new dependency, heavier), or keep HTML only.
 - Recommendation: Playwright print in the worker (no new dependency) when PDF is needed.
 - Status: OPEN
+
+### OQ-14: Garment layers from brand pictures (P13-T03)
+- Raised by: Claude Code - Date: 2026-10-09 - Phase/task: P13-T01/T03
+- Blocking: quality of live dress try-on, not the build.
+- Question: which garment segmentation / background removal models (commercial licence) give clean layers for
+  Pakistani clothes (kurta, lawn suit with dupatta, shalwar) from the brands' on-model pictures?
+- Options: background removal on clean product pictures; garment segmentation on on-model pictures; asking
+  partner brands for flat/clean pictures.
+- Recommendation: decide from the P13-T01 prototype on 5 real dresses, tested on Kaggle/Colab.
+- Status: OPEN

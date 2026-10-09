@@ -17,7 +17,7 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-011](ADR-011-ingestion.md) | Allowed-source ingestion with Scrapy; polite schedules | ACCEPTED |
 | [ADR-012](ADR-012-live-ar.md) | Live AR runs entirely in the browser | ACCEPTED |
 | [ADR-013](ADR-013-asset-factory.md) | AI 3D Asset Factory with mandatory human approval | ACCEPTED |
-| [ADR-014](ADR-014-dress-vton.md) | Dress try-on: front-view photo VTON, provider-neutral | ACCEPTED |
+| [ADR-014](ADR-014-dress-vton.md) | Dress try-on: front-view photo VTON, provider-neutral | SUPERSEDED as main flow by ADR-032 (kept as optional HD photo) |
 | [ADR-015](ADR-015-gpu-boundary.md) | GPU inference service boundary | ACCEPTED |
 | [ADR-016](ADR-016-plans-entitlements.md) | Versioned plans, server-side entitlements, atomic usage | ACCEPTED |
 | [ADR-017](ADR-017-billing.md) | Provider-neutral billing and webhook inbox | ACCEPTED (provider OPEN: D-06) |
@@ -35,3 +35,4 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-029](ADR-029-error-codes-framework.md) | Error codes for framework-level failures | ACCEPTED |
 | [ADR-030](ADR-030-local-object-storage.md) | Local and CI object storage: moto server instead of MinIO | ACCEPTED |
 | [ADR-031](ADR-031-console-managed-integrations.md) | Business integrations configured in the control console, encrypted at rest | ACCEPTED |
+| [ADR-032](ADR-032-live-garment-tryon.md) | Clothes are tried on live, on the device, like every other product | ACCEPTED |

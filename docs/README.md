@@ -36,8 +36,9 @@ Where Roadmap v2.0 (PDF) says Next.js (D-12), PKR/Urdu (D-13) or Django admin, A
 | Website / storefront | The public site: Django templates on the Pixio design (ADR-024) |
 | Subject | The actor that owns usage/results: either a `User` or a `GuestSession` |
 | Source | A place product data comes from (`MerchantSource`): brand API, affiliate feed, allowed scrape, manual, partner API |
-| Live try-on | Real-time AR in the browser (glasses, watch, earrings). Never touches the server with frames |
-| Photo try-on / VTON | Consented photo + garment image → GPU → generated image (dresses) |
+| Live try-on | Real-time try-on on the device (glasses, watch, earrings, clothes). Never touches the server with frames |
+| Garment layer | Transparent front-view picture of a garment + anchor points, made once per variant, approved by a person, warped onto the body live (ADR-032) |
+| Photo try-on / VTON / HD photo | Optional: consented photo + garment image → server GPU → generated image (ADR-014) |
 | Asset Factory | Pipeline: product image → AI draft GLB → scale → validate → human approve → publish |
 | Entitlement | Server decision whether a subject may use a feature/brand/category/mode, and how much |
 | Reservation | Temporary hold on 1 usage unit; later COMMIT (consumed) or RELEASE (refunded) |

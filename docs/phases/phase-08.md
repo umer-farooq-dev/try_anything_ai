@@ -7,6 +7,9 @@
 | Depends on | Phase 5 (+Phase 3 classifier); OQ-4 resolved |
 | Docs to read | 04 §8, 05 §2.7, 06 (upload, job), 07 F3, 08 §5.2, 09 §1–2, 10, ADR-014/015 |
 
+> **2026-10-09, ADR-032:** clothes are tried on live (Phase 13). This photo flow stays as the optional
+> "HD photo" behind `vton_enabled`.
+
 ## Goal
 User is guided to stand correctly, photo is auto-captured, and a realistic front-view image of them wearing the dress (with arms) returns within target time; color switching reuses the same photo.
 

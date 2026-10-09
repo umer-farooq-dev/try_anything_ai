@@ -22,7 +22,7 @@ languages and currencies from the control console (ADR-025).
 In scope now: responsive website/PWA (Django templates, Pixio design), custom control console (Rizz design, not
 Django admin), versioned REST API (mobile-ready), background
 workers, GPU inference boundary.
-Out of scope now: Flutter app, native AR, merchant checkout, retailer self-serve portal, live 3D clothing.
+Out of scope now: Flutter app, native AR, merchant checkout, retailer self-serve portal, live 3D clothing with cloth simulation (live 2D clothing is in scope, ADR-032).
 
 ## 2. Goals
 
@@ -30,8 +30,9 @@ Out of scope now: Flutter app, native AR, merchant checkout, retailer self-serve
   without signing up (limited).
 - G2. Live try-on for glasses (3D, side view with occlusion) and later watch/earrings runs in real time in the
   browser at ≥24 FPS on supported devices, with **no frames leaving the device**.
-- G3. Dress try-on: camera-guided capture → front-view generated image (full dress incl. arms) in ≤20 s p95
-  (final target set in Phase 0); color switching on the same photo.
+- G3. Dress try-on is **live**, like every other product (ADR-032): the shopper steps back and the dress follows
+  her body in the camera in real time on her own device (≥24 FPS, no frames leave the device); colour swatches
+  swap instantly. Optional later: an "HD photo" generated on a server GPU (ADR-014 flow, ≤20 s p95).
 - G4. Product photos can become 3D assets through an automated pipeline, with mandatory human approval.
 - G5. Plans (Guest/Free/Paid), limits, brand/category access and prices are fully admin-configurable; every
   access decision is server-side and atomic.
@@ -44,7 +45,7 @@ Out of scope now: Flutter app, native AR, merchant checkout, retailer self-serve
 
 ## 3. Non-goals
 
-- Live 3D / 360° clothing, cloth simulation, body avatars.
+- Live 3D / 360° clothing, cloth simulation, body avatars (live clothing is a 2D garment layer, ADR-032).
 - Exact physical fit or size guarantees.
 - Per-minute scraping, anti-bot bypass, scraping without a recorded policy.
 - Automatic publication of AI-generated 3D.
@@ -68,7 +69,12 @@ A **modular monolith** (Django + DRF) owns all business rules and data. It is su
 Live AR is a **client-side engine** (MediaPipe Tasks in a Web Worker + Three.js). The backend only serves the
 asset and calibration (`tryon-config`) and records anonymous quality metrics.
 
-Dress VTON is an **asynchronous job**: browser uploads a consented photo directly to private storage via a
+Live dress try-on is the same client-side engine with a body tracker: a garment layer (transparent image +
+anchor points), prepared once per product and approved by a person, is warped onto the body every frame
+(ADR-032). The GPU is needed only in batches when new products arrive (garment layers and 3D drafts); a
+token-protected runner API lets any GPU runner (notebook, rented GPU, own server) do that work.
+
+The optional HD photo (dress VTON) is an **asynchronous job**: browser uploads a consented photo directly to private storage via a
 signed URL, creates a job (idempotent, credit reserved), polls status, receives a signed result URL.
 
 See `02-c4-architecture.md` for diagrams and `07-sequence-flows.md` for runtime flows.
@@ -116,7 +122,8 @@ each other's `services.py` / `selectors.py` only, never through another app's mo
 | Allowed-source ingestion with Scrapy | ADR-011 |
 | Live AR in browser | ADR-012 |
 | 3D Asset Factory with human approval | ADR-013 |
-| Dress VTON front-view, provider-neutral | ADR-014 |
+| Live dress try-on on the device (garment layer) | ADR-032 |
+| Optional HD photo (dress VTON), provider-neutral | ADR-014 |
 | GPU service boundary | ADR-015 |
 | Versioned plans + atomic usage | ADR-016 |
 | Provider-neutral billing, webhook inbox | ADR-017 |
@@ -137,7 +144,7 @@ each other's `services.py` / `selectors.py` only, never through another app's mo
 | Stock Django admin | Rejected by founder (ADR-023): custom Rizz control console is the product admin |
 | PKR/Pakistan-first, Urdu-ready | Rejected by founder (ADR-025): worldwide, admin-managed languages/currencies |
 | Server-side live AR (stream frames) | Latency, GPU cost, severe privacy risk |
-| Live 2D overlay for dresses | Looks fake (arms/occlusion); front-view VTON gives realistic result |
+| Photo VTON as the main dress try-on | Not live, GPU cost per try, photo leaves the device (ADR-032); kept as optional HD photo |
 | Image-to-3D auto publish | Wrong scale, broken thin parts/logos; trust and legal risk |
 | OS cron + per-minute scraping | Blocks, legal risk, duplicate work; Beat gives schedules per source, locks, retries |
 | JWT for web | Cookie sessions + CSRF are safer for browsers; tokens reserved for Flutter |

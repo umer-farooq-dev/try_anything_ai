@@ -74,8 +74,8 @@ Camera never opens on PDP load. It opens only after the user taps **Try On** and
 
 ## 4. Try-on mode routing
 `tryon.mode` from PDP decides CTA and route:
-- LIVE_3D / LIVE_2D → `/p/<slug>/try/` live mirror.
-- PHOTO_GENERATIVE → `/p/<slug>/try/` photo flow (hidden unless `vton_enabled`).
+- LIVE_3D / LIVE_2D → `/p/<slug>/try/` live mirror (LIVE_2D = clothes with a published garment layer, ADR-032).
+- PHOTO_GENERATIVE → photo flow (hidden unless `vton_enabled`); for clothes it is the "Make an HD photo" button under the live view.
 - VIEWER_360 → inline `<model-viewer>` on PDP (no camera).
 - NONE/SIZE_ONLY → no CTA.
 Unsupported device (no WebGL2, no camera, low memory) → fallback: VIEWER_360 if asset exists, else gallery.
@@ -99,7 +99,7 @@ tryon/
     materials.js         # applyMaterialOverrides(variant) — ADR-018
   plugins/
     types.js             # JSDoc typedef of the plugin contract (below)
-    glasses.js, earrings.js (Phase 9), watch.js (Phase 9)
+    glasses.js, earrings.js (Phase 9), watch.js (Phase 9), garment.js (Phase 13: body tracker + mesh warp)
   guidance/
     faceGuide.js, handGuide.js, bodyGuide.js   # rules → translation keys
   ui/
@@ -111,8 +111,8 @@ tryon/
 ```js
 /**
  * @typedef {Object} TryOnCategoryPlugin
- * @property {'GLASSES'|'SUNGLASSES'|'EARRINGS'|'WATCH'|'BRACELET'} kind
- * @property {'face'|'hand'} tracker
+ * @property {'GLASSES'|'SUNGLASSES'|'EARRINGS'|'WATCH'|'BRACELET'|'TOP'|'BOTTOM'|'FULL_BODY'} kind
+ * @property {'face'|'hand'|'body'} tracker
  * @property {'HEAD_V1'|'HAND_V1'|'NONE'} occluder
  * @property {'user'|'environment'} facingMode
  * @property {GuidanceRule[]} guidance                     // e.g. face centered, distance, light
@@ -125,7 +125,11 @@ Glasses transform: use `facialTransformationMatrixes[0]` (head pose, metric unit
 calibration anchor (nose bridge) with `offset_m`, `rotation_deg`; scale = `real_width_mm/1000 * scale_factor`
 (model authored in metres, origin at bridge). Head occluder parented to the same matrix.
 
-### 5.2 Guidance rules (dress capture, `bodyGuide.js`)
+Garment transform (ADR-032): PoseLandmarker points (shoulders, elbows, hips, knees) drive a mesh warp of the
+garment layer's anchor points; a person segmentation mask draws arms/hands in front; the layer fades when the
+body turns past the console fade angle.
+
+### 5.2 Guidance rules (`bodyGuide.js`: HD photo capture; the live dress view uses the same rules continuously)
 All must hold for 1.5 s continuous before countdown: nose, both shoulders, both hips, both ankles visible with
 visibility > 0.6; body height between 60% and 90% of frame; shoulders roughly level (|Δy| < 5% frame);
 wrists at least 8% frame width away from hips. Message keys: `guide.step_back`, `guide.come_closer`,
