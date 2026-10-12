@@ -10,6 +10,10 @@ Where Roadmap v2.0 (PDF) says Next.js (D-12), PKR/Urdu (D-13) or Django admin, A
 
 ## Reading order
 
+The numbered Phase 00-13 track is the historical implementation sequence. The current full-launch
+truth-reset track is documented in [docs/full-launch/](full-launch/f0-truth-reset.md): read the truth
+reset, capability ledger, contract freeze and backlog before starting F1/UI1.
+
 | # | File | Answers | Read when |
 |---|---|---|---|
 | 01 | `01-system-design.md` | What & why, goals, non-goals, alternatives | Always first |

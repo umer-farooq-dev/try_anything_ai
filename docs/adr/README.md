@@ -36,3 +36,7 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-030](ADR-030-local-object-storage.md) | Local and CI object storage: moto server instead of MinIO | ACCEPTED |
 | [ADR-031](ADR-031-console-managed-integrations.md) | Business integrations configured in the control console, encrypted at rest | ACCEPTED |
 | [ADR-032](ADR-032-live-garment-tryon.md) | Clothes are tried on live, on the device, like every other product | ACCEPTED |
+| [ADR-033](ADR-033-site-content-contract.md) | Versioned admin-controlled site content | PROPOSED (F0) |
+| [ADR-034](ADR-034-tryon-preparation-and-garment-lifecycle.md) | Governed TryOnPreparation and GarmentLayer lifecycle | PROPOSED (F0) |
+| [ADR-035](ADR-035-site-and-mobile-system-contract.md) | Shared site and mobile system API contract | PROPOSED (F0) |
+| [ADR-036](ADR-036-full-launch-evidence-gate.md) | Evidence-based full-launch gate | PROPOSED (F0) |
