@@ -225,6 +225,20 @@ export function handOccluder(input, anchor, live) {
   return { position: points[0], quaternion: quatFromBasis(frame.x, frame.y, frame.z), scale: 1 };
 }
 
+/** Body anchor for clothing assets. Garment deformation/occlusion is handled by garment_engine.js. */
+function bodyPlugin() {
+  return ({ landmarks }, calibration = {}) => {
+    if (!landmarks?.[11] || !landmarks?.[12] || !landmarks?.[23] || !landmarks?.[24]) return null;
+    const shoulderWidth = Math.hypot(landmarks[11].x - landmarks[12].x, landmarks[11].y - landmarks[12].y);
+    const centre = {
+      x: (landmarks[11].x + landmarks[12].x + landmarks[23].x + landmarks[24].x) / 4,
+      y: (landmarks[11].y + landmarks[12].y + landmarks[23].y + landmarks[24].y) / 4,
+    };
+    return [{ position: [(0.5 - centre.x) * 2, (0.5 - centre.y) * 2, -1], quaternion: [0, 0, 0, 1],
+      scale: shoulderWidth * (calibration.scale_factor ?? 1) }];
+  };
+}
+
 // --- registry
 
 /**
@@ -242,4 +256,5 @@ export const PLUGINS = {
   NECK_BASE: { tracker: 'face', pivot: 'top', computeTransform: facePlugin(['NECK_BASE']) },
   WRIST_CENTER: { tracker: 'hand', pivot: 'centre', computeTransform: handPlugin('WRIST_CENTER') },
   FINGER: { tracker: 'hand', pivot: 'centre', computeTransform: handPlugin('FINGER') },
+  BODY_CENTER: { tracker: 'pose', pivot: 'centre', computeTransform: bodyPlugin() },
 };

@@ -26,6 +26,13 @@ function faceMatrix(yawDeg, [tx, ty, tz]) {
 
 const close = (a, b, metres) => a.every((v, i) => Math.abs(v - b[i]) <= metres);
 
+it('BODY_CENTER provides a pose anchor for automatic clothing assets', () => {
+  const points = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
+  points[11] = { x: 0.65, y: 0.3, visibility: 0.9 }; points[12] = { x: 0.35, y: 0.3, visibility: 0.9 };
+  points[23] = { x: 0.6, y: 0.65, visibility: 0.9 }; points[24] = { x: 0.4, y: 0.65, visibility: 0.9 };
+  expect(PLUGINS.BODY_CENTER.computeTransform({ landmarks: points }, { scale_factor: 1 }, LIVE)).toHaveLength(1);
+});
+
 describe('glasses plugin', () => {
   it('P7 places the bridge anchor within 2 mm of the expected point (frontal and turned head)', () => {
     const calibration = { anchor: 'NOSE_BRIDGE', offset_m: [0, 0, 0], rotation_deg: [0, 0, 0], scale_factor: 1 };

@@ -27,7 +27,7 @@ from .. import services, vton
 from ..enums import UPLOAD_TYPES, AlignmentReason, DeviceClass, FailureReason, SessionStatus, Tier
 
 TRACKERS = {"NOSE_BRIDGE": "face", "EARLOBE_LEFT": "face", "EARLOBE_RIGHT": "face", "NECK_BASE": "face",
-            "WRIST_CENTER": "hand", "FINGER": "hand"}  # fmt: skip
+            "WRIST_CENTER": "hand", "FINGER": "hand", "BODY_CENTER": "pose"}  # fmt: skip
 BUNDLED_MODELS = {"face": "vendor/mediapipe/models/face_landmarker.task",
                   "hand": "vendor/mediapipe/models/hand_landmarker.task",
                   "pose": "vendor/mediapipe/models/pose_landmarker_lite.task"}  # fmt: skip
