@@ -28,3 +28,6 @@ The live clothing engine is not the first slice because it depends on the accept
 
 F2 is now in progress: existing ingestion source/adapters are being extended in place with connector registry and
 health evidence before adding any brand-specific connector.
+
+F3 is now implemented in code on top of the existing Assets/Try-On factory; its operational gate is focused runtime
+testing with real catalog media and the configured model/storage services.

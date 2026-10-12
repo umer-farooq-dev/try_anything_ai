@@ -348,6 +348,31 @@ def bulk_generate(*, brand=None, category=None, actor, limit: int = 500, request
     return counts
 
 
+def prepare_product(*, product, actor=None, request=None) -> tuple[str, AssetGenerationJob | None]:
+    """F3 preparation entry point: resolve the database kind profile and queue one idempotent asset job."""
+    profile = profile_for(product)
+    if profile is None:
+        return "unsupported_kind", None
+    asset = _asset_for(product, profile)
+    if asset.active_version_id or asset.status in (AssetStatus.GENERATING, AssetStatus.LIVE):
+        return "already_ready", None
+    try:
+        job = request_generation(product=product, actor=actor, request=request)
+    except DomainError as error:
+        return (list(error.fields.values())[0][0] if error.fields else error.code).lower(), None
+    return (job.error_code or ("done" if job.status == JobStatus.DONE else "queued")).lower(), job
+
+
+def prepare_catalog(*, brand=None, category=None, actor=None, limit: int = 500, request=None) -> dict:
+    """F3 orchestration for published catalog rows; all mode, dimensions and limits come from KindProfile/Settings."""
+    rows = catalog_selectors.asset_candidates(brand=brand, category=category, kinds=enabled_kinds())
+    counts: dict[str, int] = {}
+    for product in rows[:limit]:
+        outcome, _job = prepare_product(product=product, actor=actor, request=request)
+        counts[outcome] = counts.get(outcome, 0) + 1
+    return counts
+
+
 def enabled_kinds() -> list[str]:
     return list(KindProfile.objects.filter(enabled=True).values_list("kind", flat=True))
 
@@ -357,7 +382,7 @@ def auto_select() -> dict:
     row = settings_row()
     if not row.auto_select_enabled:
         return {}
-    return bulk_generate(actor=None, limit=row.auto_select_batch)
+    return prepare_catalog(actor=None, limit=row.auto_select_batch)
 
 
 # --- The pipeline (F6 step 3–4), run by the `assets` queue

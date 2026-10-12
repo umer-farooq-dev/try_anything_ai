@@ -48,6 +48,7 @@ class TryOnConfigOut(serializers.Serializer):
     tracker_model_url = serializers.CharField(required=False)
     live = serializers.DictField(required=False)
     fallback = serializers.CharField(required=False)
+    preparation = serializers.DictField(required=False)
 
 
 def _absolute(request, url: str) -> str:
@@ -84,7 +85,10 @@ def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "
     asset = assets.asset_for_product(product)
     version = asset.active_version if asset else None
     if asset is None or version is None:
-        return {"mode": "NONE", "fallback": "GALLERY"}
+        readiness = assets.preparation_readiness(product)
+        return {"mode": "NONE", "fallback": "GALLERY", "preparation": {
+            "ready": readiness["ready"], "reasons": readiness["reasons"]
+        }}
     sprite = version.format == "SPRITE"
     live = assets.live_enabled(asset.kind)
     if sprite and not live:  # P9-T06: the kind's live try-on is off; a photo cut-out has no other use

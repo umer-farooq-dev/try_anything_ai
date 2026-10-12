@@ -67,10 +67,9 @@ def test_P9_T06_kind_switch_off_hides_2d_and_falls_back_for_3d_others_unaffected
     _studio_photo(s3)
     _generate(glasses)
     KindProfile.objects.filter(kind="GLASSES").update(live_enabled=False)
-    assert client.get(f"/api/v1/products/{glasses.public_id}/tryon-config").json() == {
-        "mode": "NONE",
-        "fallback": "GALLERY",
-    }
+    disabled = client.get(f"/api/v1/products/{glasses.public_id}/tryon-config").json()
+    assert disabled["mode"] == "NONE" and disabled["fallback"] == "GALLERY"
+    assert "preparation" in disabled
     # A 3D model of the same kind falls back to the 360° viewer while live try-on for the kind is off.
     KindProfile.objects.filter(kind="GLASSES").update(tryon_mode="LIVE_3D")
     ProductMedia.objects.update(sha256="c" * 64)
