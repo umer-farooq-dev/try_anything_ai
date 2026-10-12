@@ -29,7 +29,8 @@ from ..enums import UPLOAD_TYPES, AlignmentReason, DeviceClass, FailureReason, S
 TRACKERS = {"NOSE_BRIDGE": "face", "EARLOBE_LEFT": "face", "EARLOBE_RIGHT": "face", "NECK_BASE": "face",
             "WRIST_CENTER": "hand", "FINGER": "hand"}  # fmt: skip
 BUNDLED_MODELS = {"face": "vendor/mediapipe/models/face_landmarker.task",
-                  "hand": "vendor/mediapipe/models/hand_landmarker.task"}  # fmt: skip
+                  "hand": "vendor/mediapipe/models/hand_landmarker.task",
+                  "pose": "vendor/mediapipe/models/pose_landmarker_lite.task"}  # fmt: skip
 
 
 class TryOnConfigOut(serializers.Serializer):
@@ -50,6 +51,7 @@ class TryOnConfigOut(serializers.Serializer):
     fallback = serializers.CharField(required=False)
     preparation = serializers.DictField(required=False)
     runtime = serializers.DictField(required=False)
+    garment = serializers.DictField(required=False)
 
 
 def _absolute(request, url: str) -> str:
@@ -108,6 +110,12 @@ def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "
         "runtime": {"engine_version": "f4", "frame_transport": "IMAGE_BITMAP",
                      "privacy": "ON_DEVICE", "fallback": "GALLERY"},
     }
+    garment_type = getattr(product.category, "garment_type", "NONE")
+    if garment_type != "NONE":
+        data["garment"] = {"type": garment_type, "tracker": "pose",
+                            "model_url": _absolute(request, static(BUNDLED_MODELS["pose"])) if request else static(BUNDLED_MODELS["pose"]),
+                            "required_landmarks": [11, 12, 23, 24],
+                            "occlusion": ["arms", "hands", "hair"], "mesh": "TORSO_DEFORMABLE"}
     if sprite:
         data.update(sprite_url=assets.public_url(version.public_sprite_key),
                     size_mm={"width": version.dimensions_mm.get("width"),
