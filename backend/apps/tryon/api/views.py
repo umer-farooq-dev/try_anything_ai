@@ -49,6 +49,7 @@ class TryOnConfigOut(serializers.Serializer):
     live = serializers.DictField(required=False)
     fallback = serializers.CharField(required=False)
     preparation = serializers.DictField(required=False)
+    runtime = serializers.DictField(required=False)
 
 
 def _absolute(request, url: str) -> str:
@@ -103,6 +104,9 @@ def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "
             for row in version.materials.select_related("variant")
         ],  # fmt: skip
         "disclaimer_key": "tryon.disclaimer.live" if live else "tryon.disclaimer.viewer",
+        # Shared web/Flutter runtime contract; frames and landmarks stay on-device.
+        "runtime": {"engine_version": "f4", "frame_transport": "IMAGE_BITMAP",
+                     "privacy": "ON_DEVICE", "fallback": "GALLERY"},
     }
     if sprite:
         data.update(sprite_url=assets.public_url(version.public_sprite_key),
