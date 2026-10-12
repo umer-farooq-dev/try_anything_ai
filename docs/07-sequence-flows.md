@@ -12,7 +12,7 @@ sequenceDiagram
   B->>W: GET /
   W->>S: home data + language/currency resolution (page cache per language+currency)
   S-->>W: featured brands, new arrivals, categories
-  W-->>B: HTML (Pixio template)
+  W-->>B: HTML (original storefront template)
   B->>A: POST /api/v1/guest/session (only when user clicks Try On or Favorite)
   A-->>B: 200 + Set-Cookie ta_guest
 ```

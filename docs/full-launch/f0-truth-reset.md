@@ -28,7 +28,8 @@ F0 is complete only when the founder has reviewed the capability ledger, accepte
 ## Decisions frozen for implementation
 
 - Custom Rizz console remains the only staff administration surface.
-- Pixio remains the storefront component foundation; the public composition is original TryAnything AI.
+- The final public storefront is an original TryAnything AI design; FrontendWebsite/Pixio is not used as the final visual template.
+- Rizz remains the custom control-console foundation only.
 - All business content and presentation values are database-owned and console-published.
 - Live camera frames, images and landmarks remain on the device.
 - Product publication and Try-On publication remain separate states.

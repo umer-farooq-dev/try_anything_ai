@@ -3,7 +3,7 @@
 Status: **APPROVED FOR IMPLEMENTATION** (except items marked OPEN)
 Owner: Muhammad Ali Shah (founder / product owner)
 Based on: Implementation Roadmap v2.0 (30 Sep 2026) + System Blueprint v2 (15 Sep 2026)
-Last updated: 30 Sep 2026 (rev 1.2: ADR-023 control console, ADR-024 Pixio website, ADR-025 global localization,
+Last updated: 12 Oct 2026 (rev 1.3: ADR-023 control console, ADR-024 technical Django templates, ADR-037 original storefront,
 ADR-026 whole-site translation, ADR-027 country availability)
 
 Where Roadmap v2.0 (PDF) says Next.js (D-12), PKR/Urdu (D-13) or Django admin, ADR-023/024/025 win.
@@ -37,7 +37,7 @@ reset, capability ledger, contract freeze and backlog before starting F1/UI1.
 | Term | Meaning |
 |---|---|
 | Control console | The custom staff admin at `/control/` (Rizz design); replaces Django admin (ADR-023) |
-| Website / storefront | The public site: Django templates on the Pixio design (ADR-024) |
+| Website / storefront | The public site: original TryAnything AI Django storefront design (ADR-024 technical boundary, ADR-037 visual design) |
 | Subject | The actor that owns usage/results: either a `User` or a `GuestSession` |
 | Source | A place product data comes from (`MerchantSource`): brand API, affiliate feed, allowed scrape, manual, partner API |
 | Live try-on | Real-time try-on on the device (glasses, watch, earrings, clothes). Never touches the server with frames |

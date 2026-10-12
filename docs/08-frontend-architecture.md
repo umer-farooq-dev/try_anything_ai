@@ -1,14 +1,15 @@
-# 08 — Frontend Architecture (Django templates: Pixio website + Rizz control console)
+# 08 — Frontend Architecture (original TryAnything AI website + Rizz control console)
 
-Decisions: ADR-023 (control console), ADR-024 (website), ADR-025 (languages/currencies), ADR-026 (whole-site
+Decisions: ADR-023 (control console), ADR-024 (technical Django website), ADR-037 (original public design), ADR-025 (languages/currencies), ADR-026 (whole-site
 translation), ADR-027 (country availability).
 
 ## 1. Principles
 - Pages are server-rendered by Django. Website views (`apps/website`) and control views (`apps/control`) are
   thin: resolve language/currency → call selectors/services → render template. No ORM writes in views.
-- Designs come only from the supplied templates: **Pixio** (`FrontendWebsite/`) for the website, **Rizz**
-  (`AdminDashboard/`) for the control console. Reuse their layout, components, spacing and assets; never ship
-  their demo pages, demo data, cart/checkout/order pages or placeholder widgets.
+- The public website is an original TryAnything AI design. `FrontendWebsite/` is not used as the final public
+  visual template. Its historical structure may be inspected, but public components, styling, imagery and
+  compositions are authored for TryAnything AI. `AdminDashboard/` remains the Rizz foundation for `/control/`.
+  Never ship either folder's demo pages, demo data, cart/checkout/order pages or placeholder widgets.
 - Interactive parts are plain JavaScript ES modules calling `/api/v1` (same origin, session cookie,
   `X-CSRFToken`). JSDoc types on every exported function. No React/Next.js/TypeScript/client router.
 - The frontend **displays** entitlements; it never decides them. Buttons may be disabled for UX, but every action
@@ -26,7 +27,7 @@ translation), ADR-027 (country availability).
 ```
 backend/
   templates/
-    storefront/                 # Pixio
+    storefront/                 # original TryAnything AI storefront
       base.html, partials/ (header, footer, lang-currency switcher, product-card, filters, consent-sheet ...)
       pages/ home, brands, brand, listing, pdp, try, search, pricing, content-page, redirect-error, not-available
       account/ dashboard, plan, usage, history, looks, favorites, billing, billing-return, profile, security, privacy
@@ -36,7 +37,7 @@ backend/
       pages/<module>/...        # one folder per module (see §7)
     errors/ 403.html 404.html 500.html
   static/
-    storefront/                 # Pixio css/fonts/images + our css
+    storefront/                 # TryAnything AI CSS/assets + approved vendor/runtime files
       js/
         api.js                  # fetch wrapper: credentials, CSRF, error envelope → ApiError{code,...}
         i18n.js, money.js       # t(key, params), formatMoney(money, locale)
@@ -45,13 +46,13 @@ backend/
         tryon/                  # see §5
       vendor/                   # pinned copies produced by ui/ build: three, @mediapipe/tasks-vision, model-viewer
     control/                    # Rizz css/js/images + our css; htmx
-ui/                             # Node toolchain only: package.json, SCSS build for Pixio/Rizz, vendor copy, vitest, eslint
+ui/                             # Node toolchain only: package.json, SCSS build for approved site/Rizz assets, vendor copy, vitest, eslint
 ```
 
 ## 3. Page contracts (website)
 | Page (URL) | Data (selectors) | Key behaviour |
 |---|---|---|
-| Home `/` | home selector (SiteSetting.homepage_config) | Featured brands grid (logo or text), new arrivals, category tiles; cached 60 s per language+currency |
+| Home `/` | published site layout + catalog selectors | Admin-ordered hero/video, brands, categories, live demo, stories, product rails and trust sections; cached by content version, language and currency |
 | Brands A–Z `/brands/` | brand list | Letter index, search, tier filter |
 | Brand `/brands/<brand>/` | brand + BrandCategory counts, new arrivals | Category chips with counts; "New arrivals" first |
 | Brand category `/brands/<brand>/<category-path>/` (`?view=new`) | product_list | Filters in URL query; "load more" by cursor (HTML fragment); try-on badge per card |

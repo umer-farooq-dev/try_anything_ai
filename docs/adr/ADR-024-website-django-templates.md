@@ -1,18 +1,19 @@
-# ADR-024: Website: server-rendered Django templates on the Pixio design
+# ADR-024: Website: server-rendered Django templates (technical boundary)
 
-- **Status:** ACCEPTED
+- **Status:** ACCEPTED for technical delivery; public visual design superseded by ADR-037
 - **Date:** 2026-09-30
 - **Deciders:** Founder (Muhammad Ali Shah)
 - **Supersedes:** ADR-003 (Next.js). **Amends:** ADR-002 (no `frontend/` folder), ADR-004 (web auth views)
 
 ## Context
-The founder supplied the Pixio website template (`FrontendWebsite/`) and it is already integrated in the
-existing code. The founder decided not to use Next.js/TypeScript. The website still needs SEO, a responsive
-PWA and a rich in-browser try-on engine.
+The founder supplied the Pixio website template (`FrontendWebsite/`) as an earlier implementation reference.
+The founder decided not to use Next.js/TypeScript. The website still needs SEO, a responsive PWA and a rich
+in-browser try-on engine. The final visual direction is defined by ADR-037.
 
 ## Decision
-- The public website is rendered by Django (app `website`) using the supplied Pixio design: templates under
-  `templates/storefront/`, assets under `static/storefront/`. Demo shop/cart/blog content is never shipped.
+- The public website is rendered by Django (app `website`) using the original storefront design defined by
+  ADR-037: templates under `templates/storefront/`, assets under `static/storefront/`. Demo shop/cart/blog
+  content is never shipped.
 - **One origin** `https://<domain>` serves pages, `/api/v1/`, `/control/`, `/r/{token}` and `/accounts/`.
   Session and CSRF cookies are host-only, `Secure`, `SameSite=Lax`, session cookie `HttpOnly`. No CORS for web.
 - Page views are thin: they call the same `selectors`/`services` as the API and render templates. Pages never

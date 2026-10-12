@@ -8,7 +8,7 @@ Legend: **EXISTS** = code and focused tests found; **PARTIAL** = useful implemen
 | Root repository boundary | PARTIAL | root manage.py points to root.settings; Makefile runs backend/ | Resolve canonical commands and archive/label legacy tree |
 | Custom Rizz admin | EXISTS | apps/control, templates/control, /control/, ADR-023, role/MFA tests | Extend; do not add Django admin |
 | Django admin prohibition | EXISTS | django.contrib.admin absent; test asserts absence; URL comment and 404 contract | Keep as invariant |
-| Pixio storefront shell | EXISTS | apps/website, templates/storefront, Pixio static assets and website tests | Recompose into v3.1 storefront |
+| Storefront technical shell | EXISTS | apps/website, templates/storefront and website tests | Recompose into original v3.1 storefront; do not use FrontendWebsite as final visual template |
 | Global localization | EXISTS | localization models/services, translation tests, ADR-025/026 | Reuse for page sections and identity |
 | Country availability | EXISTS | catalog selectors and shipping tests, ADR-027 | Keep server-side filtering |
 | Catalog brands/categories/products | EXISTS | catalog models, selectors, API and console tests | Extend with readiness and page references |
@@ -34,7 +34,7 @@ Legend: **EXISTS** = code and focused tests found; **PARTIAL** = useful implemen
 | SEO/social controls | PARTIAL | robots/sitemap/meta exist; no complete console profile | Implement SEOProfile |
 | Mobile System APIs | MISSING | no app-policy/device/push/sync/deep-link group in OpenAPI | Draft contract; web first, Flutter later |
 | Flutter code | NOT IN SCOPE | CLAUDE.md forbids mobile code in current repository | Contract only before website gate |
-| Professional website design | PARTIAL | supplied Pixio foundation exists; current homepage is simplified | Implement UI0-UI4 |
+| Professional website design | MISSING/PARTIAL | current homepage is a simplified inherited shell; final original design is not implemented | Implement UI0-UI4 from ADR-037 |
 | Production/staging evidence | UNVERIFIED | phase evidence exists, current full run timed out | Re-run in controlled environment |
 | Cloud provider/region | BLOCKED | OQ-3 OPEN | Founder decision required before staging gate |
 | Email provider | BLOCKED | OQ-6 OPEN | Founder decision required before production |

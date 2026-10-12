@@ -5,7 +5,7 @@ Binding contract for web now and Flutter later. drf-spectacular output (`openapi
 ## 1. Conventions
 
 ### 1.1 Base & versioning
-- Base: `https://<domain>/api/v1/` (same origin as the website, ADR-024). Web sign-in uses allauth's
+- Base: `https://<domain>/api/v1/` (same origin as the website, ADR-024 technical boundary and ADR-037 design). Web sign-in uses allauth's
   server-rendered pages at `/accounts/`; allauth headless `app` endpoints (`/_allauth/app/v1/`) are for Flutter later.
 - Additive changes only within v1. Removing/renaming a field or enum value = v2 (ADR required).
 - Response header `X-API-Version: 1`. Request ID: accept `X-Request-ID` or generate; echo it back.
@@ -105,7 +105,7 @@ Legend — Auth: P public, S subject (user or guest), U user, V verified user, A
 
 ### 2.3 Auth (django-allauth)
 Web: allauth server-rendered views under `/accounts/` (signup, login, logout, email verify, password reset,
-Google, reauthenticate, sessions, MFA), templates restyled with Pixio (ADR-024).
+Google, reauthenticate, sessions, MFA), templates styled by the original storefront system (ADR-024 technical boundary, ADR-037).
 Flutter (later): allauth headless `app` client endpoints as provided by the installed version (verify paths
 against its OpenAPI).
 Post-login hook (adapter) calls `accounts.services.merge_guest_into_user(request)`.

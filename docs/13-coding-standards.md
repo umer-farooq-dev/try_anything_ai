@@ -14,7 +14,7 @@ tryanything/
 ├── gpu_service/
 │   ├── pyproject.toml
 │   └── gpu_service/          main.py, auth.py, routers/{vton,image_to_3d,bg_remove}.py, models/, storage.py
-├── ui/                       Node toolchain only: SCSS build (Pixio/Rizz), vendor copy, vitest, eslint (see 08 §2)
+├── ui/                       Node toolchain only: SCSS build (original storefront/Rizz technical assets), vendor copy, vitest, eslint (see 08 §2)
 └── backend/
     ├── pyproject.toml, uv.lock, manage.py, .importlinter
     ├── config/
@@ -23,7 +23,7 @@ tryanything/
     ├── apps/
     │   ├── core/ localization/ content/ accounts/ catalog/ ingestion/ assets/ subscriptions/ billing/
     │   ├── tryon/ affiliate/ engagement/ analytics/ partners/
-    │   ├── website/          public pages (Pixio) — views/templates only (ADR-024)
+    │   ├── website/          public pages (original storefront) — views/templates only (ADR-024/ADR-037)
     │   └── control/          staff control console (Rizz) — views/forms/templates only (ADR-023)
     ├── templates/            storefront/ control/ errors/ (see 08 §2)
     ├── static/               storefront/ control/ (built vendor files are generated, not hand-edited)
@@ -171,6 +171,6 @@ content: markdown-it-py (HTML disabled). Translation providers (DeepL, Google v2
 gpu_service: fastapi, uvicorn, pydantic, httpx, torch, rembg, TRELLIS.2 (pinned commit), FASHN VTON (pinned, if self-hosted).
 Website/console (browser, vendored at pinned versions by `ui/`): three, @mediapipe/tasks-vision,
 @google/model-viewer, htmx.org, @sentry/browser, web-vitals, plus the vendor libraries shipped inside the
-supplied Pixio and Rizz templates (Bootstrap etc.) — only those actually used by kept pages.
+supplied technical assets from FrontendWebsite and Rizz (Bootstrap etc.) — only those actually used by kept pages; FrontendWebsite/Pixio is not the final public visual design.
 `ui/` tooling: sass, vitest, jsdom, eslint, prettier. E2E: pytest-playwright (Python).
 Anything else → open question.
