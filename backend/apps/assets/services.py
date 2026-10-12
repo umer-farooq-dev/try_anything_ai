@@ -594,7 +594,7 @@ def build_version(*, product, profile: KindProfile, glb: bytes, origin: str, sou
 
 
 def default_calibration(profile: KindProfile, size_mm: float | None) -> dict:
-    return {
+    calibration = {
         "anchor": profile.anchor,
         "real_width_mm": size_mm,
         "scale_factor": 1.0,
@@ -603,6 +603,13 @@ def default_calibration(profile: KindProfile, size_mm: float | None) -> dict:
         "occluder": profile.occluder,
         "lod": {"mobile": "low", "desktop": "high"},
     }
+    if profile.anchor == Anchor.BODY_CENTER:
+        calibration["garment"] = {
+            "tracker": "pose", "required_landmarks": [11, 12, 23, 24],
+            "mesh": "TORSO_DEFORMABLE", "occlusion": ["arms", "hands", "hair"],
+            "confidence_threshold": 0.65,
+        }
+    return calibration
 
 
 def validate(
