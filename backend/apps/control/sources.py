@@ -129,6 +129,7 @@ def source_detail(request, public_id):
         "open_dead_letters": ingestion.dead_letters(DeadLetterStatus.OPEN, source.public_id).count(),
         "snapshots": ingestion.snapshots(source),
         "connector": next((item for item in connector_registry() if item["key"] == source.adapter), None),
+        "readiness": ingestion_services.source_readiness(source),
     }
     return render(request, "control/pages/sources/source_detail.html", context)
 

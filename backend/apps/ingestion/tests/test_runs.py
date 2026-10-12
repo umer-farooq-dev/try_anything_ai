@@ -62,6 +62,8 @@ def test_P3_T06_the_same_feed_twice_creates_nothing_new(source, feed):
     assert _rows() == rows  # no duplicate Product / Variant / Offer / Media
     source.refresh_from_db()
     assert source.last_cursor == {"etag": '"v1"'} and source.consecutive_failures == 0
+    assert (source.last_health_status, source.connector_version) == ("GREEN", "1")
+    assert services.source_readiness(source)["ready"] is True
 
 
 def test_P3_T06_missing_price_is_dead_lettered_and_the_rest_imported(source, feed):
