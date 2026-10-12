@@ -9,6 +9,7 @@ import { t } from '../i18n.js';
 import { showSignupWall } from '../signup_wall.js';
 import { PLUGINS, handOccluder, headOccluder } from './plugins.js';
 import { PoseFilter } from './smoothing.js';
+import { detectCapabilities, FrameScheduler, validateManifest } from './runtime.js';
 
 const page = JSON.parse(document.getElementById('tryon-page')?.textContent || '{}');
 const $ = (selector) => document.querySelector(selector);
@@ -22,17 +23,7 @@ const RESOLUTIONS = [1280, 960, 640]; // docs/08 §5: camera ladder
 // --- P7-T01 capability tiers
 
 /** @returns {{supported: boolean, tier: 'LOW'|'MID'|'HIGH', reason?: string}} */
-export function capability() {
-  const gl = document.createElement('canvas').getContext('webgl2');
-  if (!gl) return { supported: false, tier: 'LOW', reason: 'NO_WEBGL' };
-  if (!navigator.mediaDevices?.getUserMedia || !window.Worker || !window.createImageBitmap) {
-    return { supported: false, tier: 'LOW', reason: 'UNSUPPORTED_DEVICE' };
-  }
-  const memory = navigator.deviceMemory ?? 4;
-  const cores = navigator.hardwareConcurrency ?? 4;
-  const tier = memory >= 6 && cores >= 6 ? 'HIGH' : memory >= 3 && cores >= 4 ? 'MID' : 'LOW';
-  return { supported: true, tier };
-}
+export const capability = detectCapabilities;
 
 function deviceClass() {
   if (matchMedia('(max-width: 767px)').matches) return 'MOBILE';
@@ -211,12 +202,10 @@ class LiveMirror {
 
   /** P7-T01 frame pump: one frame in flight at a time; frames stay on this device. */
   pump() {
-    const next = () => {
-      if (this.stopped) return;
-      if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(() => this.sendFrame().finally(next));
-      else requestAnimationFrame(() => this.sendFrame().finally(next));
-    };
-    next();
+    this.scheduler = new FrameScheduler(video, (bitmap, time) => {
+      this.worker.postMessage({ type: 'frame', bitmap, time }, [bitmap]);
+    });
+    this.scheduler.start();
   }
 
   async sendFrame() {
@@ -347,6 +336,7 @@ class LiveMirror {
   async fail(reason, message) {
     say(message);
     this.stopped = true;
+    this.scheduler?.stop();
     this.stream?.getTracks().forEach((track) => track.stop());
     this.worker?.terminate();
     if (this.session) await endSession(this.session, { status: 'FAILED', failure_reason: reason });
@@ -356,6 +346,7 @@ class LiveMirror {
   stop(statusValue = 'COMPLETED') {
     if (this.stopped && !this.session) return;
     this.stopped = true;
+    this.scheduler?.stop();
     clearInterval(this.quality);
     this.stream?.getTracks().forEach((track) => track.stop());
     this.worker?.terminate();
@@ -386,6 +377,7 @@ async function main() {
     showFallback(config);
     return;
   }
+  try { validateManifest({ ...config, tracker: config.tracker }); } catch { showFallback(config); return; }
   const mirror = new LiveMirror(config);
   const begin = $('[data-tryon-begin]');
   begin?.addEventListener('click', () => {
