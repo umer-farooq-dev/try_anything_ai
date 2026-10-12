@@ -14,7 +14,7 @@ from apps.catalog import selectors as catalog
 from apps.core.exceptions import DomainError
 from apps.ingestion import selectors as ingestion
 from apps.ingestion import services as ingestion_services
-from apps.ingestion.adapters import ADAPTERS
+from apps.ingestion.adapters import ADAPTERS, registry as connector_registry
 from apps.ingestion.enums import DeadLetterStatus, RunStatus, ShipScope, SourceStatus, SourceType
 from apps.localization import selectors as l10n
 
@@ -63,6 +63,7 @@ def _form_page(request, form, source=None, error=None):
         "brands": catalog.console_brands(),
         "types": SourceType.values,
         "adapters": sorted(ADAPTERS),
+        "connectors": connector_registry(),
         "spiders": ingestion.spiders(),
         "scopes": ShipScope.values,
         "languages": l10n.console_languages(),
@@ -127,6 +128,7 @@ def source_detail(request, public_id):
         "runs": ingestion.runs(source.public_id)[:10],
         "open_dead_letters": ingestion.dead_letters(DeadLetterStatus.OPEN, source.public_id).count(),
         "snapshots": ingestion.snapshots(source),
+        "connector": next((item for item in connector_registry() if item["key"] == source.adapter), None),
     }
     return render(request, "control/pages/sources/source_detail.html", context)
 

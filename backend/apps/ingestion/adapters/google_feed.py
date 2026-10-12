@@ -98,6 +98,7 @@ def csv_rows(body: bytes) -> list[dict[str, list[str]]]:
 
 class GoogleMerchantFeedAdapter(FeedAdapter):
     key = "google_feed"
+    version = "1"
 
     def parse(self, body: bytes, *, source: MerchantSource) -> FeedResult:
         rows = xml_rows(body) if body.lstrip()[:1] == b"<" else csv_rows(body)

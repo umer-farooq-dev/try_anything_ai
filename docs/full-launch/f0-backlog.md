@@ -25,3 +25,6 @@ The first approved coding slice is F1/UI1 (now started):
 4. Contract tests, OpenAPI generation and cache/version behavior.
 
 The live clothing engine is not the first slice because it depends on the accepted preparation, asset and runtime contracts.
+
+F2 is now in progress: existing ingestion source/adapters are being extended in place with connector registry and
+health evidence before adding any brand-specific connector.
