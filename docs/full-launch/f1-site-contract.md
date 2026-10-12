@@ -20,7 +20,8 @@ not add Flutter source code and it does not publish hardcoded demo content.
 ## Gate before F1 close
 
 1. Run the focused tests against the controlled PostgreSQL/Redis environment.
-2. Add Rizz screens and write services for identity, theme, navigation and page-layout publish/rollback.
+2. Extend the existing completed Rizz control console with identity, theme, navigation and page-layout screens;
+   do not introduce a second admin template or visual language.
 3. Generate and review the OpenAPI diff.
 4. Wire the public storefront shell to these APIs without embedding brand, menu, logo or section values in templates.
 
