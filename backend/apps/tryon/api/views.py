@@ -81,6 +81,7 @@ def live_payload(row) -> dict:
             "centre_tolerance": float(row.guide_centre_tolerance),
             "min_light": float(row.guide_min_light),
         },
+        "garment_fit": row.garment_fit,
     }
 
 
