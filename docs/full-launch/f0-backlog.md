@@ -12,12 +12,12 @@ This is the executable order after the truth reset. Each item needs code/doc evi
 | FL-F0-T06 | Founder review of source rights, cloud/region and email decisions | T02 | BLOCKED by OQ-3/OQ-6 |
 | FL-F0-T07 | Accept content/page-builder and no-hardcoding contract | T02 | BLOCKED by proposed ADRs |
 | FL-F0-T08 | Accept TryOnPreparation/GarmentLayer/runtime contract | T02 | BLOCKED by proposed ADRs/OQ-14 |
-| FL-F0-T09 | Freeze F1/UI1 vertical slice and schema migration plan | T05,T07,T08 | PENDING |
+| FL-F0-T09 | Freeze F1/UI1 vertical slice and schema migration plan | T05,T07,T08 | DONE (F1 slice documented and migrated) |
 | FL-F0-T10 | Update CLAUDE.md CURRENT_PHASE and phase evidence only after F0 gate | T03-T09 | PENDING |
 
 ## First implementation slice after F0
 
-The first approved coding slice is F1/UI1:
+The first approved coding slice is F1/UI1 (now started):
 
 1. SiteIdentity, ThemeVersion, versioned menus and published content pointer.
 2. Rizz screens for Website Identity, Theme Studio and Navigation Builder.

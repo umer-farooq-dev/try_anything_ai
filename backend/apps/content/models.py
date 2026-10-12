@@ -65,3 +65,45 @@ class EmailTemplateTranslation(TranslationRow):
 
     def __str__(self):
         return f"{self.template_id}:{self.language_id}"
+
+
+class SiteIdentity(BaseModel):
+    """Published public identity; singleton edited through the control console (F1/UI1)."""
+
+    site_name = models.CharField(max_length=120, default="TryAnything AI")
+    tagline = models.CharField(max_length=240, blank=True)
+    logo_url = models.URLField(max_length=2000, blank=True)
+    favicon_url = models.URLField(max_length=2000, blank=True)
+    theme_key = models.CharField(max_length=80, default="editorial-tech-luxe")
+    content_version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="site_identity_singleton")]
+
+
+class NavigationMenu(BaseModel):
+    """Versioned menu payload; JSON keeps the public contract additive for web and Flutter."""
+
+    location = models.CharField(max_length=40)
+    version = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=9, choices=TranslationStatus.choices, default=TranslationStatus.DRAFT)
+    items = models.JSONField(default=list, blank=True)
+    content_version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["location", "version"], name="navigation_location_version_unique")]
+        ordering = ["location", "-version"]
+
+
+class PageLayout(BaseModel):
+    """Published page section layout controlled by staff, never hardcoded in the client."""
+
+    slug = models.SlugField(max_length=80)
+    version = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=9, choices=TranslationStatus.choices, default=TranslationStatus.DRAFT)
+    sections = models.JSONField(default=list, blank=True)
+    content_version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["slug", "version"], name="page_layout_slug_version_unique")]
+        ordering = ["slug", "-version"]
