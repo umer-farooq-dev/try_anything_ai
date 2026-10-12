@@ -1,6 +1,10 @@
 from django.db import migrations, models
 
-from apps.tryon.models import default_garment_fit
+
+
+def default_garment_fit():
+    return {"width": 1.05, "length": 1.10, "neck": 0.20, "opacity": 1.0,
+            "tolerance": 40, "visibility": 0.50, "layer_max_px": 900}
 
 
 class Migration(migrations.Migration):
