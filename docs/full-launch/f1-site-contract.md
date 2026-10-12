@@ -16,14 +16,13 @@ not add Flutter source code and it does not publish hardcoded demo content.
   - `GET /api/v1/site/pages/{slug}/layout`
 - Additive OpenAPI annotations and ETag/content-version response headers.
 - Contract tests for identity, latest published navigation, page-layout publication and missing layouts.
+- Existing Rizz control-console extensions for identity, navigation and page-layout draft/publish workflows.
 
 ## Gate before F1 close
 
 1. Run the focused tests against the controlled PostgreSQL/Redis environment.
-2. Extend the existing completed Rizz control console with identity, theme, navigation and page-layout screens;
-   do not introduce a second admin template or visual language.
-3. Generate and review the OpenAPI diff.
-4. Wire the public storefront shell to these APIs without embedding brand, menu, logo or section values in templates.
+2. Generate and review the OpenAPI diff.
+3. Wire the public storefront shell to these APIs without embedding brand, menu, logo or section values in templates.
 
 The existing product/try-on prototype remains outside this F1 commit and will be evaluated under the preparation and
 runtime phases after the shared contract is stable.

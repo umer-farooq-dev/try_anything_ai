@@ -1,0 +1,11 @@
+{% extends 'control/layout.html' %}
+{% block title %}Website identity{% endblock %}
+{% block page_title %}Website identity{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">Manage the public identity from the existing Rizz control console.</p>
+<div class="card"><div class="card-body"><form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+    <button class="btn btn-primary" type="submit">Save identity</button>
+</form></div></div>
+{% endblock %}

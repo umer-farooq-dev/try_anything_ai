@@ -134,6 +134,26 @@ class HomepageForm(forms.Form):
     hero_product = forms.CharField(max_length=140, required=False)
 
 
+class SiteIdentityForm(forms.Form):
+    site_name = forms.CharField(max_length=120, widget=forms.TextInput(attrs={"class": "form-control"}))
+    tagline = forms.CharField(max_length=240, required=False, widget=forms.TextInput(attrs={"class": "form-control"}))
+    logo_url = forms.URLField(max_length=2000, required=False, widget=forms.URLInput(attrs={"class": "form-control"}))
+    favicon_url = forms.URLField(max_length=2000, required=False, widget=forms.URLInput(attrs={"class": "form-control"}))
+    theme_key = forms.CharField(max_length=80, widget=forms.TextInput(attrs={"class": "form-control"}))
+
+
+class NavigationMenuForm(forms.Form):
+    location = forms.CharField(max_length=40, widget=forms.TextInput(attrs={"class": "form-control"}))
+    version = forms.IntegerField(min_value=1, widget=forms.NumberInput(attrs={"class": "form-control"}))
+    items_json = forms.CharField(widget=forms.Textarea(attrs={"class": "form-control", "rows": 10}), help_text="JSON array of menu items")
+
+
+class PageLayoutForm(forms.Form):
+    slug = forms.SlugField(max_length=80, widget=forms.TextInput(attrs={"class": "form-control"}))
+    version = forms.IntegerField(min_value=1, widget=forms.NumberInput(attrs={"class": "form-control"}))
+    sections_json = forms.CharField(widget=forms.Textarea(attrs={"class": "form-control", "rows": 12}), help_text="JSON array of storefront sections")
+
+
 # --- Sources (P3-T02); lists are one value per line or comma-separated
 
 
