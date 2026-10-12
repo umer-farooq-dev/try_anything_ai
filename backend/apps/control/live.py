@@ -33,6 +33,7 @@ def settings_page(request):
             values["anchor_points"] = {key: _floats(data.get(f"anchor_{key}", "")) for key in default_anchor_points()}
             values["face_model_url"] = data.get("face_model_url", "")
             values["hand_model_url"] = data.get("hand_model_url", "")
+            values["garment_fit"] = {name: data.get(f"garment_{name}", "") for name in services.GARMENT_FIT_FIELDS}
             services.save_settings(data=values, actor=request.user, request=request)
         except (DomainError, ValueError, ArithmeticError) as exc:
             _say(
@@ -47,7 +48,8 @@ def settings_page(request):
     anchors = [(key, " ".join(f"{v:g}" for v in row.anchor_points.get(key, default)))
                for key, default in default_anchor_points().items()]  # fmt: skip
     return render(request, "control/pages/assets/live_settings.html",
-                  {"settings": row, "vectors": vectors, "anchors": anchors})  # fmt: skip
+                  {"settings": row, "vectors": vectors, "anchors": anchors,
+                   "garment_fit": row.garment_fit})  # fmt: skip
 
 
 @staff_required("tryon.view_tryonsession")

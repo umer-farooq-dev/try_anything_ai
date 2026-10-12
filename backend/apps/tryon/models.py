@@ -49,6 +49,11 @@ def default_wrist_size() -> list:
     return [62.0, 45.0]  # width, thickness of the HAND_V1 occluder at the wrist
 
 
+def default_garment_fit() -> dict:
+    return {"width": 1.05, "length": 1.10, "neck": 0.20, "opacity": 1.0,
+            "tolerance": 40, "visibility": 0.50, "layer_max_px": 900}
+
+
 class LiveSettings(models.Model):
     """Singleton (pk=1): live try-on tuning (docs/08 §5), edited in 3D assets → Live try-on settings."""
 
@@ -80,6 +85,7 @@ class LiveSettings(models.Model):
     guide_max_face_share = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.75"))
     guide_centre_tolerance = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.30"))
     guide_min_light = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.15"))
+    garment_fit = models.JSONField(default=default_garment_fit)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip
 
