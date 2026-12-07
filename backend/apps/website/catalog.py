@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import waffle
 from django.conf import settings
+from django.contrib.auth.views import redirect_to_login
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -21,6 +22,7 @@ from apps.catalog.api.serializers import ProductFiltersIn, media_url
 from apps.catalog.enums import BrandTier, ColorFamily, Gender
 from apps.core.api.pagination import CursorPagination
 from apps.localization import selectors as l10n
+from apps.tryon import services as tryon_services
 from apps.tryon import vton
 from apps.tryon.enums import AlignmentReason
 
@@ -277,3 +279,40 @@ def photo_try_on(request, slug):
         "result_days": row.result_ttl_days,
     }
     return render(request, "storefront/pages/photo.html", context)
+
+
+def live_dress(request, slug):
+    """P13-T01 live dress try-on prototype (ADR-032): staff only until the founder's go; clothing products whose
+    variants have a clean picture. Everything runs on the device."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
+    if not request.user.is_staff:
+        raise Http404
+    languages, country = _viewer(request)
+    found = catalog.public_product(slug, country)
+    if found is None or found.category.garment_type == "NONE":
+        raise Http404
+    catalog.localize(languages=languages, products=[found])
+    swatches: list[dict[str, Any]] = []
+    for variant in found.variants.all():
+        picture = catalog.garment_media(found, variant)
+        if picture and all(s["color"] != variant.color_family for s in swatches):
+            swatches.append({"color": variant.color_family, "name": variant.color_name, "image": media_url(picture)})
+    live = tryon_services.settings_row()
+    fit = live.garment_fit
+    page = {
+        "fit": fit,
+        "smoothing": {"minCutoff": float(live.smoothing_min_cutoff), "beta": float(live.smoothing_beta)},
+        "layer_max_px": fit["layer_max_px"],
+        "static": {
+            "worker": static("storefront/js/tryon/vision.worker.js"),
+            "bundle": settings.STATIC_URL + "vendor/mediapipe/vision_bundle.mjs",
+            "wasm": settings.STATIC_URL + "vendor/mediapipe/wasm",
+            "model": static("vendor/mediapipe/models/pose_landmarker_lite.task"),
+        },
+    }
+    ranges = {"width": (0.8, 2, 0.01), "length": (0.5, 2, 0.01), "neck": (0, 0.6, 0.01), "opacity": (0.3, 1, 0.01),
+              "tolerance": (5, 120, 1)}  # fmt: skip
+    sliders = [(name, *bounds, fit[name]) for name, bounds in ranges.items()]
+    return render(request, "storefront/pages/dress.html", {"product": found, "swatches": swatches, "page": page,
+                                                           "sliders": sliders})  # fmt: skip

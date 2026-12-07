@@ -198,4 +198,15 @@ KEYS = {
     "guide.stand_straight": "Stand straight",
     "guide.hold_still": "Hold still…",
     "guide.one_person": "Only one person in front of the camera, please",
+    # P13-T01 live dress try-on prototype (ADR-032)
+    "tryon.dress.intro": "Step back so your upper body is in view: the item follows you live in the camera.",
+    "tryon.dress.prototype": "Prototype: visible to staff only",
+    "tryon.dress.show_body": "Show your shoulders and hips to the camera",
+    "tryon.dress.no_layer": "This picture could not be prepared for live try-on.",
+    "tryon.dress.fit": "Fit",
+    "tryon.dress.fit.width": "Width",
+    "tryon.dress.fit.length": "Length",
+    "tryon.dress.fit.neck": "Neckline height",
+    "tryon.dress.fit.opacity": "Opacity",
+    "tryon.dress.fit.tolerance": "Background removal",
 }
