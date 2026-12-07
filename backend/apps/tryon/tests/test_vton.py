@@ -269,3 +269,73 @@ def test_P8_T12_golden_set_writes_a_scoring_sheet_and_keeps_nothing(setup, tmp_p
     assert (tmp_path / "out" / "c1-result.jpg").exists()
     for purpose in ("private-uploads", "private-results"):
         assert setup["s3"].list_objects_v2(Bucket=storage.bucket_name(purpose)).get("KeyCount") == 0
+
+
+def test_gemini_provider_makes_the_picture_and_the_key_is_set_in_the_console(client, setup, catalog, monkeypatch):  # noqa: F811
+    import base64
+    import json
+
+    from django.db import models
+
+    from apps.core import crypto
+    from apps.tryon.providers import gemini
+
+    sent: dict = {}
+
+    class Reply(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout):
+        sent.update(url=request.full_url, key=request.get_header("X-goog-api-key"), body=json.loads(request.data))
+        picture = base64.b64encode(jpeg((640, 960))).decode()
+        return Reply(
+            json.dumps(
+                {
+                    "candidates": [
+                        {
+                            "content": {
+                                "parts": [{"text": "here"}, {"inlineData": {"mimeType": "image/png", "data": picture}}]
+                            }
+                        }
+                    ]
+                }
+            ).encode()
+        )
+
+    monkeypatch.setattr(gemini.urllib.request, "urlopen", fake_urlopen)
+    admin = User.objects.create_superuser("root@example.com", password="x" * 12)
+    sign_in_staff(client, admin)
+    row = vton.settings_row()
+    numbers = [f.name for f in row._meta.fields if isinstance(f, models.IntegerField | models.DecimalField)]
+    form = {name: str(getattr(row, name)) for name in numbers if name != "id"}
+    form.update(
+        enabled="on",
+        provider="GEMINI",
+        gemini_model="gemini-3.1-flash-image",
+        gemini_prompt="Put the {garment_type} on the person.",
+    )
+    client.post("/control/settings/photo-tryon/", form)
+    assert vton.settings_row().provider == "GPU_SERVICE"  # Gemini without a key is refused
+    client.post("/control/settings/photo-tryon/", form | {"gemini_api_key": "AIza-test-key"})
+    row = vton.settings_row()
+    assert row.provider == "GEMINI" and crypto.decrypt(row.gemini_api_key_encrypted) == "AIza-test-key"
+    assert "AIza-test-key" not in client.get("/control/settings/photo-tryon/").content.decode()  # write-only
+
+    ModelRegistryEntry.objects.filter(name="fake-vton").update(is_active=False)
+    ModelRegistryEntry.objects.create(purpose="VTON", name="gemini-3.1-flash-image", version="api",
+                                      code_licence="Gemini API terms", weights_licence="Gemini API terms",
+                                      commercial_allowed=True, is_active=True)  # fmt: skip
+    user = User.objects.get(email="ada@example.com")
+    client.force_login(user)
+    upload = _upload(client, setup["s3"], jpeg())["id"]
+    done = client.get(f"{API}/tryon/jobs/{_job(client, upload, catalog['aviator']).json()['id']}").json()
+    assert done["status"] == "SUCCEEDED", done
+    assert sent["url"].endswith("/models/gemini-3.1-flash-image:generateContent") and sent["key"] == "AIza-test-key"
+    parts = sent["body"]["contents"][0]["parts"]
+    assert parts[0]["text"] == "Put the full body on the person." and len(parts) == 3  # prompt + person + garment
+    job = TryOnJob.objects.get()
+    assert (job.provider, job.model_version) == ("gemini", "gemini-3.1-flash-image@api")

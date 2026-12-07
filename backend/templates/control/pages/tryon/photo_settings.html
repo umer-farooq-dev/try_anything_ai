@@ -13,6 +13,19 @@
     {% for name, low, high, value, step in fields %}{% with label='control.photo.setting.'|add:name %}<div class="col-md-3"><label class="form-label" for="ps-{{ name }}">{% t label %}</label><input class="form-control" id="ps-{{ name }}" name="{{ name }}" type="number" step="{{ step }}" min="{{ low }}" max="{{ high }}" value="{{ value }}"></div>{% endwith %}{% endfor %}
     <p class="form-text col-12 mb-0">{% t 'control.photo.cost_help' currency=row.cost_currency %}</p>
 </div></div>
+<div class="card"><div class="card-body">
+    <h4 class="card-title">{% t 'control.photo.provider' %}</h4>
+    <fieldset class="mb-3"><legend class="visually-hidden">{% t 'control.photo.provider' %}</legend>
+        <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="provider" id="pv-gpu" value="GPU_SERVICE"{% if row.provider == 'GPU_SERVICE' %} checked{% endif %}><label class="form-check-label" for="pv-gpu">{% t 'control.photo.provider.gpu' %}</label></div>
+        <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="provider" id="pv-gem" value="GEMINI"{% if row.provider == 'GEMINI' %} checked{% endif %}><label class="form-check-label" for="pv-gem">{% t 'control.photo.provider.gemini' %}</label></div>
+    </fieldset>
+    <div class="form-text mb-3">{% t 'control.photo.provider_help' %}</div>
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="pv-key">{% t 'control.photo.gemini_api_key' %}</label><input class="form-control" id="pv-key" name="gemini_api_key" type="password" autocomplete="new-password" maxlength="200" placeholder="{% if row.has_gemini_key %}••••••••••••{% endif %}"><div class="form-text">{% if row.has_gemini_key %}{% t 'control.payments.secret_saved' %}{% else %}{% t 'control.photo.gemini_api_key_help' %}{% endif %}</div></div>
+        <div class="col-md-6"><label class="form-label" for="pv-model">{% t 'control.photo.gemini_model' %}</label><input class="form-control" id="pv-model" name="gemini_model" maxlength="80" value="{{ row.gemini_model }}" required><div class="form-text">{% t 'control.photo.gemini_model_help' %}</div></div>
+        <div class="col-12"><label class="form-label" for="pv-prompt">{% t 'control.photo.gemini_prompt' %}</label><textarea class="form-control" id="pv-prompt" name="gemini_prompt" rows="4" required>{{ row.gemini_prompt }}</textarea><div class="form-text">{% t 'control.photo.gemini_prompt_help' %}</div></div>
+    </div>
+</div></div>
 <button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button>
 </form>
 {% endblock %}
