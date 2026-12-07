@@ -88,7 +88,7 @@ def live_payload(row) -> dict:
 def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "") -> dict:
     asset = assets.asset_for_product(product)
     version = asset.active_version if asset else None
-    sprite = bool(version) and version.format == "SPRITE"
+    sprite = version is not None and version.format == "SPRITE"
     # P9-T06: with the kind's live try-on off, a photo cut-out has no other use, so it falls back like "no asset".
     if asset is None or version is None or (sprite and not assets.live_enabled(asset.kind)):
         readiness = assets.preparation_readiness(product)
