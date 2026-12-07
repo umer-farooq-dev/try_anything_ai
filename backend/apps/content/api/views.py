@@ -79,13 +79,25 @@ class SiteConfigView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
 
-    @extend_schema(responses=inline_serializer("SiteConfig", {
-        "site": serializers.DictField(), "theme": serializers.DictField(), "content_version": serializers.IntegerField()
-    }))
+    @extend_schema(
+        responses=inline_serializer(
+            "SiteConfig",
+            {
+                "site": serializers.DictField(),
+                "theme": serializers.DictField(),
+                "content_version": serializers.IntegerField(),
+            },
+        )
+    )
     def get(self, request):
         identity, _ = SiteIdentity.objects.get_or_create(pk=1)
         payload = {
-            "site": {"name": identity.site_name, "tagline": identity.tagline, "logo_url": identity.logo_url, "favicon_url": identity.favicon_url},
+            "site": {
+                "name": identity.site_name,
+                "tagline": identity.tagline,
+                "logo_url": identity.logo_url,
+                "favicon_url": identity.favicon_url,
+            },
             "theme": {"key": identity.theme_key},
             "content_version": identity.content_version,
         }
@@ -102,13 +114,28 @@ class NavigationView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
 
-    @extend_schema(responses=inline_serializer("Navigation", {"location": serializers.CharField(), "version": serializers.IntegerField(), "items": serializers.ListField(), "content_version": serializers.IntegerField()}))
+    @extend_schema(
+        responses=inline_serializer(
+            "Navigation",
+            {
+                "location": serializers.CharField(),
+                "version": serializers.IntegerField(),
+                "items": serializers.ListField(),
+                "content_version": serializers.IntegerField(),
+            },
+        )
+    )
     def get(self, request):
         location = request.query_params.get("location", "header")
         menu = NavigationMenu.objects.filter(location=location, status="PUBLISHED").order_by("-version").first()
         if menu is None:
             return Response({"location": location, "version": 0, "items": [], "content_version": 0})
-        payload = {"location": menu.location, "version": menu.version, "items": menu.items, "content_version": menu.content_version}
+        payload = {
+            "location": menu.location,
+            "version": menu.version,
+            "items": menu.items,
+            "content_version": menu.content_version,
+        }
         return _versioned(Response(payload), payload)
 
 
@@ -118,10 +145,25 @@ class PageLayoutView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
 
-    @extend_schema(responses=inline_serializer("PageLayout", {"slug": serializers.SlugField(), "version": serializers.IntegerField(), "sections": serializers.ListField(), "content_version": serializers.IntegerField()}))
+    @extend_schema(
+        responses=inline_serializer(
+            "PageLayout",
+            {
+                "slug": serializers.SlugField(),
+                "version": serializers.IntegerField(),
+                "sections": serializers.ListField(),
+                "content_version": serializers.IntegerField(),
+            },
+        )
+    )
     def get(self, request, slug):
         layout = PageLayout.objects.filter(slug=slug, status="PUBLISHED").order_by("-version").first()
         if layout is None:
             raise NotFound
-        payload = {"slug": layout.slug, "version": layout.version, "sections": layout.sections, "content_version": layout.content_version}
+        payload = {
+            "slug": layout.slug,
+            "version": layout.version,
+            "sections": layout.sections,
+            "content_version": layout.content_version,
+        }
         return _versioned(Response(payload), payload)

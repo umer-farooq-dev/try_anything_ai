@@ -5,6 +5,7 @@ from django.db import transaction
 from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
 from apps.localization.enums import TranslationStatus
+
 from .models import NavigationMenu, PageLayout, SiteIdentity
 
 
@@ -12,7 +13,7 @@ def _json_array(value, field):
     try:
         value = json.loads(value)
     except (TypeError, ValueError):
-        raise DomainError("VALIDATION_ERROR", fields={field: ["invalid_json"]})
+        raise DomainError("VALIDATION_ERROR", fields={field: ["invalid_json"]}) from None
     if not isinstance(value, list):
         raise DomainError("VALIDATION_ERROR", fields={field: ["must_be_array"]})
     return value
@@ -37,7 +38,12 @@ def save_navigation(*, location, version, items_json, actor=None, publish=False)
     row.status = TranslationStatus.PUBLISHED if publish else TranslationStatus.DRAFT
     row.content_version += 1
     row.save()
-    record_audit(action="site_navigation.published" if publish else "site_navigation.saved", target_type="content.navigationmenu", target_public_id=f"{row.location}:{row.version}", actor=actor)
+    record_audit(
+        action="site_navigation.published" if publish else "site_navigation.saved",
+        target_type="content.navigationmenu",
+        target_public_id=f"{row.location}:{row.version}",
+        actor=actor,
+    )
     return row
 
 
@@ -49,5 +55,10 @@ def save_layout(*, slug, version, sections_json, actor=None, publish=False):
     row.status = TranslationStatus.PUBLISHED if publish else TranslationStatus.DRAFT
     row.content_version += 1
     row.save()
-    record_audit(action="site_layout.published" if publish else "site_layout.saved", target_type="content.pagelayout", target_public_id=f"{row.slug}:{row.version}", actor=actor)
+    record_audit(
+        action="site_layout.published" if publish else "site_layout.saved",
+        target_type="content.pagelayout",
+        target_public_id=f"{row.slug}:{row.version}",
+        actor=actor,
+    )
     return row

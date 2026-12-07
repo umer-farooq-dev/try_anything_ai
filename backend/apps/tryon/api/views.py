@@ -88,15 +88,16 @@ def live_payload(row) -> dict:
 def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "") -> dict:
     asset = assets.asset_for_product(product)
     version = asset.active_version if asset else None
-    if asset is None or version is None:
+    sprite = bool(version) and version.format == "SPRITE"
+    # P9-T06: with the kind's live try-on off, a photo cut-out has no other use, so it falls back like "no asset".
+    if asset is None or version is None or (sprite and not assets.live_enabled(asset.kind)):
         readiness = assets.preparation_readiness(product)
-        return {"mode": "NONE", "fallback": "GALLERY", "preparation": {
-            "ready": readiness["ready"], "reasons": readiness["reasons"]
-        }}
-    sprite = version.format == "SPRITE"
+        return {
+            "mode": "NONE",
+            "fallback": "GALLERY",
+            "preparation": {"ready": readiness["ready"], "reasons": readiness["reasons"]},
+        }
     live = assets.live_enabled(asset.kind)
-    if sprite and not live:  # P9-T06: the kind's live try-on is off; a photo cut-out has no other use
-        return {"mode": "NONE", "fallback": "GALLERY"}
     data: dict = {
         "mode": asset.mode if live else "VIEWER_360",
         "kind": asset.kind,
@@ -108,15 +109,25 @@ def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "
         ],  # fmt: skip
         "disclaimer_key": "tryon.disclaimer.live" if live else "tryon.disclaimer.viewer",
         # Shared web/Flutter runtime contract; frames and landmarks stay on-device.
-        "runtime": {"engine_version": "f4", "frame_transport": "IMAGE_BITMAP",
-                     "privacy": "ON_DEVICE", "fallback": "GALLERY"},
+        "runtime": {
+            "engine_version": "f4",
+            "frame_transport": "IMAGE_BITMAP",
+            "privacy": "ON_DEVICE",
+            "fallback": "GALLERY",
+        },
     }
     garment_type = getattr(product.category, "garment_type", "NONE")
     if garment_type != "NONE":
-        data["garment"] = {"type": garment_type, "tracker": "pose",
-                            "model_url": _absolute(request, static(BUNDLED_MODELS["pose"])) if request else static(BUNDLED_MODELS["pose"]),
-                            "required_landmarks": [11, 12, 23, 24],
-                            "occlusion": ["arms", "hands", "hair"], "mesh": "TORSO_DEFORMABLE"}
+        data["garment"] = {
+            "type": garment_type,
+            "tracker": "pose",
+            "model_url": _absolute(request, static(BUNDLED_MODELS["pose"]))
+            if request
+            else static(BUNDLED_MODELS["pose"]),
+            "required_landmarks": [11, 12, 23, 24],
+            "occlusion": ["arms", "hands", "hair"],
+            "mesh": "TORSO_DEFORMABLE",
+        }
     if sprite:
         data.update(sprite_url=assets.public_url(version.public_sprite_key),
                     size_mm={"width": version.dimensions_mm.get("width"),

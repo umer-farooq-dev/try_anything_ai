@@ -104,7 +104,9 @@ def test_F3_preparation_orchestrator_uses_database_profile_and_reports_readiness
 
     with TestCase.captureOnCommitCallbacks(execute=True):
         outcome, job = services.prepare_product(product=glasses)
-    assert outcome == "done" and job is not None
+    assert outcome == "queued" and job is not None  # the job runs after the commit
+    job.refresh_from_db()
+    assert job.status == "DONE"
     readiness = selectors.preparation_readiness(glasses)
     assert readiness["ready"] is False  # the generated 3D version still requires Rizz review/publish
     assert "asset_in_review" in readiness["reasons"]
@@ -199,10 +201,9 @@ def test_P6_bulk_generation_queues_every_eligible_product_of_a_brand(glasses, re
 
 def test_P6_no_unapproved_asset_is_public(client, glasses, registry):
     _generate(glasses)
-    assert client.get(f"/api/v1/products/{glasses.public_id}/tryon-config").json() == {
-        "mode": "NONE",
-        "fallback": "GALLERY",
-    }
+    config = client.get(f"/api/v1/products/{glasses.public_id}/tryon-config").json()
+    assert (config["mode"], config["fallback"]) == ("NONE", "GALLERY") and "glb_urls" not in config
+    assert config["preparation"]["ready"] is False  # F3: says why it is not ready yet
 
 
 def test_P6_catalog_mode_falls_back_when_unpublished(glasses, registry, reviewer):

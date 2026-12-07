@@ -1,7 +1,7 @@
 import json
 
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 
 from apps.content import site_services
 from apps.content.models import NavigationMenu, PageLayout, SiteIdentity
@@ -38,7 +38,9 @@ def navigation(request):
         form = NavigationMenuForm(request.POST)
         if form.is_valid():
             try:
-                row = site_services.save_navigation(actor=request.user, publish=request.POST.get("action") == "publish", **form.cleaned_data)
+                row = site_services.save_navigation(
+                    actor=request.user, publish=request.POST.get("action") == "publish", **form.cleaned_data
+                )
             except DomainError as exc:
                 form.add_error(None, _error(exc))
             else:
@@ -46,8 +48,18 @@ def navigation(request):
                 return redirect("control:site_navigation")
     else:
         row = NavigationMenu.objects.order_by("-updated_at").first()
-        form = NavigationMenuForm(initial={"location": row.location if row else "header", "version": row.version if row else 1, "items_json": json.dumps(row.items if row else [], indent=2)})
-    return render(request, "control/pages/site/navigation.html", {"form": form, "rows": NavigationMenu.objects.order_by("location", "-version")})
+        form = NavigationMenuForm(
+            initial={
+                "location": row.location if row else "header",
+                "version": row.version if row else 1,
+                "items_json": json.dumps(row.items if row else [], indent=2),
+            }
+        )
+    return render(
+        request,
+        "control/pages/site/navigation.html",
+        {"form": form, "rows": NavigationMenu.objects.order_by("location", "-version")},
+    )
 
 
 @staff_required("content.change_pagelayout")
@@ -56,7 +68,9 @@ def layouts(request):
         form = PageLayoutForm(request.POST)
         if form.is_valid():
             try:
-                site_services.save_layout(actor=request.user, publish=request.POST.get("action") == "publish", **form.cleaned_data)
+                site_services.save_layout(
+                    actor=request.user, publish=request.POST.get("action") == "publish", **form.cleaned_data
+                )
             except DomainError as exc:
                 form.add_error(None, _error(exc))
             else:
@@ -64,5 +78,15 @@ def layouts(request):
                 return redirect("control:site_layouts")
     else:
         row = PageLayout.objects.order_by("-updated_at").first()
-        form = PageLayoutForm(initial={"slug": row.slug if row else "home", "version": row.version if row else 1, "sections_json": json.dumps(row.sections if row else [], indent=2)})
-    return render(request, "control/pages/site/layouts.html", {"form": form, "rows": PageLayout.objects.order_by("slug", "-version")})
+        form = PageLayoutForm(
+            initial={
+                "slug": row.slug if row else "home",
+                "version": row.version if row else 1,
+                "sections_json": json.dumps(row.sections if row else [], indent=2),
+            }
+        )
+    return render(
+        request,
+        "control/pages/site/layouts.html",
+        {"form": form, "rows": PageLayout.objects.order_by("slug", "-version")},
+    )

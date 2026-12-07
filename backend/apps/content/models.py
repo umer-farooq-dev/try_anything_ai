@@ -91,7 +91,9 @@ class NavigationMenu(BaseModel):
     content_version = models.PositiveIntegerField(default=1)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["location", "version"], name="navigation_location_version_unique")]
+        constraints = [
+            models.UniqueConstraint(fields=["location", "version"], name="navigation_location_version_unique")
+        ]
         ordering = ["location", "-version"]
 
 

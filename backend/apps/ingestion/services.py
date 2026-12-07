@@ -537,7 +537,9 @@ def _finish(run: ImportRun, source: MerchantSource, status: str, *, error_summar
         if cursor is not None:
             source.last_cursor = cursor or None
     source.save(update_fields=["consecutive_failures", "last_cursor", "updated_at"])
-    source.last_health_status = "GREEN" if status == RunStatus.SUCCEEDED else "AMBER" if status == RunStatus.PARTIAL else "RED"
+    source.last_health_status = (
+        "GREEN" if status == RunStatus.SUCCEEDED else "AMBER" if status == RunStatus.PARTIAL else "RED"
+    )
     source.last_health_detail = error_summary[:240]
     source.last_verified_at = timezone.now()
     source.save(update_fields=["last_health_status", "last_health_detail", "last_verified_at", "updated_at"])

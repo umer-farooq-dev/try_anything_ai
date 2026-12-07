@@ -59,7 +59,11 @@ def preparation_readiness(product) -> dict:
         reasons.append("asset_missing")
     elif asset.active_version_id is None and asset.status != AssetStatus.GENERATING:
         reasons.append(f"asset_{asset.status.lower()}")
-    return {"ready": asset is not None and asset.active_version_id is not None and not reasons, "reasons": reasons, "asset": asset}
+    return {
+        "ready": asset is not None and asset.active_version_id is not None and not reasons,
+        "reasons": reasons,
+        "asset": asset,
+    }
 
 
 def console_assets(*, status: str = "", search: str = ""):

@@ -33,7 +33,8 @@ def settings_page(request):
             values["anchor_points"] = {key: _floats(data.get(f"anchor_{key}", "")) for key in default_anchor_points()}
             values["face_model_url"] = data.get("face_model_url", "")
             values["hand_model_url"] = data.get("hand_model_url", "")
-            values["garment_fit"] = {name: data.get(f"garment_{name}", "") for name in services.GARMENT_FIT_FIELDS}
+            if any(f"garment_{name}" in data for name in services.GARMENT_FIT_FIELDS):  # absent → keep current fit
+                values["garment_fit"] = {name: data.get(f"garment_{name}", "") for name in services.GARMENT_FIT_FIELDS}
             services.save_settings(data=values, actor=request.user, request=request)
         except (DomainError, ValueError, ArithmeticError) as exc:
             _say(

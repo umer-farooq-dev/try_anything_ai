@@ -14,7 +14,8 @@ from apps.catalog import selectors as catalog
 from apps.core.exceptions import DomainError
 from apps.ingestion import selectors as ingestion
 from apps.ingestion import services as ingestion_services
-from apps.ingestion.adapters import ADAPTERS, registry as connector_registry
+from apps.ingestion.adapters import ADAPTERS
+from apps.ingestion.adapters import registry as connector_registry
 from apps.ingestion.enums import DeadLetterStatus, RunStatus, ShipScope, SourceStatus, SourceType
 from apps.localization import selectors as l10n
 
