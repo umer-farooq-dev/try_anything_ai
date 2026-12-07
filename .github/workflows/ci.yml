@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read  # paths-filter and gitleaks read the PR's changed files
 
 concurrency:
   group: ci-${{ github.ref }}
