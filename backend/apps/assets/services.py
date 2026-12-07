@@ -6,6 +6,7 @@ import hashlib
 import re
 from datetime import timedelta
 from decimal import Decimal
+from typing import Any
 
 from django.conf import settings
 from django.db import transaction
@@ -552,6 +553,9 @@ def build_version(*, product, profile: KindProfile, glb: bytes, origin: str, sou
     limits = settings_row()
     size_mm = required_size_mm(product, profile)
     parts = geometry.centre(geometry.load(glb))
+    if profile.anchor == "NOSE_BRIDGE":
+        geometry.face_front(parts)
+        parts = geometry.centre(parts)
     if rescale and size_mm:
         geometry.scale_to(parts, axis=profile.scale_axis, size_mm=size_mm)
     if profile.use_temple_template:
@@ -594,7 +598,7 @@ def build_version(*, product, profile: KindProfile, glb: bytes, origin: str, sou
 
 
 def default_calibration(profile: KindProfile, size_mm: float | None) -> dict:
-    calibration = {
+    calibration: dict[str, Any] = {
         "anchor": profile.anchor,
         "real_width_mm": size_mm,
         "scale_factor": 1.0,
@@ -605,8 +609,10 @@ def default_calibration(profile: KindProfile, size_mm: float | None) -> dict:
     }
     if profile.anchor == Anchor.BODY_CENTER:
         calibration["garment"] = {
-            "tracker": "pose", "required_landmarks": [11, 12, 23, 24],
-            "mesh": "TORSO_DEFORMABLE", "occlusion": ["arms", "hands", "hair"],
+            "tracker": "pose",
+            "required_landmarks": [11, 12, 23, 24],
+            "mesh": "TORSO_DEFORMABLE",
+            "occlusion": ["arms", "hands", "hair"],
             "confidence_threshold": 0.65,
         }
     return calibration
