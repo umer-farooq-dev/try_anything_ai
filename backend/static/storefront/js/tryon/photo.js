@@ -21,6 +21,17 @@ function say(key, params) {
   if (status) status.textContent = key ? t(key, params) : '';
 }
 
+/** Spoken guide (Web Speech API, on the phone itself): the shopper stands ~2 m away and cannot read the screen. */
+let spoken = '';
+function speak(text) {
+  if (!$('[data-photo-voice]')?.checked || !('speechSynthesis' in window) || text === spoken) return;
+  spoken = text;
+  speechSynthesis.cancel();
+  const line = new SpeechSynthesisUtterance(text);
+  line.lang = document.documentElement.lang || 'en';
+  speechSynthesis.speak(line);
+}
+
 function failed(error) {
   if (error instanceof ApiError && error.code === 'GUEST_LIMIT_SIGNUP_REQUIRED') return showSignupWall('limit');
   if (error instanceof ApiError && ['QUOTA_EXCEEDED', 'ENTITLEMENT_DENIED'].includes(error.code)) {
@@ -51,6 +62,8 @@ async function startCamera() {
   show('[data-photo-start]', false);
   show('[data-photo-stage]', true);
   say('guide.starting');
+  spoken = '';
+  speak(t('tryon.photo.place_phone')); // first call inside the tap, so iOS allows speech
   state.worker = new Worker(page.static.worker, { type: 'module' });
   state.worker.postMessage({ type: 'init', tracker: 'pose', bundleUrl: page.static.bundle, wasmBase: page.static.wasm,
     modelUrl: page.static.model, minConfidence: page.rules.visibility });
@@ -71,6 +84,7 @@ async function loop() {
     await sleep(100);
     const key = bodyGuide(state.last ?? null, page.rules);
     if (guideBox) guideBox.textContent = t(key || 'guide.hold_still');
+    if (state.last && !window.speechSynthesis?.speaking) speak(t(key || 'guide.hold_still'));
     if (hold.update(key === '', performance.now())) {
       await countdown();
       return;
@@ -81,6 +95,7 @@ async function loop() {
 async function countdown() {
   for (let left = page.countdown; left > 0; left -= 1) {
     if (guideBox) guideBox.textContent = String(left);
+    speak(String(left));
     await sleep(1000);
   }
   capture();
@@ -97,6 +112,7 @@ function capture() {
     const preview = /** @type {HTMLImageElement} */ ($('[data-photo-preview]'));
     if (preview) preview.src = URL.createObjectURL(blob);
     stopCamera();
+    speak(t('tryon.photo.captured'));
     show('[data-photo-stage]', false);
     show('[data-photo-review]', true);
     track('VTON_CAPTURED', { product: page.product, brand: page.brand, properties: { mode: 'PHOTO_GENERATIVE' } });
@@ -104,6 +120,7 @@ function capture() {
 }
 
 function stopCamera() {
+  if (!state.photo && 'speechSynthesis' in window) speechSynthesis.cancel();
   state.stream?.getTracks().forEach((track_) => track_.stop());
   state.stream = null;
   state.worker?.terminate();

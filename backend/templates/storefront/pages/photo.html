@@ -15,6 +15,7 @@
                 <ul class="tryon-privacy list-unstyled small text-muted"><li>{% t 'tryon.photo.privacy_private' %}</li><li>{% t 'tryon.photo.privacy_delete' hours=upload_hours days=result_days %}</li></ul>
                 <div class="form-check d-inline-block text-start mb-2"><input class="form-check-input" type="checkbox" id="photo-age" data-photo-age><label class="form-check-label" for="photo-age">{% t 'tryon.photo.age' %}</label></div><br>
                 <div class="form-check d-inline-block text-start mb-3"><input class="form-check-input" type="checkbox" id="photo-reuse" data-photo-reuse><label class="form-check-label" for="photo-reuse">{% t 'tryon.photo.reuse' days=reuse_days %}</label></div><br>
+                <div class="form-check d-inline-block text-start mb-3"><input class="form-check-input" type="checkbox" id="photo-voice" data-photo-voice checked><label class="form-check-label" for="photo-voice">{% t 'tryon.photo.voice' %}</label></div><br>
                 <button type="button" class="btn btn-secondary btnhover" data-photo-begin>{% t 'tryon.photo.start' %}</button>
                 <a class="btn btn-outline-secondary btn-sm mt-2 d-none" href="{% url 'website:pricing' %}" data-photo-upgrade>{% t 'tryon.live.see_plans' %}</a>
             </div>
