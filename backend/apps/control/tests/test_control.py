@@ -55,6 +55,12 @@ def test_P2_T10_staff_without_mfa_must_enrol_before_any_console_page(client, sta
     assert client.get("/control/").status_code == 302
 
 
+def test_staff_reach_the_console_without_mfa_when_the_server_switches_it_off(client, staff, settings):
+    settings.CONTROL_REQUIRE_MFA = False
+    client.post("/control/login/", {"login": "staff@example.com", "password": PASSWORD})
+    assert client.get("/control/").status_code == 200
+
+
 def test_P2_T10_staff_with_totp_sign_in_with_a_code(client, staff):
     secret = generate_totp_secret()
     TOTP.activate(staff, secret)

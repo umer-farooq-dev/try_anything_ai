@@ -5,6 +5,7 @@ from allauth.account.authentication import get_authentication_records
 from allauth.account.internal.flows.reauthentication import did_recently_authenticate, suspend_request
 from allauth.mfa.models import Authenticator
 from allauth.mfa.utils import is_mfa_enabled
+from django.conf import settings
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
@@ -32,7 +33,7 @@ def staff_required(perm: str | None = None):
                 return redirect_to_login(request.get_full_path(), reverse("control:login"))
             if not (user.is_active and user.is_staff):
                 raise PermissionDenied
-            if not _mfa_verified(request):
+            if settings.CONTROL_REQUIRE_MFA and not _mfa_verified(request):
                 step = "mfa_reauthenticate" if is_mfa_enabled(user, [Authenticator.Type.TOTP]) else "mfa_activate_totp"
                 return redirect(f"{reverse(step)}?{urlencode({REDIRECT_FIELD_NAME: request.get_full_path()})}")
             if perm and not user.has_perm(perm):
