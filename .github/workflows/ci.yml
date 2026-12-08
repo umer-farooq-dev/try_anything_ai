@@ -30,7 +30,9 @@ jobs:
           filters: |
             backend: ['backend/**', 'docs/openapi.yaml', '.github/workflows/ci.yml']
             ui: ['ui/**', 'backend/static/**', '.github/workflows/ci.yml']
-            image: ['backend/**', 'ui/**', 'infra/**', '.dockerignore', '.github/workflows/ci.yml']
+            # The full image (Chromium, MediaPipe) is rebuilt only when what goes into it changes: dependencies,
+            # Docker/compose files or settings. App code is covered by the backend and ui jobs.
+            image: ['Dockerfile', 'infra/**', '.dockerignore', 'backend/pyproject.toml', 'backend/uv.lock', 'backend/config/**', 'ui/package.json', 'ui/package-lock.json', '.github/workflows/ci.yml']
             gpu: ['gpu_service/**', '.github/workflows/ci.yml']
 
   backend:
@@ -130,8 +132,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   image:
-    needs: [changes, backend, ui]
-    if: always() && needs.changes.outputs.image == 'true' && !contains(needs.*.result, 'failure')
+    needs: changes  # runs alongside the tests instead of after them
+    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
