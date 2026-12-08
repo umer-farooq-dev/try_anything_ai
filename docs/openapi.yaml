@@ -1034,6 +1034,58 @@ paths:
               schema:
                 $ref: '#/components/schemas/SuggestOut'
           description: ''
+  /api/v1/site/config:
+    get:
+      operationId: site_config_retrieve
+      description: GET /site/config — the single published identity/theme contract
+        for web and Flutter.
+      tags:
+      - site
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteConfig'
+          description: ''
+  /api/v1/site/navigation:
+    get:
+      operationId: site_navigation_retrieve
+      description: GET /site/navigation — latest published menu per requested location.
+      tags:
+      - site
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Navigation'
+          description: ''
+  /api/v1/site/pages/{slug}/layout:
+    get:
+      operationId: site_pages_layout_retrieve
+      description: GET /site/pages/{slug}/layout — latest published section layout.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - site
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageLayout'
+          description: ''
   /api/v1/subscription/cancel:
     post:
       operationId: subscription_cancel_create
@@ -2344,6 +2396,23 @@ components:
         * `SIGNUP_WALL_SHOWN` - Signup Wall Shown
         * `SIGNUP_COMPLETED` - Signup Completed
         * `CHECKOUT_STARTED` - Checkout Started
+    Navigation:
+      type: object
+      properties:
+        location:
+          type: string
+        version:
+          type: integer
+        items:
+          type: array
+          items: {}
+        content_version:
+          type: integer
+      required:
+      - content_version
+      - items
+      - location
+      - version
     OccasionsEnum:
       enum:
       - CASUAL
@@ -2362,6 +2431,24 @@ components:
         * `EID` - Eid
         * `SPORT` - Sport
         * `TRAVEL` - Travel
+    PageLayout:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: ^[-a-zA-Z0-9_]+$
+        version:
+          type: integer
+        sections:
+          type: array
+          items: {}
+        content_version:
+          type: integer
+      required:
+      - content_version
+      - sections
+      - slug
+      - version
     PageLinkOut:
       type: object
       properties:
@@ -2799,6 +2886,21 @@ components:
       - kind
       - reservation_expires_at
       - status
+    SiteConfig:
+      type: object
+      properties:
+        site:
+          type: object
+          additionalProperties: {}
+        theme:
+          type: object
+          additionalProperties: {}
+        content_version:
+          type: integer
+      required:
+      - content_version
+      - site
+      - theme
     Sizes:
       type: object
       properties:
@@ -2977,6 +3079,15 @@ components:
           additionalProperties: {}
         fallback:
           type: string
+        preparation:
+          type: object
+          additionalProperties: {}
+        runtime:
+          type: object
+          additionalProperties: {}
+        garment:
+          type: object
+          additionalProperties: {}
       required:
       - mode
     TryOnDeviceClassEnum:

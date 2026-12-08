@@ -32,7 +32,7 @@ You are implementing **TryAnything AI**, a global multi-brand fashion discovery 
 | Scraping | Scrapy + scrapy-playwright + extruct, run by Celery in `ingestion` queue |
 | GPU | Separate `gpu-service` (FastAPI) or commercial provider behind `InferenceProvider` adapter |
 | 3D | TRELLIS.2 (draft), trimesh, pygltflib, gltf-transform CLI |
-| Website | Django templates on the supplied **Pixio** design + plain JavaScript ES modules; Three.js, @mediapipe/tasks-vision (ADR-024). **No Next.js/React/TypeScript** |
+| Website | Original TryAnything AI Django templates + plain JavaScript ES modules; Three.js, @mediapipe/tasks-vision (ADR-024 technical boundary, ADR-037 design). **No Next.js/React/TypeScript** |
 | Admin | Custom **control console** at `/control/` on the supplied **Rizz** design; HTMX, `<model-viewer>` (ADR-023). **No Django admin** |
 | Localization | DB-managed languages, currencies, rates, countries; whole site translated (UI, catalog, pages, emails) with language URL prefixes; defaults English + USD; worldwide (ADR-025/026) |
 | Availability | Products shown only in countries they ship to; brands always visible (ADR-027) |
@@ -67,11 +67,11 @@ See `docs/13-coding-standards.md` §1. Do not create top-level folders that are 
 14. Never expose internal integer PKs in the API. Use `public_id`.
 15. Never commit `.env` files or credentials.
 16. Never install or mount `django.contrib.admin` or add `admin.py`. Every staff screen is a control console view (ADR-023).
-17. Never add Next.js, React, TypeScript or a JS bundler to the website without a new ADR (ADR-024).
+17. Never add Next.js, React, TypeScript or a JS bundler to the website without a new ADR (ADR-024/037 boundary).
 18. Never hardcode anything the business controls: user-visible text (UI, catalog, pages, emails), languages,
     currencies, countries, shipping rules, prices, limits, thresholds, schedules. It lives in the DB and is
     edited in the control console (ADR-023/025/026). Only infra/security constants stay in settings/env.
-19. Never ship template demo content (Pixio/Rizz demo pages, fake data, placeholder charts).
+19. Never ship FrontendWebsite/Rizz template demo content, fake data or placeholder charts. FrontendWebsite is not the final public visual design.
 20. Never return a product outside `catalog.selectors.available_in` for the viewer country (ADR-027).
 
 ## 4. How to work on a task

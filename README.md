@@ -66,7 +66,7 @@ The credentials in `compose.yaml` are for local development only.
 - `GET /api/schema/` - OpenAPI schema
 - `GET /api/docs/` - interactive API documentation
 - `/control/` - TryAnything AI admin using the supplied Rizz design, permission-protected
-- `/` - Pixio website shell; stock `/admin/` is not exposed
+- `/` - original TryAnything AI storefront shell; stock `/admin/` is not exposed
 
 See [Phase 1 evidence and outstanding deployment gates](docs/phase-1.md).
 The [admin testing guide](docs/rizz-integration.md) lists the Phase 0/1 screens:

@@ -188,6 +188,7 @@ def save_source(
     before = {"name": source.name, "type": source.type, "schedule": source.schedule}
     source.brand, source.name, source.type, source.base_url = brand, name, type, base_url
     source.allowed_domains, source.spider_name, source.adapter = domains, spider_name, adapter
+    source.connector_version = getattr(ADAPTERS.get(adapter), "version", "1") if adapter else "1"
     if secret:
         source.credentials_encrypted = crypto.encrypt(secret)
     elif clear_secret:
@@ -326,6 +327,31 @@ def fetch_image_jpeg(url: str) -> bytes:
 def can_run(source: MerchantSource) -> bool:
     """ADR-011: only ACTIVE sources with an approved, unexpired policy that allows catalog display."""
     return source.status == S.ACTIVE and policy_is_valid(source.policy)
+
+
+def connector_for_source(source: MerchantSource) -> dict[str, str] | None:
+    """Resolve existing source fields to one registered connector; no parallel connector path is allowed."""
+    if source.adapter:
+        adapter = ADAPTERS.get(source.adapter)
+        return {"key": source.adapter, "kind": "FEED", "version": getattr(adapter, "version", "1")} if adapter else None
+    if source.spider_name and source.spider_name in spider_names():
+        return {"key": source.spider_name, "kind": "SCRAPE", "version": source.connector_version or "1"}
+    return None
+
+
+def source_readiness(source: MerchantSource) -> dict:
+    """Launch evidence for one source: connector, policy, state and category mapping must be explicit."""
+    reasons = []
+    connector = connector_for_source(source)
+    if connector is None:
+        reasons.append("connector_unregistered")
+    if source.status != S.ACTIVE:
+        reasons.append("source_not_active")
+    if not policy_is_valid(source.policy):
+        reasons.append("policy_not_approved")
+    if not CategoryMapping.objects.filter(source=source).exists():
+        reasons.append("category_mapping_missing")
+    return {"ready": not reasons, "reasons": reasons, "connector": connector}
 
 
 # --- Category mappings and dead letters
@@ -511,6 +537,12 @@ def _finish(run: ImportRun, source: MerchantSource, status: str, *, error_summar
         if cursor is not None:
             source.last_cursor = cursor or None
     source.save(update_fields=["consecutive_failures", "last_cursor", "updated_at"])
+    source.last_health_status = (
+        "GREEN" if status == RunStatus.SUCCEEDED else "AMBER" if status == RunStatus.PARTIAL else "RED"
+    )
+    source.last_health_detail = error_summary[:240]
+    source.last_verified_at = timezone.now()
+    source.save(update_fields=["last_health_status", "last_health_detail", "last_verified_at", "updated_at"])
     _auto_pause(run, source)
 
 

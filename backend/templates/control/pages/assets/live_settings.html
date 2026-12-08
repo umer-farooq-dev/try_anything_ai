@@ -34,6 +34,16 @@
     <div class="col-md-3"><label class="form-label" for="l-ey">{% t 'control.live.earring_hide_yaw_deg' %}</label><input class="form-control" id="l-ey" name="earring_hide_yaw_deg" type="number" step="1" value="{{ settings.earring_hide_yaw_deg }}"></div>
     <div class="col-md-3"><label class="form-label" for="l-fw">{% t 'control.live.finger_width_mm' %}</label><input class="form-control" id="l-fw" name="finger_width_mm" type="number" step="0.1" value="{{ settings.finger_width_mm }}"></div>
 </div></div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'tryon.dress.fit' %}</h4></div><div class="card-body row g-3">
+    <p class="form-text col-12 mb-0">{% t 'control.live.fit_help' %}</p>
+    <div class="col-md-3"><label class="form-label" for="l-gf-width">Width</label><input class="form-control" id="l-gf-width" name="garment_width" type="number" step="0.01" value="{{ garment_fit.width }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-gf-length">Length</label><input class="form-control" id="l-gf-length" name="garment_length" type="number" step="0.01" value="{{ garment_fit.length }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-gf-neck">Neckline</label><input class="form-control" id="l-gf-neck" name="garment_neck" type="number" step="0.01" value="{{ garment_fit.neck }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-gf-opacity">Opacity</label><input class="form-control" id="l-gf-opacity" name="garment_opacity" type="number" step="0.01" value="{{ garment_fit.opacity }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-gf-tolerance">Mask tolerance</label><input class="form-control" id="l-gf-tolerance" name="garment_tolerance" type="number" step="1" value="{{ garment_fit.tolerance }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-gf-visibility">Pose visibility</label><input class="form-control" id="l-gf-visibility" name="garment_visibility" type="number" step="0.01" value="{{ garment_fit.visibility }}"></div>
+    <div class="col-md-3"><label class="form-label" for="l-gf-layer">Layer max pixels</label><input class="form-control" id="l-gf-layer" name="garment_layer_max_px" type="number" step="1" value="{{ garment_fit.layer_max_px }}"></div>
+</div></div>
 <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.live.models' %}</h4></div><div class="card-body row g-3">
     <p class="form-text col-12 mb-0">{% t 'control.live.models_help' %}</p>
     <div class="col-md-6"><label class="form-label" for="l-fm">{% t 'control.live.face_model_url' %}</label><input class="form-control" id="l-fm" name="face_model_url" type="url" value="{{ settings.face_model_url }}"></div>

@@ -8,7 +8,7 @@ import requests
 from apps.catalog import services as catalog_services
 from apps.core.exceptions import DomainError, RetryableError
 from apps.ingestion import normalizers, services
-from apps.ingestion.adapters import AdapterError, get_adapter
+from apps.ingestion.adapters import AdapterError, get_adapter, registry
 from apps.ingestion.adapters.base import download, feed_url
 from apps.localization.models import Currency
 
@@ -38,6 +38,10 @@ TSV = (
     b"RB3447-029\tRB3447\tRound Metal\thttps://www.ray-ban.example/rb3447\t1299.00 EUR\tin stock\t"
     b"Women > Sunglasses\tBlack\n"
 )
+
+
+def test_F2_connector_registry_exposes_versioned_feed_adapters():
+    assert registry() == [{"key": "google_feed", "kind": "FEED", "version": "1", "healthy": True}]
 
 
 @pytest.fixture

@@ -6,6 +6,7 @@ import hashlib
 import re
 from datetime import timedelta
 from decimal import Decimal
+from typing import Any
 
 from django.conf import settings
 from django.db import transaction
@@ -348,6 +349,31 @@ def bulk_generate(*, brand=None, category=None, actor, limit: int = 500, request
     return counts
 
 
+def prepare_product(*, product, actor=None, request=None) -> tuple[str, AssetGenerationJob | None]:
+    """F3 preparation entry point: resolve the database kind profile and queue one idempotent asset job."""
+    profile = profile_for(product)
+    if profile is None:
+        return "unsupported_kind", None
+    asset = _asset_for(product, profile)
+    if asset.active_version_id or asset.status in (AssetStatus.GENERATING, AssetStatus.LIVE):
+        return "already_ready", None
+    try:
+        job = request_generation(product=product, actor=actor, request=request)
+    except DomainError as error:
+        return (list(error.fields.values())[0][0] if error.fields else error.code).lower(), None
+    return (job.error_code or ("done" if job.status == JobStatus.DONE else "queued")).lower(), job
+
+
+def prepare_catalog(*, brand=None, category=None, actor=None, limit: int = 500, request=None) -> dict:
+    """F3 orchestration for published catalog rows; all mode, dimensions and limits come from KindProfile/Settings."""
+    rows = catalog_selectors.asset_candidates(brand=brand, category=category, kinds=enabled_kinds())
+    counts: dict[str, int] = {}
+    for product in rows[:limit]:
+        outcome, _job = prepare_product(product=product, actor=actor, request=request)
+        counts[outcome] = counts.get(outcome, 0) + 1
+    return counts
+
+
 def enabled_kinds() -> list[str]:
     return list(KindProfile.objects.filter(enabled=True).values_list("kind", flat=True))
 
@@ -357,7 +383,7 @@ def auto_select() -> dict:
     row = settings_row()
     if not row.auto_select_enabled:
         return {}
-    return bulk_generate(actor=None, limit=row.auto_select_batch)
+    return prepare_catalog(actor=None, limit=row.auto_select_batch)
 
 
 # --- The pipeline (F6 step 3–4), run by the `assets` queue
@@ -527,6 +553,9 @@ def build_version(*, product, profile: KindProfile, glb: bytes, origin: str, sou
     limits = settings_row()
     size_mm = required_size_mm(product, profile)
     parts = geometry.centre(geometry.load(glb))
+    if profile.anchor == "NOSE_BRIDGE":
+        geometry.face_front(parts)
+        parts = geometry.centre(parts)
     if rescale and size_mm:
         geometry.scale_to(parts, axis=profile.scale_axis, size_mm=size_mm)
     if profile.use_temple_template:
@@ -569,7 +598,7 @@ def build_version(*, product, profile: KindProfile, glb: bytes, origin: str, sou
 
 
 def default_calibration(profile: KindProfile, size_mm: float | None) -> dict:
-    return {
+    calibration: dict[str, Any] = {
         "anchor": profile.anchor,
         "real_width_mm": size_mm,
         "scale_factor": 1.0,
@@ -578,6 +607,15 @@ def default_calibration(profile: KindProfile, size_mm: float | None) -> dict:
         "occluder": profile.occluder,
         "lod": {"mobile": "low", "desktop": "high"},
     }
+    if profile.anchor == Anchor.BODY_CENTER:
+        calibration["garment"] = {
+            "tracker": "pose",
+            "required_landmarks": [11, 12, 23, 24],
+            "mesh": "TORSO_DEFORMABLE",
+            "occlusion": ["arms", "hands", "hair"],
+            "confidence_threshold": 0.65,
+        }
+    return calibration
 
 
 def validate(

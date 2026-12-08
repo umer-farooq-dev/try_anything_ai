@@ -75,6 +75,9 @@ KEYS = {
     "control.nav.content": "Content",
     "control.nav.pages": "Pages",
     "control.nav.emails": "Email templates",
+    "control.nav.website_identity": "Website identity",
+    "control.nav.website_navigation": "Website navigation",
+    "control.nav.website_layouts": "Website page layouts",
     "control.content.new_page": "New page",
     "control.content.edit_page": "Edit page",
     "control.content.slug": "Address (slug)",
@@ -1307,5 +1310,20 @@ KEYS = {
     "control.photo.setting.guide_visibility": "Body points seen with at least",
     "control.photo.setting.guide_hold_seconds": "Hold still for (s)",
     "control.photo.setting.capture_quality": "JPEG quality",
+    "control.photo.setting.gemini_timeout_seconds": "Gemini wait limit (s)",
+    "control.photo.provider": "Who makes the try-on picture",
+    "control.photo.provider.gpu": "Our GPU server",
+    "control.photo.provider.gemini": "Google Gemini (Nano Banana)",
+    "control.photo.provider_help": "Gemini needs no GPU server: the shopper's photo and the garment photo are sent to "
+    "Google for each try-on (paid API, about USD 0.04 per picture). Also register the model in AI model licences "
+    '(purpose VTON, name = the model below, version "api").',
+    "control.photo.gemini_api_key": "Gemini API key",
+    "control.photo.gemini_api_key_help": "From Google AI Studio → Get API key. Stored encrypted; never shown again.",
+    "control.site.error.invalid": "Please check the highlighted fields.",
+    "control.photo.gemini_model": "Gemini model",
+    "control.photo.gemini_model_help": "e.g. gemini-3.1-flash-image (Nano Banana 2) or gemini-3-pro-image (Pro).",
+    "control.photo.gemini_prompt": "Instruction to the model",
+    "control.photo.gemini_prompt_help": "Write garment_type in curly brackets where the garment kind (dress, top, …) "
+    "should go.",
     "control.roles.row.photo_queue": "Photo try-on queue",
 }

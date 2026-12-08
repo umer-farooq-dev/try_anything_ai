@@ -40,6 +40,32 @@ def asset_for_product(product) -> TryOnAsset | None:
     return TryOnAsset.objects.filter(product=product).select_related("active_version").first()
 
 
+def preparation_readiness(product) -> dict:
+    """Explain why a published product is or is not prepared, for Rizz and future mobile clients."""
+    from .services import candidate_media, profile_for, required_size_mm
+
+    profile = profile_for(product)
+    asset = asset_for_product(product)
+    reasons = []
+    if profile is None:
+        reasons.append("kind_profile_missing")
+    elif not profile.live_enabled:
+        reasons.append("kind_disabled")
+    if candidate_media(product) is None:
+        reasons.append("clean_media_missing")
+    if profile is not None and required_size_mm(product, profile) is None:
+        reasons.append("scale_data_missing")
+    if asset is None:
+        reasons.append("asset_missing")
+    elif asset.active_version_id is None and asset.status != AssetStatus.GENERATING:
+        reasons.append(f"asset_{asset.status.lower()}")
+    return {
+        "ready": asset is not None and asset.active_version_id is not None and not reasons,
+        "reasons": reasons,
+        "asset": asset,
+    }
+
+
 def console_assets(*, status: str = "", search: str = ""):
     rows = TryOnAsset.objects.select_related("product__brand", "product__category", "active_version")
     if status:

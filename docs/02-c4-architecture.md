@@ -34,7 +34,7 @@ flowchart LR
 ```mermaid
 flowchart TB
   subgraph Client["User device (browser)"]
-    web["Website/PWA<br/>server-rendered Pixio pages + JS modules"]
+    web["Website/PWA<br/>server-rendered original TryAnything AI pages + JS modules"]
     engine["Try-on engine (plain JS)<br/>MediaPipe in Web Worker + Three.js"]
     web --- engine
   end

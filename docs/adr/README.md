@@ -27,7 +27,7 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-021](ADR-021-pilot-category-order.md) | Pilot category order (D-01) | PROPOSED — OPEN |
 | ADR-022 | Cloud provider & region | To be written at Phase 0 gate |
 | [ADR-023](ADR-023-custom-control-console.md) | Custom control console (Rizz) replaces Django admin | ACCEPTED |
-| [ADR-024](ADR-024-website-django-templates.md) | Website: server-rendered Django templates on the Pixio design | ACCEPTED |
+| [ADR-024](ADR-024-website-django-templates.md) | Website: server-rendered Django templates; visual design superseded by ADR-037 | ACCEPTED (technical) |
 | [ADR-025](ADR-025-global-localization.md) | Global, admin-managed languages and currencies (English/USD default) | ACCEPTED |
 | [ADR-026](ADR-026-content-translation.md) | The whole website is translated — UI, catalog and content | ACCEPTED (MT provider chosen in the console: OQ-11) |
 | [ADR-027](ADR-027-country-availability.md) | Country availability — products are shown only where they ship | ACCEPTED |
@@ -36,3 +36,8 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-030](ADR-030-local-object-storage.md) | Local and CI object storage: moto server instead of MinIO | ACCEPTED |
 | [ADR-031](ADR-031-console-managed-integrations.md) | Business integrations configured in the control console, encrypted at rest | ACCEPTED |
 | [ADR-032](ADR-032-live-garment-tryon.md) | Clothes are tried on live, on the device, like every other product | ACCEPTED |
+| [ADR-033](ADR-033-site-content-contract.md) | Versioned admin-controlled site content | PROPOSED (F0) |
+| [ADR-034](ADR-034-tryon-preparation-and-garment-lifecycle.md) | Governed TryOnPreparation and GarmentLayer lifecycle | PROPOSED (F0) |
+| [ADR-035](ADR-035-site-and-mobile-system-contract.md) | Shared site and mobile system API contract | PROPOSED (F0) |
+| [ADR-036](ADR-036-full-launch-evidence-gate.md) | Evidence-based full-launch gate | PROPOSED (F0) |
+| [ADR-037](ADR-037-original-storefront-design.md) | Original TryAnything AI storefront design | ACCEPTED; supersedes ADR-024 visual design |

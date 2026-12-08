@@ -67,6 +67,15 @@ DECIMAL_LIMITS = {
     "guide_min_light": (Decimal("0"), Decimal("0.9")),
 }
 VECTOR_FIELDS = {"head_size_mm": 3, "head_centre_mm": 3, "wrist_size_mm": 2}
+GARMENT_FIT_FIELDS = {
+    "width": (0.8, 2.0),
+    "length": (0.5, 2.0),
+    "neck": (0.0, 0.6),
+    "opacity": (0.3, 1.0),
+    "tolerance": (5, 120),
+    "visibility": (0.3, 0.99),
+    "layer_max_px": (256, 2048),
+}
 
 
 def _vector(field: str, value, length: int, limit: float = 500.0) -> list[float]:
@@ -81,7 +90,7 @@ def _vector(field: str, value, length: int, limit: float = 500.0) -> list[float]
 
 def save_settings(*, data: dict, actor, request=None) -> LiveSettings:
     row = settings_row()
-    before = {name: str(getattr(row, name)) for name in [*INT_LIMITS, *DECIMAL_LIMITS, *VECTOR_FIELDS]}
+    before = {name: str(getattr(row, name)) for name in [*INT_LIMITS, *DECIMAL_LIMITS, *VECTOR_FIELDS, "garment_fit"]}
     for name, (low, high) in INT_LIMITS.items():
         value = int(data[name])
         if not low <= value <= high:
@@ -94,6 +103,20 @@ def save_settings(*, data: dict, actor, request=None) -> LiveSettings:
         setattr(row, name, number)
     for name, length in VECTOR_FIELDS.items():
         setattr(row, name, _vector(name, data[name], length))
+    fit = {}
+    submitted_fit = data.get("garment_fit")
+    for name, (fit_low, fit_high) in GARMENT_FIT_FIELDS.items():
+        if submitted_fit is None and name in row.garment_fit:
+            fit_value = float(row.garment_fit[name])
+        else:
+            try:
+                fit_value = float((submitted_fit or {})[name])
+            except (KeyError, TypeError, ValueError):
+                raise _invalid(f"garment_{name}") from None
+        if not fit_low <= fit_value <= fit_high:
+            raise _invalid(f"garment_{name}", "out_of_range")
+        fit[name] = fit_value
+    row.garment_fit = fit
     anchors = data.get("anchor_points") or {}
     row.anchor_points = {key: _vector(f"anchor_{key}", anchors.get(key, default), 3)
                          for key, default in default_anchor_points().items()}  # fmt: skip

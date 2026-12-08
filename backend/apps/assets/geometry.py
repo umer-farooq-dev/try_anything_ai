@@ -88,6 +88,33 @@ def centre(parts: Parts) -> Parts:
     return parts
 
 
+def face_front(parts: Parts) -> float:
+    """Turns a glasses model about +Y so its front faces +Z (the axes convention). AI generators return models
+    facing any horizontal direction; then the size is measured on the wrong axis and temples point sideways.
+    The front is the end where the lens rims pile up: the horizontal axis whose two ends hold the most unequal
+    share of vertices. Returns the angle applied (degrees). ponytail: assumes +Y up (glTF); an upside-down model
+    still needs the per-asset rotation in the console."""
+    whole = merged(parts)
+    (low, high), vertices = whole.bounds, whole.vertices
+
+    def ends(axis: int) -> tuple[float, float]:
+        band = (high[axis] - low[axis]) * 0.15
+        return float((vertices[:, axis] < low[axis] + band).mean()), float(
+            (vertices[:, axis] > high[axis] - band).mean()
+        )
+
+    (x_lo, x_hi), (z_lo, z_hi) = ends(0), ends(2)
+    if abs(x_hi - x_lo) > abs(z_hi - z_lo):
+        angle = -90.0 if x_hi > x_lo else 90.0  # +X front → +Z needs −90° about Y
+    else:
+        angle = 0.0 if z_hi >= z_lo else 180.0
+    if angle:
+        turn = trimesh.transformations.rotation_matrix(np.radians(angle), [0, 1, 0])
+        for part in parts:
+            part.apply_transform(turn)
+    return angle
+
+
 def scale_to(parts: Parts, *, axis: str, size_mm: float) -> float:
     """Uniform scale so the extent along `axis` equals size_mm; returns the factor applied."""
     extent = float(merged(parts).extents[AXES[axis]])

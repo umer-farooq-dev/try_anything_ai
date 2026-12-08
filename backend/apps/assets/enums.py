@@ -69,6 +69,7 @@ class Anchor(models.TextChoices):
     EARLOBE_RIGHT = "EARLOBE_RIGHT"
     NECK_BASE = "NECK_BASE"
     FINGER = "FINGER"
+    BODY_CENTER = "BODY_CENTER"  # clothing mesh origin: torso centre, pose tracker
     NONE = "NONE"  # 360° viewer only
 
 

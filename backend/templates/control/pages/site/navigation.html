@@ -1,0 +1,11 @@
+{% extends 'control/layout.html' %}
+{% block title %}Website navigation{% endblock %}
+{% block page_title %}Website navigation{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">Create a versioned menu in the existing Rizz console. Publish only reviewed JSON.</p>
+<div class="card mb-4"><div class="card-body"><form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>{% endfor %}
+    <button class="btn btn-outline-primary" name="action" value="save" type="submit">Save draft</button> <button class="btn btn-primary" name="action" value="publish" type="submit">Publish version</button>
+</form></div></div>
+<div class="card"><div class="card-body"><h2 class="h5">Saved versions</h2><div class="table-responsive"><table class="table"><thead><tr><th>Location</th><th>Version</th><th>Status</th><th>Updated</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.location }}</td><td>{{ row.version }}</td><td>{{ row.status }}</td><td>{{ row.updated_at }}</td></tr>{% empty %}<tr><td colspan="4">No versions yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% endblock %}

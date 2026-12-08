@@ -21,7 +21,7 @@ from apps.accounts import selectors as accounts
 from apps.accounts.enums import ConsentPurpose
 from apps.assets import services as assets
 from apps.catalog import selectors as catalog
-from apps.core import malware, people, storage
+from apps.core import crypto, malware, people, storage
 from apps.core.exceptions import DomainError
 from apps.core.models import new_public_id
 from apps.core.services import record_audit
@@ -31,7 +31,8 @@ from apps.subscriptions.services import entitlements, usage
 
 from .enums import UPLOAD_TYPES, JobError, JobStatus, RejectReason, ResultAction, UploadStatus
 from .models import TryOnJob, TryOnResult, VtonSettings, VtonUpload
-from .providers.base import InferenceError, StorageRef
+from .providers.base import InferenceError, InferenceProvider, StorageRef
+from .providers.gemini import GeminiProvider
 
 logger = structlog.get_logger(__name__)
 SWITCH = "vton_enabled"  # docs/13 §8
@@ -46,6 +47,15 @@ MAGIC = {"image/jpeg": (b"\xff\xd8\xff",), "image/png": (b"\x89PNG\r\n\x1a\n",),
 
 def settings_row() -> VtonSettings:
     return VtonSettings.objects.get_or_create(pk=1)[0]
+
+
+def provider_for(row: VtonSettings) -> InferenceProvider:
+    """Photo try-on runs on the provider chosen in the console: Google Gemini, or our gpu_service (assets.provider)."""
+    if row.provider == "GEMINI":
+        return GeminiProvider(api_key=crypto.decrypt(row.gemini_api_key_encrypted) if row.has_gemini_key else "",
+                              model=row.gemini_model, prompt=row.gemini_prompt,
+                              timeout=row.gemini_timeout_seconds)  # fmt: skip
+    return assets.provider()
 
 
 def _invalid(field: str, code: str = "invalid") -> DomainError:
@@ -340,7 +350,7 @@ def run_job(job_pk: int) -> TryOnJob:
     try:
         if assets.active_model("VTON") is None:
             raise InferenceError("LICENCE_BLOCKED", "no VTON model cleared for commercial use")
-        provider = assets.provider()
+        provider = provider_for(row)
         garment = assets.media_ref(job.garment_media, f"{job.public_id}-garment")
         result = provider.vton(person=StorageRef(UPLOADS, job.upload.object_key, "image/jpeg"), garment=garment,
                                garment_type=job.garment_type, output=output)  # fmt: skip

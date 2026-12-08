@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read  # paths-filter and gitleaks read the PR's changed files
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -134,6 +135,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The api + ingestion images (Chromium, MediaPipe) and ClamAV outgrow the runner's free disk.
+      - name: Free runner disk (preinstalled SDKs we never use)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - name: Build and start the local stack
         run: docker compose -f infra/docker/compose.yml up --build --wait --wait-timeout 300
       - name: Smoke — web → API → DB → queue → storage

@@ -19,7 +19,7 @@ Initial product data comes from **allowed** scraping and affiliate feeds; later,
 data through official APIs. Market: worldwide. Default language English and default currency USD; staff add
 languages and currencies from the control console (ADR-025).
 
-In scope now: responsive website/PWA (Django templates, Pixio design), custom control console (Rizz design, not
+In scope now: responsive website/PWA (original TryAnything AI Django templates, ADR-037), custom control console (Rizz design, not
 Django admin), versioned REST API (mobile-ready), background
 workers, GPU inference boundary.
 Out of scope now: Flutter app, native AR, merchant checkout, retailer self-serve portal, live 3D clothing with cloth simulation (live 2D clothing is in scope, ADR-032).
@@ -59,7 +59,7 @@ Out of scope now: Flutter app, native AR, merchant checkout, retailer self-serve
 
 A **modular monolith** (Django + DRF) owns all business rules and data. It is surrounded by:
 
-- a **server-rendered website** (Django templates on the Pixio design, SEO by default) with plain JavaScript
+- a **server-rendered website** (original TryAnything AI design, SEO by default) with plain JavaScript
   modules for the try-on engine and other interactive parts (ADR-024),
 - a **custom control console** at `/control/` (Rizz design) through which staff control everything (ADR-023),
 - **Celery workers** split by queue (ingestion, assets, gpu dispatch, notifications, analytics, billing),
@@ -97,7 +97,7 @@ See `02-c4-architecture.md` for diagrams and `07-sequence-flows.md` for runtime 
 | `partners` | BrandPartner, PartnerAgreement, BrandReport, source migration | individual user data |
 | `localization` | Language, Currency, CurrencyRate, Country, TranslationKey, Translation, LocalizationSettings; language/currency/country resolution, money display, TranslationProvider | catalog/billing data |
 | `content` | ContentPage, EmailTemplate and their translations (legal/info pages, all email text) | sending logic |
-| `website` | public server-rendered pages (Pixio templates) — views/templates only | models of its own |
+| `website` | public server-rendered pages (original TryAnything AI templates) — views/templates only | models of its own |
 | `control` | the staff control console (Rizz templates): every CRUD screen, review queue, ops dashboard — views/forms/templates only | models of its own except saved filters |
 
 Dependency direction (allowed imports): `core` ← everyone. `localization` ← everyone except `core`.
@@ -111,7 +111,7 @@ each other's `services.py` / `selectors.py` only, never through another app's mo
 |---|---|
 | Modular monolith, Django 5.2 LTS + DRF | ADR-001 |
 | Monorepo layout | ADR-002 |
-| Server-rendered Django website (Pixio), one origin, cookie sessions | ADR-024, ADR-004 |
+| Server-rendered Django website (original design), one origin, cookie sessions | ADR-024, ADR-037, ADR-004 |
 | Custom control console (Rizz), no Django admin | ADR-023 |
 | Guest via signed HttpOnly cookie | ADR-005 |
 | PostgreSQL + FTS, OpenSearch deferred | ADR-006 |
@@ -140,7 +140,7 @@ each other's `services.py` / `selectors.py` only, never through another app's mo
 |---|---|
 | Microservices from day 1 | Slower delivery, distributed transactions for quotas/billing; no measured need |
 | FastAPI instead of Django | Loses auth ecosystem, ORM migrations, forms/templates for the control console |
-| Next.js + TypeScript frontend | Rejected by founder (ADR-024): supplied Pixio templates, one deployable; try-on runs as plain JS modules |
+| Next.js + TypeScript frontend | Rejected by founder (ADR-024/037): Django templates, one deployable and plain JS try-on modules remain the boundary |
 | Stock Django admin | Rejected by founder (ADR-023): custom Rizz control console is the product admin |
 | PKR/Pakistan-first, Urdu-ready | Rejected by founder (ADR-025): worldwide, admin-managed languages/currencies |
 | Server-side live AR (stream frames) | Latency, GPU cost, severe privacy risk |

@@ -27,9 +27,10 @@ from .. import services, vton
 from ..enums import UPLOAD_TYPES, AlignmentReason, DeviceClass, FailureReason, SessionStatus, Tier
 
 TRACKERS = {"NOSE_BRIDGE": "face", "EARLOBE_LEFT": "face", "EARLOBE_RIGHT": "face", "NECK_BASE": "face",
-            "WRIST_CENTER": "hand", "FINGER": "hand"}  # fmt: skip
+            "WRIST_CENTER": "hand", "FINGER": "hand", "BODY_CENTER": "pose"}  # fmt: skip
 BUNDLED_MODELS = {"face": "vendor/mediapipe/models/face_landmarker.task",
-                  "hand": "vendor/mediapipe/models/hand_landmarker.task"}  # fmt: skip
+                  "hand": "vendor/mediapipe/models/hand_landmarker.task",
+                  "pose": "vendor/mediapipe/models/pose_landmarker_lite.task"}  # fmt: skip
 
 
 class TryOnConfigOut(serializers.Serializer):
@@ -48,6 +49,9 @@ class TryOnConfigOut(serializers.Serializer):
     tracker_model_url = serializers.CharField(required=False)
     live = serializers.DictField(required=False)
     fallback = serializers.CharField(required=False)
+    preparation = serializers.DictField(required=False)
+    runtime = serializers.DictField(required=False)
+    garment = serializers.DictField(required=False)
 
 
 def _absolute(request, url: str) -> str:
@@ -77,18 +81,23 @@ def live_payload(row) -> dict:
             "centre_tolerance": float(row.guide_centre_tolerance),
             "min_light": float(row.guide_min_light),
         },
+        "garment_fit": row.garment_fit,
     }
 
 
 def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "") -> dict:
     asset = assets.asset_for_product(product)
     version = asset.active_version if asset else None
-    if asset is None or version is None:
-        return {"mode": "NONE", "fallback": "GALLERY"}
-    sprite = version.format == "SPRITE"
+    sprite = version is not None and version.format == "SPRITE"
+    # P9-T06: with the kind's live try-on off, a photo cut-out has no other use, so it falls back like "no asset".
+    if asset is None or version is None or (sprite and not assets.live_enabled(asset.kind)):
+        readiness = assets.preparation_readiness(product)
+        return {
+            "mode": "NONE",
+            "fallback": "GALLERY",
+            "preparation": {"ready": readiness["ready"], "reasons": readiness["reasons"]},
+        }
     live = assets.live_enabled(asset.kind)
-    if sprite and not live:  # P9-T06: the kind's live try-on is off; a photo cut-out has no other use
-        return {"mode": "NONE", "fallback": "GALLERY"}
     data: dict = {
         "mode": asset.mode if live else "VIEWER_360",
         "kind": asset.kind,
@@ -99,7 +108,26 @@ def tryon_config(product, *, device: str = "MOBILE", request=None, tier: str = "
             for row in version.materials.select_related("variant")
         ],  # fmt: skip
         "disclaimer_key": "tryon.disclaimer.live" if live else "tryon.disclaimer.viewer",
+        # Shared web/Flutter runtime contract; frames and landmarks stay on-device.
+        "runtime": {
+            "engine_version": "f4",
+            "frame_transport": "IMAGE_BITMAP",
+            "privacy": "ON_DEVICE",
+            "fallback": "GALLERY",
+        },
     }
+    garment_type = getattr(product.category, "garment_type", "NONE")
+    if garment_type != "NONE":
+        data["garment"] = {
+            "type": garment_type,
+            "tracker": "pose",
+            "model_url": _absolute(request, static(BUNDLED_MODELS["pose"]))
+            if request
+            else static(BUNDLED_MODELS["pose"]),
+            "required_landmarks": [11, 12, 23, 24],
+            "occlusion": ["arms", "hands", "hair"],
+            "mesh": "TORSO_DEFORMABLE",
+        }
     if sprite:
         data.update(sprite_url=assets.public_url(version.public_sprite_key),
                     size_mm={"width": version.dimensions_mm.get("width"),

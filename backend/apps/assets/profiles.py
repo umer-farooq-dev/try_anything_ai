@@ -16,4 +16,6 @@ DEFAULT_PROFILES: dict[str, tuple] = {
     "NECKLACE": ("LIVE_2D", "", "X", "120", "NECK_BASE", "HEAD_V1", False),
     "BAG": ("VIEWER_360", "", "X", "300", "NONE", "NONE", False),
     "SHOES": ("VIEWER_360", "", "Z", "270", "NONE", "NONE", False),
+    # Clothing uses the pose/body plugin; its garment mask and mesh are prepared automatically from product media.
+    "CLOTHING": ("LIVE_2D", "", "X", None, "BODY_CENTER", "NONE", False),
 }

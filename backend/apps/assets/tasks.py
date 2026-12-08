@@ -23,3 +23,9 @@ def run_generation(job_pk: int) -> None:
 def auto_select() -> dict:
     """Nightly candidate selection, only when switched on in Assets → Settings."""
     return services.auto_select()
+
+
+@shared_task(name="assets.prepare_catalog", acks_late=True)
+def prepare_catalog(limit: int = 500) -> dict:
+    """Queue missing try-on assets using the existing database-controlled kind profiles."""
+    return services.prepare_catalog(actor=None, limit=limit)

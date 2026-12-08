@@ -8,7 +8,7 @@
 Need email/password, Google sign-in, verification, reset, session list/revoke, MFA for staff; web now, Flutter later.
 
 ## Decision
-- django-allauth: web uses its server-rendered views (`/accounts/...`) styled with Pixio (ADR-024);
+- django-allauth: web uses its server-rendered views (`/accounts/...`) styled by the original storefront system (ADR-024/ADR-037);
   headless `app` client reserved for Flutter.
 - Email is the login identifier; email verification mandatory before paid checkout.
 - Google: scopes `openid email profile`; store provider subject; **no silent merge** with an existing

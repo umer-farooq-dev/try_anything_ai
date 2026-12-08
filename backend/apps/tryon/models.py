@@ -49,6 +49,27 @@ def default_wrist_size() -> list:
     return [62.0, 45.0]  # width, thickness of the HAND_V1 occluder at the wrist
 
 
+def default_gemini_prompt() -> str:
+    return (
+        "The first image is a person, the second image is a {garment_type}. Make the same person wear exactly this "
+        "garment: keep its colour, print, embroidery, length and cut. Keep the person's face, skin, hair, body "
+        "shape, pose and the background unchanged. Photorealistic, natural fabric drape and folds, correct "
+        "lighting. Return one image only."
+    )
+
+
+def default_garment_fit() -> dict:
+    return {
+        "width": 1.05,
+        "length": 1.10,
+        "neck": 0.20,
+        "opacity": 1.0,
+        "tolerance": 40,
+        "visibility": 0.50,
+        "layer_max_px": 900,
+    }
+
+
 class LiveSettings(models.Model):
     """Singleton (pk=1): live try-on tuning (docs/08 §5), edited in 3D assets → Live try-on settings."""
 
@@ -80,6 +101,7 @@ class LiveSettings(models.Model):
     guide_max_face_share = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.75"))
     guide_centre_tolerance = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.30"))
     guide_min_light = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.15"))
+    garment_fit = models.JSONField(default=default_garment_fit)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip
 
@@ -268,9 +290,20 @@ class VtonSettings(models.Model):
     countdown_seconds = models.PositiveSmallIntegerField(default=3)
     capture_max_px = models.PositiveSmallIntegerField(default=1920)
     capture_quality = _d("0.90")
+    # Who makes the picture: our gpu_service, or Google Gemini ("Nano Banana") with a write-only key (ADR-031).
+    provider = models.CharField(max_length=20, choices=[("GPU_SERVICE", "GPU server"), ("GEMINI", "Google Gemini")],
+                                default="GPU_SERVICE")  # fmt: skip
+    gemini_api_key_encrypted = models.TextField(blank=True)
+    gemini_model = models.CharField(max_length=80, default="gemini-3.1-flash-image")
+    gemini_prompt = models.TextField(default=default_gemini_prompt)
+    gemini_timeout_seconds = models.PositiveSmallIntegerField(default=120)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return "photo try-on settings"
+
+    @property
+    def has_gemini_key(self) -> bool:
+        return bool(self.gemini_api_key_encrypted)

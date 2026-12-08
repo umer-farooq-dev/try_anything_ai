@@ -79,6 +79,24 @@ NAV = (
         (
             Item("control.nav.pages", "iconoir-page", "control:content_pages", "content.view_contentpage"),
             Item("control.nav.emails", "iconoir-mail", "control:content_emails", "content.view_emailtemplate"),
+            Item(
+                "control.nav.website_identity",
+                "iconoir-edit-pencil",
+                "control:site_identity",
+                "content.change_siteidentity",
+            ),
+            Item(
+                "control.nav.website_navigation",
+                "iconoir-menu",
+                "control:site_navigation",
+                "content.change_navigationmenu",
+            ),
+            Item(
+                "control.nav.website_layouts",
+                "iconoir-layout-left",
+                "control:site_layouts",
+                "content.change_pagelayout",
+            ),
         ),
     ),
     Group(
