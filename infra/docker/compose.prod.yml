@@ -1,0 +1,108 @@
+# Single-server production stack (Contabo + Plesk). Secrets live only in /opt/tryanything/.env.prod on the server.
+# Usage on the server:  docker compose -f infra/docker/compose.prod.yml --env-file ../.env.prod up -d --build
+# Every port is bound to 127.0.0.1; Plesk's nginx is the only way in (https). CPU/RAM are capped so the other
+# sites on the same server keep their share (~4.5 CPU, ~12 GB in total).
+# Storage is SeaweedFS (S3 API, kept on the server's disk) instead of a paid object store (founder, 2026-12-08).
+
+name: tryanything
+
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: infra/docker/Dockerfile
+    target: runtime
+  image: tryanything/api:prod
+  env_file: ../../../.env.prod
+  restart: unless-stopped
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    storage: { condition: service_started }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tryanything
+      POSTGRES_USER: tryanything
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env.prod}
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tryanything -d tryanything"]
+      interval: 5s
+      retries: 20
+    deploy: { resources: { limits: { cpus: "0.5", memory: 2g } } }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    deploy: { resources: { limits: { cpus: "0.25", memory: 512m } } }
+
+  storage:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    ports: ["127.0.0.1:8333:8333"]  # Plesk proxies the files subdomain here
+    volumes:
+      - storage-data:/data
+      - ../../../seaweed-s3.json:/etc/seaweedfs/s3.json:ro
+    deploy: { resources: { limits: { cpus: "0.25", memory: 1g } } }
+
+  storage-init:
+    <<: *app
+    restart: "no"
+    command: ["python", "manage.py", "init_storage"]
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    deploy: { resources: { limits: { cpus: "0.25", memory: 2g } } }
+
+  api:
+    <<: *app
+    command: ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi -w 3 -k gthread --threads 4 -b 0.0.0.0:8000 --timeout 60"]
+    ports: ["127.0.0.1:8017:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      storage-init: { condition: service_completed_successfully }
+    deploy: { resources: { limits: { cpus: "1.5", memory: 2g } } }
+
+  worker:
+    <<: *app
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      target: ingestion
+    image: tryanything/ingestion:prod
+    command: ["celery", "-A", "config", "worker", "-Q", "default,notifications,billing,analytics,ingestion,assets,gpu-vton,gpu-3d", "-c", "2", "--prefetch-multiplier", "1"]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "config", "inspect", "ping", "--timeout", "5"]
+      timeout: 20s
+      interval: 30s
+      retries: 10
+    depends_on:
+      api: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: "1.5", memory: 4g } } }
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler"]
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+    depends_on:
+      api: { condition: service_healthy }  # api runs the migrations beat's scheduler tables need
+    deploy: { resources: { limits: { cpus: "0.25", memory: 512m } } }
+
+volumes:
+  db-data:
+  redis-data:
+  storage-data:
