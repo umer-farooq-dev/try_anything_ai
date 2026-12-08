@@ -165,6 +165,9 @@ KEYS = {
     "tryon.photo.privacy_delete": "Your photo is deleted after {hours} hours and results after {days} days. "
     "You can delete them any time.",
     "tryon.photo.age": "I am 18 or older",
+    "tryon.photo.voice": "Voice guide",
+    "tryon.photo.place_phone": "Stand your phone upright at waist height, then step back about two metres.",
+    "tryon.photo.captured": "Got it!",
     "tryon.photo.reuse": "Keep my photo for {days} days so I can try more clothes without a new photo",
     "tryon.photo.start": "Start camera",
     "tryon.photo.age_needed": "Please confirm you are 18 or older.",
