@@ -35,7 +35,7 @@ def test_P4_T05_buy_link_redirects_to_an_allowed_shop_and_records_one_click(clie
     assert AffiliateClick.objects.count() == 1
 
     pdp = client.get(f"/p/{catalog['aviator'].slug}/").content.decode()
-    assert 'href="http://testserver/r/' in pdp  # the website Buy button uses the signed link too
+    assert 'href="http://testserver/r/' not in pdp  # OQ-15: no Buy button on the website for now
 
 
 def test_P4_T05_tampered_or_expired_tokens_go_to_the_error_page(client, catalog, monkeypatch):  # noqa: F811
