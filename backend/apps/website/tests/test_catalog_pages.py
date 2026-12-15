@@ -34,7 +34,7 @@ def test_P4_T02_home_brands_brand_listing_and_search(client, catalog):  # noqa: 
 def test_P4_T04_product_page_and_its_country_and_merge_rules(client, catalog):  # noqa: F811
     aviator = catalog["aviator"]
     pdp = _page(client, f"/p/{aviator.slug}/")
-    assert "Aviator Classic" in pdp and "Buy at Ray-Ban" in pdp and 'rel="sponsored noopener noreferrer"' in pdp
+    assert "Aviator Classic" in pdp and "Buy at Ray-Ban" not in pdp and "data-outbound" not in pdp  # OQ-15
     assert 'referrerpolicy="no-referrer"' in pdp and "getUserMedia" not in pdp  # camera never on PDP load
 
     Country.objects.get_or_create(code="DE", defaults={"name": "Germany"})

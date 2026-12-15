@@ -129,3 +129,12 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
   partner brands for flat/clean pictures.
 - Recommendation: decide from the P13-T01 prototype on 5 real dresses, tested on Kaggle/Colab.
 - Status: OPEN
+
+### OQ-15: "Buy at {brand}" button on the product page
+- Raised by: founder - Date: 2026-12-16 - Phase/task: website product page (docs/08)
+- Blocking: nothing.
+- Question: should the product page show the "Buy at {brand}" link to the brand's shop (affiliate `/r/{token}`)?
+- Answer (founder, 2026-12-16): no. While there is no payment gateway and the system is not open to the public,
+  no product or try-on page shows a buy button. The `/r/{token}` redirect and click tracking stay in the code so the
+  button can return with one template line when the founder decides.
+- Status: RESOLVED

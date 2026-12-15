@@ -1,5 +1,5 @@
-"""Phase 4 E2E (docs/phases/phase-04.md): home → brand → category → new arrivals → PDP → colour → Buy → the
-merchant (allowlisted domain) with one AffiliateClick; and the country switch hides what does not ship there.
+"""Phase 4 E2E (docs/phases/phase-04.md): home → brand → category → new arrivals → PDP → colour (no Buy button,
+OQ-15; the /r/ redirect is covered by the affiliate tests); and the country switch hides what does not ship there.
 Merchant images are served by a Playwright route and the merchant page is never loaded: nothing leaves the machine."""
 
 import base64
@@ -8,7 +8,6 @@ import pytest
 from django.apps import apps
 from django.core.cache import cache
 
-from apps.affiliate.models import AffiliateClick
 from apps.catalog.models import Offer, ProductMedia, Variant
 from apps.catalog.tests.test_public_api import catalog  # noqa: F401 - fixture
 from apps.localization.models import Country
@@ -49,15 +48,7 @@ def test_P4_E2E_browse_to_buy(live_server, page, catalog, csp_violations, screen
     page.locator(".pdp-swatch", has_text="Red").click()
     assert main.get_attribute("src") == "https://cdn.example/red.jpg" != before  # gallery follows the colour
 
-    # Playwright does not route a followed redirect, so check where /r/ sends the viewer instead of loading it.
-    with page.context.expect_event("response", lambda r: "/r/" in r.url) as redirect:
-        page.locator("a[data-outbound]").click()
-    assert redirect.value.status == 302
-    assert (
-        redirect.value.headers["location"]
-        == Offer.objects.get(variant__product=aviator, variant__source_variant_id=aviator.title).product_url
-    )
-    assert AffiliateClick.objects.filter(destination_domain="shop.ray-ban.example").count() == 1
+    assert page.locator("a[data-outbound]").count() == 0  # OQ-15: no Buy button for now (/r/ tested in affiliate)
     assert csp_violations == []
 
 
