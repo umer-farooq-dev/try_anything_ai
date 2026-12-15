@@ -25,6 +25,7 @@ x-app: &app
     dockerfile: infra/docker/Dockerfile
     target: runtime
   image: tryanything/api:local
+  platform: linux/amd64  # MediaPipe has no Linux arm64 wheel; Apple Silicon builds the server's x86 image (Rosetta)
   environment: *app-env
   depends_on:
     db: { condition: service_healthy }
@@ -74,6 +75,7 @@ services:
   # Malware scan of photo try-on uploads (docs/09 §2). First start downloads the virus database (~1-2 min).
   clamav:
     image: clamav/clamav:stable
+    platform: linux/amd64  # no arm64 image; Apple Silicon runs it through Rosetta
     healthcheck:
       test: ["CMD", "clamdcheck.sh"]
       interval: 30s
