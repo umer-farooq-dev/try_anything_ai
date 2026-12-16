@@ -54,13 +54,13 @@ def ring_point(i: int, z: float, sx: float, sy: float) -> Vector:
     return Vector((x, y, z))
 
 
-SLEEVE_R = (0.095, 0.085)  # sleeve radius at the armhole and at the opening (men's M, with ease)
+SLEEVE_R = (0.080, 0.068)  # sleeve radius at the armhole and at the opening (men's M: opening ≈ 43 cm round)
 VOXEL = 0.009             # remesh resolution: ~1 cm quads, a few thousand vertices
 
 
 def arm_axis(side: int) -> tuple[Vector, Vector]:
     """Sleeve origin (inside the torso, under the shoulder) and unit direction (A-pose, 45° down)."""
-    origin = Vector((side * W / 2 * 0.80, 0, (ARMPIT_Z + SHOULDER_Z) / 2 + 0.02))
+    origin = Vector((side * W / 2 * 0.80, 0, (ARMPIT_Z + SHOULDER_Z) / 2 - 0.01))  # sleeve top meets the shoulder line
     return origin, Vector((side * math.cos(ARM_DROP), 0, -math.sin(ARM_DROP)))
 
 
