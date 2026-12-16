@@ -589,32 +589,45 @@ def _store(run: ImportRun, source: MerchantSource, feed: FeedResult) -> None:
 def _store_item(run: ImportRun, source: MerchantSource, raw: RawProductItem, media_allowed: bool) -> str:
     """→ the counter to bump: created, updated, unchanged or dead_lettered."""
     digest = _payload_hash(raw)
-    if SourceProductRecord.objects.filter(source=source, source_variant_id=raw.source_variant_id,
-                                          payload_hash=digest).exists():  # fmt: skip
+    seen = SourceProductRecord.objects.filter(source=source, source_variant_id=raw.source_variant_id,
+                                              payload_hash=digest).first()  # fmt: skip
+    # Same payload as before: unchanged, unless it was dead-lettered then. A dead letter can come from our own
+    # setup (e.g. a currency or category added since), so an unchanged item with an open dead letter is retried.
+    retry = seen is not None and DeadLetterRecord.objects.filter(record=seen, status=DeadLetterStatus.OPEN).exists()
+    if seen is not None and not retry:
         stale_product = catalog_services.confirm_offer(source=source, source_variant_id=raw.source_variant_id)
         if stale_product is not None:  # still listed, unchanged: a STALE product can come back
             catalog_services.evaluate_product(product=stale_product, policy_ok=policy_is_valid(source.policy))
         return "unchanged"
     previous = (
         SourceProductRecord.objects.filter(source=source, source_variant_id=raw.source_variant_id)
-        .order_by("-created_at", "-id").first()
+        .exclude(pk=seen.pk if seen else None).order_by("-created_at", "-id").first()
     )  # fmt: skip
-    payload = raw.model_dump(mode="json")
-    try:
-        with transaction.atomic():
-            record = SourceProductRecord.objects.create(
-                source=source, run=run, source_product_id=raw.source_product_id,
-                source_variant_id=raw.source_variant_id, url=raw.url[:2000], payload=payload, payload_hash=digest,
-            )  # fmt: skip
-    except IntegrityError:
-        return "unchanged"  # the same payload arrived twice in this feed
+    if seen is not None:
+        record = seen
+    else:
+        payload = raw.model_dump(mode="json")
+        try:
+            with transaction.atomic():
+                record = SourceProductRecord.objects.create(
+                    source=source, run=run, source_product_id=raw.source_product_id,
+                    source_variant_id=raw.source_variant_id, url=raw.url[:2000], payload=payload, payload_hash=digest,
+                )  # fmt: skip
+        except IntegrityError:
+            return "unchanged"  # the same payload arrived twice in this feed
     try:
         item = normalize(source=source, raw=raw)
     except NormalizationError as error:
+        if retry:  # still failing for the same reason: nothing changed, the open dead letter stays as it is
+            return "unchanged"
         DeadLetterRecord.objects.create(
             source=source, run=run, record=record, reason_code=error.reason_code, detail=error.detail
         )
         return "dead_lettered"
+    if retry:
+        DeadLetterRecord.objects.filter(record=record, status=DeadLetterStatus.OPEN).update(
+            status=DeadLetterStatus.RESOLVED, resolved_at=timezone.now(), updated_at=timezone.now()
+        )
     sibling_variants = (
         SourceProductRecord.objects.filter(source=source, source_product_id=raw.source_product_id)
         .exclude(source_variant_id=raw.source_variant_id).values_list("source_variant_id", flat=True)

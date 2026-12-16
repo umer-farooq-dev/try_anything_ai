@@ -328,8 +328,12 @@ def main() -> None:
     shape_keys(obj)
     material(obj)
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "tshirt_template.blend"))
+    for image in bpy.data.images:  # web size: the shop's own texture replaces the base colour at runtime
+        if image.size[0] > 1024:
+            image.scale(1024, 1024)
     bpy.ops.export_scene.gltf(filepath=str(OUT / "tshirt_template.glb"), export_format="GLB", export_yup=True,
-                              export_skins=True, export_morph=True, export_apply=False, use_selection=False)
+                              export_skins=True, export_morph=True, export_apply=False, use_selection=False,
+                              export_image_format="JPEG", export_jpeg_quality=85)
     mesh = obj.data
     print(f"TSHIRT verts={len(mesh.vertices)} faces={len(mesh.polygons)} "
           f"groups={[g.name for g in obj.vertex_groups]} keys={[k.name for k in mesh.shape_keys.key_blocks]}")
