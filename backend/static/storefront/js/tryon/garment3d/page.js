@@ -64,6 +64,7 @@ async function start() {
       fovDeg: cal.fov_deg, shoulderReference: cal.shoulder_reference, torsoReference: cal.torso_reference,
       minVisibility: cal.min_visibility, armVisibility: cal.arm_visibility, holdMs: cal.hold_ms,
       exposure: cal.exposure, environment: cal.environment, keyLight: cal.key_light, ambient: cal.ambient,
+      readablePrint: cal.readable_print !== 0,
     });
     state.engine.resize(video.videoWidth, video.videoHeight);
     await state.engine.load(page.template);

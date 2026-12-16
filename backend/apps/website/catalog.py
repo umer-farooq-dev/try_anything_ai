@@ -26,6 +26,7 @@ from apps.tryon import selectors as tryon_selectors
 from apps.tryon import services as tryon_services
 from apps.tryon import vton
 from apps.tryon.enums import AlignmentReason
+from apps.tryon.models import default_garment3d
 
 from . import engagement
 
@@ -254,7 +255,7 @@ def _try_garment(request, found, garment: dict, languages):
         "product": found.public_id,
         "brand": found.brand.public_id,
         "template": garment["template_url"],
-        "calibration": garment["calibration"],
+        "calibration": {**default_garment3d(), **garment["calibration"]},
         "colours": colours,
         "static": {
             "worker": static("storefront/js/tryon/vision.worker.js"),
