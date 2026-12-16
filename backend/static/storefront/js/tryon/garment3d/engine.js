@@ -36,7 +36,8 @@ export class GarmentEngine {
    * @param {Partial<typeof DEFAULTS>} options
    */
   constructor(canvas, options = {}) {
-    this.o = { ...DEFAULTS, ...options };
+    // console values may be missing: undefined never overrides a default
+    this.o = { ...DEFAULTS, ...Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined && v !== null)) };
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Neutral tone mapping keeps the product's own colour (ACES shifts greys towards warm/bright).

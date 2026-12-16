@@ -146,6 +146,7 @@ NAV = (
                 "control.nav.live_report", "iconoir-stats-up-square", "control:live_report", "tryon.view_tryonsession"
             ),
             Item("control.nav.live_settings", "iconoir-camera", "control:live_settings", "tryon.change_livesettings"),
+            Item("control.nav.garment3d", "iconoir-t-shirt", "control:garment3d", "tryon.change_livesettings"),
             Item("control.nav.photo_queue", "iconoir-cpu", "control:photo_queue", "tryon.view_tryonjob"),
             Item(
                 "control.nav.photo_settings",
@@ -231,6 +232,7 @@ ADVANCED = frozenset({
     "control:dead_letters", "control:content_emails", "control:l10n_languages", "control:l10n_review",
     "control:l10n_currencies", "control:l10n_rates", "control:l10n_countries", "control:l10n_defaults",
     "control:asset_jobs", "control:asset_settings", "control:model_registry", "control:live_settings",
+    "control:garment3d",
     "control:admins", "control:roles", "control:site_settings", "control:gpu_service", "control:payment_gateways",
     "control:login_providers", "control:consent_policies", "control:machine_translation", "control:bot_protection",
     "control:recommendations", "control:partner_settings", "control:photo_settings",

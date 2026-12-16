@@ -1,0 +1,43 @@
+{% extends 'storefront/base.html' %}
+{% load static localization %}
+{% block title %}{% t 'tryon.live.title' product=product.title %} · {% t 'site.name' %}{% endblock %}
+{% block robots %}noindex,follow{% endblock %}
+{% block event_attrs %}data-event="PAGE_VIEW" data-product="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}"{% endblock %}
+{% block main %}
+{# ADR-038 live 3D garment try-on: same layout as the live mirror page (try.html). #}
+<section class="content-inner-3 tryon-page"><div class="container">
+    <nav class="breadcrumb-row mb-3" aria-label="{% t 'site.breadcrumb' %}"><a href="{% url 'website:brand' product.brand.slug %}">{{ product.brand.name }}</a> / <a href="{% url 'website:product' product.slug %}">{{ product.title }}</a></nav>
+    <div class="row">
+        <div class="col-lg-8 m-b30">
+            <div class="tryon-start text-center" data-garment-start>
+                {% if media %}<img class="tryon-start-image" src="{{ media.0 }}" alt="{{ product.title }}" referrerpolicy="no-referrer">{% endif %}
+                <h1 class="h3 mt-3">{% t 'tryon.live.title' product=product.title %}</h1>
+                <p class="text-muted">{% t 'tryon.dress.intro' %}</p>
+                <ul class="tryon-privacy list-unstyled small text-muted"><li>{% t 'tryon.live.privacy_device' %}</li><li>{% t 'tryon.live.privacy_upload' %}</li></ul>
+                <button type="button" class="btn btn-secondary btnhover" data-garment-begin>{% t 'tryon.live.start' %}</button>
+                <p class="small mt-3 mb-0" data-garment-status role="status" aria-live="polite"></p>
+            </div>
+            <div class="tryon-stage is-mirrored d-none" data-garment-stage>
+                <video class="tryon-layer" data-garment-video playsinline muted></video>
+                <canvas class="tryon-layer" data-garment-canvas></canvas>
+                <p class="tryon-guide" data-garment-guide role="status" aria-live="polite"></p>
+            </div>
+            <div class="tryon-tools d-flex flex-wrap gap-2 mt-3 d-none" data-garment-tools>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-garment-snapshot>{% t 'tryon.live.snapshot' %}</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-garment-stop>{% t 'tryon.live.stop' %}</button>
+            </div>
+            <p class="small text-muted mt-2">{% t 'tryon.disclaimer.live' %}</p>
+        </div>
+        <div class="col-lg-4">
+            <span class="card-brand">{{ product.brand.name }}</span>
+            <h2 class="h4 title">{{ product.title }}</h2>
+            {% if colours|length > 1 %}<span class="d-block mb-1">{% t 'site.pdp.color' %}</span>
+            <div class="d-flex flex-wrap gap-2 mb-3">{% for c in colours %}{% with key='catalog.color.'|add:c.color %}<button type="button" class="btn btn-outline-secondary btn-sm" data-garment-colour="{{ forloop.counter0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ c.name|default:'' }}{% if not c.name %}{% t key %}{% endif %}</button>{% endwith %}{% endfor %}</div>{% endif %}
+            <a class="btn btn-secondary btnhover" href="{% url 'website:product' product.slug %}">{% t 'tryon.live.view_product' %}</a>
+        </div>
+    </div>
+</div></section>
+{{ page|json_script:"garment-page" }}
+{% i18n_script 'consent' 'guide' 'tryon' %}
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'storefront/js/tryon/garment3d/page.js' %}"></script>{% endblock %}

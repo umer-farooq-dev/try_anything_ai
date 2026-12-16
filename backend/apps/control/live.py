@@ -100,3 +100,48 @@ def device_checks(request, public_id):
     context = {"version": version, "checks": tryon.device_checks(version), "check_keys": DEVICE_CHECKS,
                "device_classes": DeviceClass.values}  # fmt: skip
     return render(request, "control/pages/assets/live_devices.html", context)
+
+
+@staff_required("tryon.change_livesettings")
+def garment3d_page(request):
+    """ADR-038: switch, rigged template, calibration and product textures of the live 3D garment engine."""
+    from apps.catalog.models import Product, Variant
+    from apps.core import storage
+    from apps.tryon.models import GarmentTexture
+
+    row = services.settings_row()
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        try:
+            if action == "settings":
+                services.save_garment3d(
+                    enabled="enabled" in request.POST,
+                    calibration={name: request.POST.get(name, "") for name in services.GARMENT3D_LIMITS},
+                    template=request.FILES.get("template"), actor=request.user, request=request)  # fmt: skip
+            elif action == "upload":
+                product = Product.objects.filter(public_id=request.POST.get("product", "").strip()).first()
+                if product is None or "image" not in request.FILES:
+                    raise DomainError("VALIDATION_ERROR", fields={"product": ["invalid"]})
+                variant_id = request.POST.get("variant", "").strip()
+                variant = Variant.objects.filter(product=product, public_id=variant_id).first() if variant_id else None
+                if variant_id and variant is None:
+                    raise DomainError("VALIDATION_ERROR", fields={"variant": ["invalid"]})
+                services.upload_garment_texture(product=product, variant=variant, image=request.FILES["image"],
+                                                actor=request.user, request=request)  # fmt: skip
+            elif action in ("PUBLISHED", "DRAFT"):
+                texture = GarmentTexture.objects.filter(public_id=request.POST.get("texture", "")).first()
+                if texture is None:
+                    raise Http404
+                services.set_garment_texture_status(texture=texture, status=action, actor=request.user, request=request)
+        except (DomainError, ValueError) as exc:
+            _say(request, messages.ERROR,
+                 _error_key(exc) if isinstance(exc, DomainError) else "control.assets.error.invalid")  # fmt: skip
+        else:
+            _say(request, messages.SUCCESS, "control.catalog.saved")
+        return redirect("control:garment3d")
+    textures = GarmentTexture.objects.select_related("product", "variant").order_by("-created_at")[:200]
+    rows = [{"texture": t, "url": storage.public_url(t.image_key)} for t in textures]
+    template_url = storage.public_url(row.garment_template_key) if row.garment_template_key else ""
+    return render(request, "control/pages/assets/garment3d.html",
+                  {"settings": row, "calibration": row.garment3d, "fields": list(services.GARMENT3D_LIMITS),
+                   "rows": rows, "template_url": template_url})  # fmt: skip

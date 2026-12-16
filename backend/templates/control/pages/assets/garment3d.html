@@ -1,0 +1,38 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.garment3d' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.garment3d' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.garment3d.intro' %}</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="settings">
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.garment3d.settings' %}</h4></div><div class="card-body row g-3">
+    <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="g-on" name="enabled"{% if settings.garment3d_enabled %} checked{% endif %}><label class="form-check-label" for="g-on">{% t 'control.garment3d.enabled' %}</label></div></div>
+    <div class="col-md-6"><label class="form-label" for="g-tpl">{% t 'control.garment3d.template' %}</label><input class="form-control" id="g-tpl" name="template" type="file" accept=".glb,model/gltf-binary"><div class="form-text">{% t 'control.garment3d.template_help' %}</div></div>
+    <div class="col-md-6"><span class="form-label d-block">{% t 'control.garment3d.template_current' %}</span>{% if template_url %}<a href="{{ template_url }}" target="_blank" rel="noopener" class="small text-break">{{ settings.garment_template_key }}</a>{% else %}<span class="text-muted small">{% t 'control.garment3d.none' %}</span>{% endif %}</div>
+</div></div>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.garment3d.calibration' %}</h4></div><div class="card-body row g-3">
+    <p class="form-text col-12 mb-0">{% t 'control.garment3d.calibration_help' %}</p>
+    {% for name, value in calibration.items %}{% with key='control.garment3d.cal.'|add:name %}<div class="col-md-3"><label class="form-label" for="g-{{ name }}">{% t key %}</label><input class="form-control" id="g-{{ name }}" name="{{ name }}" type="number" step="any" value="{{ value }}"></div>{% endwith %}{% endfor %}
+</div></div>
+<button class="btn btn-primary mb-4" type="submit">{% t 'control.catalog.save' %}</button>
+</form>
+<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.garment3d.textures' %}</h4></div><div class="card-body">
+    <p class="form-text">{% t 'control.garment3d.textures_help' %}</p>
+    <form method="post" enctype="multipart/form-data" class="row g-3 align-items-end mb-4">{% csrf_token %}<input type="hidden" name="action" value="upload">
+        <div class="col-md-3"><label class="form-label" for="g-p">{% t 'control.garment3d.product' %}</label><input class="form-control" id="g-p" name="product" required placeholder="prd_…"></div>
+        <div class="col-md-3"><label class="form-label" for="g-v">{% t 'control.garment3d.variant' %}</label><input class="form-control" id="g-v" name="variant" placeholder="var_…"></div>
+        <div class="col-md-4"><label class="form-label" for="g-i">{% t 'control.garment3d.image' %}</label><input class="form-control" id="g-i" name="image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">{% t 'control.garment3d.upload' %}</button></div>
+    </form>
+    <div class="table-responsive"><table class="table mb-0"><thead><tr><th></th><th>{% t 'control.garment3d.product' %}</th><th>{% t 'control.garment3d.variant' %}</th><th>{% t 'control.garment3d.status' %}</th><th></th></tr></thead><tbody>
+    {% for row in rows %}<tr>
+        <td><a href="{{ row.url }}" target="_blank" rel="noopener"><img src="{{ row.url }}" alt="" width="64" height="64" style="object-fit:cover"></a></td>
+        <td>{{ row.texture.product.title }}<br><span class="small text-muted">{{ row.texture.product.public_id }}</span></td>
+        <td class="small">{{ row.texture.variant.public_id|default:'—' }}</td>
+        <td><span class="badge {% if row.texture.status == 'PUBLISHED' %}bg-success{% else %}bg-secondary{% endif %}">{{ row.texture.status }}</span></td>
+        <td class="text-end"><form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="texture" value="{{ row.texture.public_id }}">{% if row.texture.status == 'PUBLISHED' %}<button class="btn btn-sm btn-outline-secondary" name="action" value="DRAFT">{% t 'control.garment3d.unpublish' %}</button>{% else %}<button class="btn btn-sm btn-primary" name="action" value="PUBLISHED">{% t 'control.garment3d.publish' %}</button>{% endif %}</form>
+            <a class="btn btn-sm btn-link" href="{% url 'website:try_on' row.texture.product.slug %}" target="_blank" rel="noopener">{% t 'control.garment3d.open' %}</a></td>
+    </tr>{% empty %}<tr><td colspan="5" class="text-muted">{% t 'control.garment3d.none' %}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div></div>
+{% endblock %}
