@@ -41,3 +41,4 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-035](ADR-035-site-and-mobile-system-contract.md) | Shared site and mobile system API contract | PROPOSED (F0) |
 | [ADR-036](ADR-036-full-launch-evidence-gate.md) | Evidence-based full-launch gate | PROPOSED (F0) |
 | [ADR-037](ADR-037-original-storefront-design.md) | Original TryAnything AI storefront design | ACCEPTED; supersedes ADR-024 visual design |
+| [ADR-038](ADR-038-live-3d-garment-engine.md) | Live 3D garment engine: rigged templates on the device; 2D engine stays as fallback | ACCEPTED |

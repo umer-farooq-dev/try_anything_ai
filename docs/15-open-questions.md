@@ -138,3 +138,14 @@ Founder answers inline, then the answer is moved into the right doc/ADR and the 
   no product or try-on page shows a buy button. The `/r/{token}` redirect and click tracking stay in the code so the
   button can return with one template line when the founder decides.
 - Status: RESOLVED
+
+### OQ-16: Commercial human parser for FASHN VTON 1.5 (HD photo try-on)
+- Raised by: Claude Code / founder's teacher - Date: 2026-12-16 - Phase/task: ADR-038, later photo try-on
+- Blocking: commercial HD photo generation only (live try-on is not affected).
+- Question: which human parser can replace `fashn-human-parser` (NVIDIA SegFormer research licence) with a fully
+  commercial chain (original weights, training-data terms, upstream licences, redistribution)?
+- Options: SCHP-ATR-18 (to be verified end to end), other parsers with clear commercial terms. A Hugging Face
+  licence tag alone is not proof.
+- Decision so far (founder, 2026-12-16): do not deploy the default FASHN pipeline commercially; build an
+  interchangeable human-parser interface; keep photo generation disabled until the whole chain is cleared.
+- Status: OPEN

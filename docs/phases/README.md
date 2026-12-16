@@ -18,6 +18,7 @@ commits, and test names.
 | [10](phase-10.md) | Saved looks, recommendations & analytics | R2 |
 | [11](phase-11.md) | Brand Partner Program & API migration | R2 |
 | [13](phase-13.md) | Live dress try-on on the device (ADR-032) — runs before 12 | R2 |
+| [14](phase-14.md) | Live 3D garment engine, Milestone 1: men's T-shirt (ADR-038) | R2 |
 | [12](phase-12.md) | Production hardening & controlled launch | R3 |
 
 Terminology after ADR-023/024: "admin", "ops" and "dashboard" for staff always mean **control console screens**
