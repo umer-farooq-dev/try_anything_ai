@@ -11,7 +11,7 @@ from apps.core.exceptions import DomainError
 from apps.tryon import selectors as tryon
 from apps.tryon import services
 from apps.tryon.enums import DEVICE_CHECKS, DeviceClass
-from apps.tryon.models import AlignmentReport, default_anchor_points
+from apps.tryon.models import AlignmentReport, default_anchor_points, default_garment3d
 
 from .access import staff_required
 from .assets import _error_key, _floats, _say
@@ -142,6 +142,6 @@ def garment3d_page(request):
     textures = GarmentTexture.objects.select_related("product", "variant").order_by("-created_at")[:200]
     rows = [{"texture": t, "url": storage.public_url(t.image_key)} for t in textures]
     template_url = storage.public_url(row.garment_template_key) if row.garment_template_key else ""
-    return render(request, "control/pages/assets/garment3d.html",
-                  {"settings": row, "calibration": row.garment3d, "fields": list(services.GARMENT3D_LIMITS),
-                   "rows": rows, "template_url": template_url})  # fmt: skip
+    context = {"settings": row, "calibration": {**default_garment3d(), **row.garment3d}, "rows": rows,
+               "template_url": template_url}  # fmt: skip
+    return render(request, "control/pages/assets/garment3d.html", context)

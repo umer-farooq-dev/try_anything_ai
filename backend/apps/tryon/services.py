@@ -21,7 +21,7 @@ from apps.subscriptions.features import TRYON_LIVE
 from apps.subscriptions.services import usage
 
 from .enums import DEVICE_CHECKS, AlignmentReason, DeviceClass, FailureReason, SessionStatus, Tier
-from .models import AlignmentReport, DeviceCheck, LiveSettings, TryOnSession, default_anchor_points
+from .models import AlignmentReport, DeviceCheck, LiveSettings, TryOnSession, default_anchor_points, default_garment3d
 
 S = SessionStatus
 LIVE_MODES = ("LIVE_2D", "LIVE_3D")
@@ -307,6 +307,7 @@ GARMENT3D_LIMITS = {  # calibration bounds checked on every save (console)
     "environment": (0.0, 2.0),
     "key_light": (0.0, 4.0),
     "ambient": (0.0, 2.0),
+    "readable_print": (0.0, 1.0),
 }
 TEMPLATE_MAX_BYTES = 20 * 1024 * 1024
 TEXTURE_MAX_BYTES = 15 * 1024 * 1024
@@ -331,7 +332,7 @@ def save_garment3d(*, enabled: bool, calibration: dict, template=None, actor, re
     values = {}
     for name, (low, high) in GARMENT3D_LIMITS.items():
         try:
-            number = float(calibration.get(name, row.garment3d.get(name)))
+            number = float(calibration.get(name, row.garment3d.get(name, default_garment3d()[name])))
         except (TypeError, ValueError):
             raise _invalid(f"garment3d_{name}") from None
         if not low <= number <= high:

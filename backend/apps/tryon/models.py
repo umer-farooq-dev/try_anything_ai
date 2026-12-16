@@ -84,6 +84,7 @@ def default_garment3d() -> dict:
         "environment": 0.45,
         "key_light": 0.9,
         "ambient": 0.25,
+        "readable_print": 1,  # 1 = prints read the right way in the mirrored camera view, 0 = true mirror
     }
 
 

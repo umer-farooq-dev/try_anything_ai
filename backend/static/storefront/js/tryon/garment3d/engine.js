@@ -8,6 +8,25 @@ import { RoomEnvironment } from '../../../../vendor/three/examples/jsm/environme
 import { OneEuro, PoseFilter } from '../smoothing.js';
 import { garmentPose } from './retarget.js';
 
+/** Flips the left and right halves of the atlas each in place (see `readablePrint`). */
+function mirrorHalves(texture) {
+  const image = texture.image;
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  const half = image.width / 2;
+  for (const x of [0, half]) {
+    context.save();
+    context.translate(x + half, 0);
+    context.scale(-1, 1);
+    context.drawImage(image, x, 0, half, image.height, 0, 0, half, image.height);
+    context.restore();
+  }
+  texture.dispose();
+  return new THREE.CanvasTexture(canvas);
+}
+
 /** glTF node names lose '.' (three.js sanitises them): "upper_arm.L" → "upper_armL". */
 const clean = (name) => name.replace(/[[\]./:\s]/g, '');
 
@@ -28,6 +47,9 @@ const DEFAULTS = {
   keyLight: 0.9,
   ambient: 0.25,
   exposure: 0.95,
+  // The page shows the camera like a mirror; prints would read backwards. When true, each atlas half (front panel,
+  // back panel, sleeve strips) is flipped so text and logos read the right way in the mirrored view.
+  readablePrint: true,
 };
 
 export class GarmentEngine {
@@ -105,7 +127,8 @@ export class GarmentEngine {
   /** Swaps the base colour (product variant) without reloading the template. */
   async setTexture(url) {
     if (!this.textures.has(url)) {
-      this.textures.set(url, new THREE.TextureLoader().loadAsync(url).then((texture) => {
+      this.textures.set(url, new THREE.TextureLoader().loadAsync(url).then((loaded) => {
+        const texture = this.o.readablePrint ? mirrorHalves(loaded) : loaded;
         texture.flipY = false; // glTF UV convention
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();

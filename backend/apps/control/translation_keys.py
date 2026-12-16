@@ -974,6 +974,7 @@ KEYS = {
     "control.garment3d.cal.environment": "Room light",
     "control.garment3d.cal.key_light": "Key light",
     "control.garment3d.cal.ambient": "Ambient light",
+    "control.garment3d.cal.readable_print": "Readable prints in the mirror view (1 = on, 0 = off)",
     "control.nav.gpu_service": "GPU server",
     "control.roles.row.assets_view": "View 3D assets and jobs",
     "control.roles.row.asset_generate": "Generate or upload 3D models",
