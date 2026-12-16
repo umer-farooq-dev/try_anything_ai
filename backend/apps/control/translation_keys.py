@@ -934,6 +934,46 @@ KEYS = {
     "control.nav.model_registry": "AI model licences",
     "control.nav.live_report": "Live try-on report",
     "control.nav.live_settings": "Live try-on settings",
+    "control.nav.garment3d": "Live 3D garments",
+    "control.garment3d.intro": (
+        "Live 3D clothes (ADR-038): one rigged garment template, dressed as each product by its texture. Off "
+        "until you switch it on; only published textures are shown to shoppers."
+    ),
+    "control.garment3d.settings": "Engine",
+    "control.garment3d.enabled": "Live 3D garments are on",
+    "control.garment3d.template": "Rigged template (GLB)",
+    "control.garment3d.template_help": (
+        "Made by infra/scripts/blender/tshirt.py. Stored as uploaded (skeleton, weights and morph targets kept)."
+    ),
+    "control.garment3d.template_current": "Current template",
+    "control.garment3d.none": "None yet",
+    "control.garment3d.calibration": "Calibration",
+    "control.garment3d.calibration_help": (
+        "Field of view, the body size the template fits, tracking thresholds and lighting."
+    ),
+    "control.garment3d.textures": "Product textures",
+    "control.garment3d.textures_help": (
+        "Texture atlas of one product (front, back and sleeves), e.g. from "
+        "infra/scripts/blender/photo_texture.py. Leave the colour empty for all colours."
+    ),
+    "control.garment3d.product": "Product ID",
+    "control.garment3d.variant": "Colour (variant ID, optional)",
+    "control.garment3d.image": "Texture image",
+    "control.garment3d.upload": "Upload texture",
+    "control.garment3d.publish": "Publish",
+    "control.garment3d.unpublish": "Unpublish",
+    "control.garment3d.status": "Status",
+    "control.garment3d.open": "Open try-on",
+    "control.garment3d.cal.fov_deg": "Camera field of view (degrees)",
+    "control.garment3d.cal.shoulder_reference": "Template shoulder width (m, pose)",
+    "control.garment3d.cal.torso_reference": "Template torso length (m, pose)",
+    "control.garment3d.cal.min_visibility": "Torso tracking threshold",
+    "control.garment3d.cal.arm_visibility": "Arm tracking threshold",
+    "control.garment3d.cal.hold_ms": "Hold after tracking loss (ms)",
+    "control.garment3d.cal.exposure": "Exposure",
+    "control.garment3d.cal.environment": "Room light",
+    "control.garment3d.cal.key_light": "Key light",
+    "control.garment3d.cal.ambient": "Ambient light",
     "control.nav.gpu_service": "GPU server",
     "control.roles.row.assets_view": "View 3D assets and jobs",
     "control.roles.row.asset_generate": "Generate or upload 3D models",

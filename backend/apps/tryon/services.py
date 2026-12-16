@@ -292,3 +292,114 @@ def resolve_alignment(*, report: AlignmentReport, actor, request=None) -> Alignm
         report.save(update_fields=["resolved_at", "resolved_by", "updated_at"])
         _audit("tryon.alignment_resolved", report.asset_version, actor, request=request)
     return report
+
+
+# --- Live 3D garments (ADR-038, P14) --------------------------------------------------------------------------------
+
+GARMENT3D_LIMITS = {  # calibration bounds checked on every save (console)
+    "fov_deg": (30.0, 90.0),
+    "shoulder_reference": (0.2, 0.6),
+    "torso_reference": (0.3, 0.8),
+    "min_visibility": (0.1, 0.95),
+    "arm_visibility": (0.1, 0.95),
+    "hold_ms": (0.0, 5000.0),
+    "exposure": (0.3, 2.0),
+    "environment": (0.0, 2.0),
+    "key_light": (0.0, 4.0),
+    "ambient": (0.0, 2.0),
+}
+TEMPLATE_MAX_BYTES = 20 * 1024 * 1024
+TEXTURE_MAX_BYTES = 15 * 1024 * 1024
+TEXTURE_MAX_PX = 2048
+
+
+def _public_put(key: str, data: bytes, content_type: str) -> None:
+    from apps.core import storage
+
+    storage.client().put_object(Bucket=storage.bucket_name("public-assets"), Key=key, Body=data,
+                                ContentType=content_type)  # fmt: skip
+
+
+def save_garment3d(*, enabled: bool, calibration: dict, template=None, actor, request=None) -> LiveSettings:
+    """Switch, calibration and (optionally) a new rigged template GLB. The GLB is stored as-is: the asset pipeline's
+    geometry clean-up would drop the skeleton, weights and morph targets the engine needs."""
+    from apps.core import storage
+    from apps.core.models import new_public_id
+
+    row = settings_row()
+    before = {"enabled": row.garment3d_enabled, "template": row.garment_template_key, "calibration": row.garment3d}
+    values = {}
+    for name, (low, high) in GARMENT3D_LIMITS.items():
+        try:
+            number = float(calibration.get(name, row.garment3d.get(name)))
+        except (TypeError, ValueError):
+            raise _invalid(f"garment3d_{name}") from None
+        if not low <= number <= high:
+            raise _invalid(f"garment3d_{name}", "out_of_range")
+        values[name] = number
+    if template is not None:
+        if template.size > TEMPLATE_MAX_BYTES:
+            raise _invalid("garment_template", "too_large")
+        data = template.read()
+        if not data.startswith(b"glTF"):
+            raise _invalid("garment_template", "not_glb")
+        key = storage.object_key("public-assets", new_public_id("gtm"), "glb")
+        _public_put(key, data, "model/gltf-binary")
+        row.garment_template_key = key
+    if enabled and not row.garment_template_key:
+        raise _invalid("garment_template", "required")
+    row.garment3d_enabled, row.garment3d, row.updated_by = enabled, values, actor
+    row.save()
+    after = {"enabled": enabled, "template": row.garment_template_key, "calibration": values}
+    _audit("tryon.garment3d_settings", row, actor, before=before, after=after, request=request)
+    return row
+
+
+def upload_garment_texture(*, product, variant=None, image, actor, request=None):
+    """A product's texture atlas (front/back/sleeves, see infra/scripts/blender/photo_texture.py). Re-encoded to JPEG
+    ≤ 2048 px without metadata; starts as DRAFT until a reviewer publishes it."""
+    import io
+
+    from PIL import Image, UnidentifiedImageError
+
+    from apps.core import storage
+
+    from .models import GarmentTexture
+
+    if image.size > TEXTURE_MAX_BYTES:
+        raise _invalid("garment_texture", "too_large")
+    try:
+        picture = Image.open(image)
+        picture.load()
+    except (UnidentifiedImageError, OSError):
+        raise _invalid("garment_texture", "not_image") from None
+    if picture.format not in ("PNG", "JPEG", "WEBP"):
+        raise _invalid("garment_texture", "not_image")
+    rgb = picture.convert("RGB")
+    rgb.thumbnail((TEXTURE_MAX_PX, TEXTURE_MAX_PX))
+    out = io.BytesIO()
+    rgb.save(out, "JPEG", quality=90)
+    texture = GarmentTexture(product=product, variant=variant, uploaded_by=actor, image_key="")
+    texture.save()
+    texture.image_key = storage.object_key("public-assets", texture.public_id, "jpg")
+    _public_put(texture.image_key, out.getvalue(), "image/jpeg")
+    texture.save(update_fields=["image_key", "updated_at"])
+    _audit("tryon.garment_texture_uploaded", texture, actor, after={"product": product.public_id}, request=request)
+    return texture
+
+
+def set_garment_texture_status(*, texture, status: str, actor, request=None):
+    from .enums import GarmentTextureStatus
+
+    if status not in GarmentTextureStatus.values:
+        raise _invalid("status", "invalid_choice")
+    before = texture.status
+    if status == GarmentTextureStatus.PUBLISHED:  # one published texture per product colour
+        texture.product.garment_textures.filter(variant=texture.variant, status=status).exclude(pk=texture.pk).update(
+            status=GarmentTextureStatus.DRAFT
+        )
+    texture.status = status
+    texture.save(update_fields=["status", "updated_at"])
+    _audit("tryon.garment_texture_status", texture, actor, before={"status": before}, after={"status": status},
+           request=request)  # fmt: skip
+    return texture

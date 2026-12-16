@@ -55,3 +55,25 @@ def sessions_per_product(start, end) -> dict[int, dict]:
         .annotate(started=Count("id"), rendered=Count("id", filter=Q(rendered_at__isnull=False)))
     )
     return {row["product_id"]: {"started": row["started"], "rendered": row["rendered"]} for row in rows}
+
+
+def garment3d_config(product) -> dict | None:
+    """ADR-038: what the live 3D garment page needs, or None when the product cannot be shown that way (switch off,
+    no template, no published texture). Textures are keyed by variant public_id; "" = the whole product."""
+    from apps.core import storage
+
+    from .enums import GarmentTextureStatus
+    from .models import GarmentTexture, LiveSettings
+
+    row = LiveSettings.objects.filter(pk=1).first()
+    if row is None or not row.garment3d_enabled or not row.garment_template_key:
+        return None
+    published = GarmentTexture.objects.filter(product=product, status=GarmentTextureStatus.PUBLISHED)
+    textures = {
+        (t.variant.public_id if t.variant is not None else ""): storage.public_url(t.image_key)
+        for t in published.select_related("variant")
+    }
+    if not textures:
+        return None
+    return {"template_url": storage.public_url(row.garment_template_key), "textures": textures,
+            "calibration": row.garment3d}  # fmt: skip

@@ -22,6 +22,7 @@ from apps.catalog.api.serializers import ProductFiltersIn, media_url
 from apps.catalog.enums import BrandTier, ColorFamily, Gender
 from apps.core.api.pagination import CursorPagination
 from apps.localization import selectors as l10n
+from apps.tryon import selectors as tryon_selectors
 from apps.tryon import services as tryon_services
 from apps.tryon import vton
 from apps.tryon.enums import AlignmentReason
@@ -185,7 +186,8 @@ def product(request, slug):
         "best": best,
         "checked_at": max((offer.checked_at for offer in offers), default=None),
         "viewer": _viewer_url(found),
-        "live_tryon": found.tryon_mode in ("LIVE_2D", "LIVE_3D") and assets.live_enabled(found.category.kind),
+        "live_tryon": (found.tryon_mode in ("LIVE_2D", "LIVE_3D") and assets.live_enabled(found.category.kind))
+        or tryon_selectors.garment3d_config(found) is not None,
         "since": catalog.new_arrival_since(),
         "photo_tryon": photo_available(found),
     } | engagement.pdp_context(request, found)
@@ -201,6 +203,9 @@ def try_on(request, slug):
     found = catalog.public_product(slug, country)
     if found is None:
         return redirect("website:product", slug=slug)
+    garment = tryon_selectors.garment3d_config(found)
+    if garment is not None:
+        return _try_garment(request, found, garment, languages)
     if found.tryon_mode not in ("LIVE_2D", "LIVE_3D") or not assets.live_enabled(found.category.kind):
         return redirect("website:product", slug=found.slug)
     catalog.localize(languages=languages, products=[found])
@@ -232,6 +237,35 @@ def try_on(request, slug):
         "report_reasons": AlignmentReason.values,
     }
     return render(request, "storefront/pages/try.html", context)
+
+
+def _try_garment(request, found, garment: dict, languages):
+    """ADR-038 live 3D garment page: rigged template + this product's published textures, all on the device."""
+    catalog.localize(languages=languages, products=[found])
+    colours: list[dict] = []
+    for variant in found.variants.all():
+        url = garment["textures"].get(variant.public_id) or garment["textures"].get("")
+        if url and all(c["texture"] != url for c in colours):
+            colours.append({"variant": variant.public_id, "texture": url, "color": variant.color_family,
+                            "name": variant.color_name})  # fmt: skip
+    if not colours:
+        colours.append({"variant": "", "texture": next(iter(garment["textures"].values())), "color": "", "name": ""})
+    page = {
+        "product": found.public_id,
+        "brand": found.brand.public_id,
+        "template": garment["template_url"],
+        "calibration": garment["calibration"],
+        "colours": colours,
+        "static": {
+            "worker": static("storefront/js/tryon/vision.worker.js"),
+            "bundle": settings.STATIC_URL + "vendor/mediapipe/vision_bundle.mjs",
+            "wasm": settings.STATIC_URL + "vendor/mediapipe/wasm",
+            "model": settings.STATIC_URL + "vendor/mediapipe/models/pose_landmarker_lite.task",
+        },
+    }
+    context = {"product": found, "page": page, "colours": colours,
+               "media": [media_url(m) for m in found.media.all()[:1]]}  # fmt: skip
+    return render(request, "storefront/pages/garment.html", context)
 
 
 def photo_available(product) -> bool:

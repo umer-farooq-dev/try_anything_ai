@@ -5,7 +5,7 @@
 //               {type: 'frame', bitmap: ImageBitmap, time: number}
 // Messages out: {type: 'ready', delegate} | {type: 'error', reason} |
 //               {type: 'result', time, found, confidence, box?, light, matrix?, landmarks?, world?, handedness?}
-// Pose (photo try-on guide): landmarks carry {x, y, visibility}; the photo itself is taken on the page.
+// Pose (photo guide, live garments): landmarks carry {x, y, visibility}, world {x, y, z} in metres.
 
 /** @type {any} */
 let tracker = null;
@@ -69,7 +69,9 @@ function detect(bitmap, time) {
     const people = result.landmarks?.length ?? 0;
     if (!people) return { found: false, confidence: 0, light, people };
     const points = result.landmarks[0].map(({ x, y, visibility }) => ({ x, y, visibility: visibility ?? 0 }));
-    return { found: true, confidence: 1, light, people, box: box(points), landmarks: points };
+    // metric landmarks (origin between the hips) for the 3D garment rig (ADR-038); poses and the photo guide ignore them
+    const world = result.worldLandmarks?.[0]?.map(({ x, y, z }) => ({ x, y, z }));
+    return { found: true, confidence: 1, light, people, box: box(points), landmarks: points, world };
   }
   if (kind === 'face') {
     const landmarks = result.faceLandmarks?.[0];

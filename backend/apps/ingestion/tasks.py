@@ -24,6 +24,9 @@ def takedown_products(source_public_id: str) -> int:
     name="ingestion.sync_source",
     bind=True,
     acks_late=True,
+    # A polite crawl (1 request at a time, ≥ 2 s apart) of a few hundred products outlasts the default 15 min limit.
+    time_limit=4 * 60 * 60,
+    soft_time_limit=4 * 60 * 60 - 120,
     max_retries=3,
     autoretry_for=(RetryableError,),
     retry_backoff=60,

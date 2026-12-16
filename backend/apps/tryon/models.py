@@ -15,6 +15,7 @@ from .enums import (
     AlignmentReason,
     DeviceClass,
     FailureReason,
+    GarmentTextureStatus,
     JobError,
     JobStatus,
     RejectReason,
@@ -70,6 +71,22 @@ def default_garment_fit() -> dict:
     }
 
 
+def default_garment3d() -> dict:
+    """ADR-038 calibration of the live 3D garment engine (console → Live try-on settings)."""
+    return {
+        "fov_deg": 55.0,  # camera field of view assumed for phones/laptops
+        "shoulder_reference": 0.34,  # MediaPipe shoulder distance (m) of the person the template's size fits
+        "torso_reference": 0.55,  # shoulder-centre → hip-centre distance (m) for the template's length
+        "min_visibility": 0.6,  # torso landmarks below this hide the garment
+        "arm_visibility": 0.5,  # arm landmarks below this keep the sleeve at rest
+        "hold_ms": 1200,  # keep the last pose this long when tracking drops
+        "exposure": 0.95,
+        "environment": 0.45,
+        "key_light": 0.9,
+        "ambient": 0.25,
+    }
+
+
 class LiveSettings(models.Model):
     """Singleton (pk=1): live try-on tuning (docs/08 §5), edited in 3D assets → Live try-on settings."""
 
@@ -102,6 +119,10 @@ class LiveSettings(models.Model):
     guide_centre_tolerance = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.30"))
     guide_min_light = models.DecimalField(max_digits=3, decimal_places=2, default=Decimal("0.15"))
     garment_fit = models.JSONField(default=default_garment_fit)
+    # ADR-038 live 3D garments: off until the founder switches it on; one rigged template (public storage key).
+    garment3d_enabled = models.BooleanField(default=False)
+    garment_template_key = models.CharField(max_length=300, blank=True)
+    garment3d = models.JSONField(default=default_garment3d)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip
 
@@ -307,3 +328,23 @@ class VtonSettings(models.Model):
     @property
     def has_gemini_key(self) -> bool:
         return bool(self.gemini_api_key_encrypted)
+
+
+class GarmentTexture(PublicIdMixin, BaseModel):
+    """ADR-038: the texture atlas that dresses the rigged garment template as one product (or one colour of it)."""
+
+    PUBLIC_ID_PREFIX = "gtx"
+
+    product = models.ForeignKey("catalog.Product", on_delete=models.CASCADE, related_name="garment_textures")
+    variant = models.ForeignKey("catalog.Variant", null=True, blank=True, on_delete=models.CASCADE,
+                                related_name="garment_textures")  # fmt: skip
+    image_key = models.CharField(max_length=300)  # public-assets bucket (CDN)
+    status = models.CharField(max_length=10, choices=GarmentTextureStatus.choices, default=GarmentTextureStatus.DRAFT)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+")  # fmt: skip
+
+    class Meta:
+        indexes = [models.Index(fields=["product", "status"], name="tryon_gtx_product_status")]
+
+    def __str__(self):
+        return self.public_id

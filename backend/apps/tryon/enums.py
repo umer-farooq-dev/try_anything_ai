@@ -91,3 +91,10 @@ class ResultAction(models.TextChoices):
 
 
 UPLOAD_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}  # docs/05 §2.7
+
+
+class GarmentTextureStatus(models.TextChoices):
+    """ADR-038: a product's texture on the rigged garment template; only PUBLISHED ones are shown to shoppers."""
+
+    DRAFT = "DRAFT"
+    PUBLISHED = "PUBLISHED"

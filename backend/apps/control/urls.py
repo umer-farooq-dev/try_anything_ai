@@ -34,6 +34,7 @@ urlpatterns = [
     path("assets/settings/", assets.settings_page, name="asset_settings"),
     path("assets/models/", assets.model_registry, name="model_registry"),
     path("assets/live/", live.settings_page, name="live_settings"),
+    path("assets/live/garments/", live.garment3d_page, name="garment3d"),
     path("tryon/photo/", photo.queue, name="photo_queue"),
     path("settings/photo-tryon/", photo.settings_page, name="photo_settings"),
     path("assets/live/report/", live.report, name="live_report"),
