@@ -79,7 +79,9 @@ jobs:
       - name: Dependency audit
         # CVE-2026-49265: oauthlib's server-side PKCE check. We are only an OAuth client (allauth idp-oidc is not
         # installed), so the path is unused; allauth pins oauthlib<4. Remove once allauth allows oauthlib 4.0.0.
-        run: uv run pip-audit --strict --ignore-vuln CVE-2026-49265
+        # CVE-2026-137940: Pillow ImageMath integer divide/modulo by -1 can crash. We never use ImageMath (no import
+        # anywhere) and Pillow has no fixed release yet. Remove as soon as a fixed Pillow is out.
+        run: uv run pip-audit --strict --ignore-vuln CVE-2026-49265 --ignore-vuln CVE-2026-137940
 
   gpu:
     # Our own AI server (ADR-015): contract tests with GPU_FAKE runners; the ML extras install only on the server.
