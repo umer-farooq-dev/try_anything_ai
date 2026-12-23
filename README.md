@@ -1,5 +1,8 @@
 # TryAnything AI
 
+> Open-source virtual try-on for fashion e-commerce: live on-device try-on (MediaPipe + three.js) for glasses,
+> jewellery and 3D garments, AI photo try-on, multi-brand catalogue import and admin console. Django + DRF.
+
 **Open-source virtual try-on for fashion e-commerce: see glasses, jewellery and clothes on yourself, live in the
 browser, before you buy.** Multi-brand catalogue, live camera try-on that runs entirely on the shopper's device,
 an optional AI photo try-on, and an admin console to run it all.
