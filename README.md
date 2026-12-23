@@ -1,100 +1,83 @@
 # TryAnything AI
 
-API-first Django foundation for the TryAnything AI fashion discovery and
-virtual try-on SaaS. The current delivery scope is the website, staff/admin
-workflows, and versioned REST APIs. A mobile client will consume the same APIs
-later; no Flutter application is included yet.
+**Open-source virtual try-on for fashion e-commerce: see glasses, jewellery and clothes on yourself, live in the
+browser, before you buy.** Multi-brand catalogue, live camera try-on that runs entirely on the shopper's device,
+an optional AI photo try-on, and an admin console to run it all.
 
-## Foundation stack
+[![CI](https://github.com/umer-farooq-dev/try_anything_ai/actions/workflows/ci.yml/badge.svg)](https://github.com/umer-farooq-dev/try_anything_ai/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-- Python 3.12 and Django 5.2 LTS
-- Django REST Framework and drf-spectacular OpenAPI
-- PostgreSQL in shared/production environments; SQLite for quick local work
-- Redis and Celery for background jobs
-- Django templates for the existing staff UI
-- django-allauth for email/password and Google identity
-- uv lockfile for repeatable dependency installation
+## Why
 
-All application libraries are open source. Hosting, email delivery, storage,
-GPU compute, and payment processing can still have infrastructure/provider
-costs.
+Most virtual try-on today is either a paid SaaS that charges per image or a research model with a non-commercial
+licence. Small and mid-size brands (and the developers who build their shops) need something they can **own,
+self-host and afford**. TryAnything AI is built on commercially usable open components only, and keeps the
+shopper's camera on their own device by default (privacy by design: no video or landmarks are sent to a server).
 
-## Local setup with uv
+## What it does
 
-```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-uv sync --extra dev --locked
-.venv\Scripts\python.exe manage.py migrate
-.venv\Scripts\python.exe manage.py seed_roles
-.venv\Scripts\python.exe manage.py prepare_local_storage
-.venv\Scripts\python.exe manage.py createsuperuser
-$env:DEBUG = 'True'
-.venv\Scripts\python.exe manage.py runserver 8017
+| Area | Status |
+|---|---|
+| Live try-on for **glasses and sunglasses** (MediaPipe Face Landmarker + three.js, on device) | Working |
+| Live try-on for **earrings, necklaces, watches, bracelets, rings** (face / hand landmarks) | Built, being tested |
+| Live **3D garment** try-on: rigged T-shirt template driven by MediaPipe Pose, product texture from shop photos | Experimental (behind a switch) |
+| **Photo try-on** for clothes (consent, private upload, auto-delete, quotas; provider adapter: self-hosted GPU service or Gemini) | Working, provider optional |
+| **Product import** from authorised sources: Shopify stores, schema.org JSON-LD pages, Google Merchant feeds; per-source legal policy, polite crawling, scheduled sync, dead-letter recovery | Working |
+| **Control console** for brands, products, sources, 3D assets, try-on tuning, plans, translations | Working |
+| Multi-language, multi-currency, country availability, subscription plans and quotas | Working |
+| Open-source asset tools: rigged T-shirt generator (Blender Python), photo → texture atlas | Working |
+
+Everything a business controls (texts, prices, limits, thresholds, providers, keys) is edited in the console;
+nothing is hard-coded.
+
+## Architecture
+
+- **Backend:** Python 3.12, Django 5.2 LTS, Django REST Framework (OpenAPI via drf-spectacular), PostgreSQL 16,
+  Celery + Redis, S3-compatible storage. Code lives in [`backend/`](backend/).
+- **Website:** server-rendered Django templates with plain JavaScript ES modules; three.js and
+  `@mediapipe/tasks-vision` for live try-on ([`backend/static/storefront/js/tryon/`](backend/static/storefront/js/tryon/)).
+- **GPU service (optional):** separate FastAPI service behind an `InferenceProvider` adapter
+  ([`gpu_service/`](gpu_service/)): background removal, image-to-3D, photo try-on.
+- **Docs and decisions:** architecture pack and ADRs in [`docs/`](docs/) — start with [`docs/README.md`](docs/README.md).
+
+## Quick start (Docker)
+
+Requirements: Docker with Compose v2 (on Apple Silicon, OrbStack or Docker Desktop with Rosetta).
+
+```bash
+make up                      # db, redis, storage, api, worker, beat, mailpit, clamav
+open http://localhost:8017   # website;  /control/ is the console
 ```
 
-The default local configuration uses SQLite, console email, and an in-memory
-cache. Do not put real credentials in `.env` or commit that file.
+Create a staff account:
 
-## Docker setup
-
-Docker Compose starts PostgreSQL, Redis, the Django web process, and a Celery
-worker plus a private, ephemeral Moto S3 emulator (test data only):
-
-```powershell
-docker compose up --build
-docker compose exec web python manage.py check_services --roundtrip
+```bash
+docker compose -f infra/docker/compose.yml exec api python manage.py createsuperuser
 ```
 
-The credentials in `compose.yaml` are for local development only.
+Local credentials in `infra/docker/compose.yml` are for development only.
 
-## Verification
+## Development
 
-```powershell
-.venv\Scripts\python.exe manage.py check
-.venv\Scripts\python.exe manage.py test
-.venv\Scripts\pytest.exe
-.venv\Scripts\ruff.exe check root src
-.venv\Scripts\bandit.exe -r root src -c pyproject.toml
+```bash
+cd backend && uv sync          # Python environment (uv)
+cd ui && npm ci                # JS tooling (ESLint, Vitest, SCSS)
+
+make lint        # ruff + ESLint
+make typecheck   # mypy
+make test        # pytest + Vitest
+make schema      # regenerate docs/openapi.yaml after API changes
 ```
 
-## Foundation endpoints
+CI runs linting, type checks, import contracts, the full test suite (incl. Playwright journeys), an OpenAPI
+drift check, a dependency audit, secret scanning and an image build with a vulnerability scan.
 
-- `GET /api/v1/health/live/` - process liveness
-- `GET /api/v1/health/ready/` - database/cache/broker/storage readiness
-- `GET /api/v1/bootstrap/` - enabled languages/currencies (English/USD defaults)
-- `GET /api/v1/meta/` - API version and request ID metadata
-- `GET /api/schema/` - OpenAPI schema
-- `GET /api/docs/` - interactive API documentation
-- `/control/` - TryAnything AI admin using the supplied Rizz design, permission-protected
-- `/` - original TryAnything AI storefront shell; stock `/admin/` is not exposed
+## Contributing
 
-See [Phase 1 evidence and outstanding deployment gates](docs/phase-1.md).
-The [admin testing guide](docs/rizz-integration.md) lists the Phase 0/1 screens:
-live configuration overview, read-only languages/currencies, system checks and
-permission-protected activity log. Template demo menus and figures are removed.
-API errors use `application/problem+json`; clients should retain `X-Request-ID`.
-Regenerate `docs/openapi.yaml` intentionally for API changes; CI rejects schema drift.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Please read the
+[Code of Conduct](CODE_OF_CONDUCT.md). Security issues: see [SECURITY.md](SECURITY.md).
 
-## Environment selection
+## License
 
-- `ENVIRONMENT=local` loads development settings.
-- `ENVIRONMENT=test` loads fast isolated test settings.
-- `ENVIRONMENT=production` or `server` loads hardened production settings.
-
-Production requires a strong `SECRET_KEY`, explicit `ALLOWED_HOSTS`, HTTPS,
-PostgreSQL, managed secrets, private media storage, and an external CDN/object
-storage configuration before launch.
-
-## Project boundaries
-
-- `src/api` - versioned API infrastructure
-- `src/core` - shared application utilities
-- `src/services/accounts` - identity and staff account management
-- `src/services/management` - reference data management
-- `src/apps/whisper` - provider-neutral notification records and email sending
-- `src/website` - public website templates/views
-- `root/settings` - environment-specific configuration
-
-Product modules such as catalog, brands, subscriptions, billing, try-on,
-affiliate, assets, and recommendations will be added phase by phase after the
-foundation gate passes.
+[MIT](LICENSE). Third-party models and assets keep their own licences; only commercially usable ones are
+accepted (see [`docs/qa/phase-14/asset-licence-registry.md`](docs/qa/phase-14/asset-licence-registry.md)).

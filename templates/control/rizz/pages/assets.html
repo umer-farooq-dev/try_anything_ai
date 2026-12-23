@@ -1,5 +1,0 @@
-{% extends 'control/rizz/layout-vertical.html' %}
-{% block title %}Try-on Assets{% endblock %}
-{% block page_content %}
-<div class="card"><div class="card-header"><h4 class="card-title">Asset governance</h4><p class="text-muted mb-0">A version becomes public only when rights, QA and publication status all pass.</p></div><div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Product</th><th>Variant</th><th>Rights</th><th>Versions</th></tr></thead><tbody>{% for asset in assets %}<tr><td>{{ asset.product.name }}</td><td>{{ asset.variant|default:"All variants" }}</td><td>{{ asset.get_rights_status_display }}</td><td>{% for version in asset.versions.all %}<span class="badge bg-light text-dark me-1">v{{ version.version }} · {{ version.get_status_display }}</span>{% empty %}<span class="text-muted">No versions</span>{% endfor %}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No try-on assets available.</td></tr>{% endfor %}</tbody></table></div></div></div>
-{% endblock %}

@@ -13,3 +13,11 @@
 *.glb binary
 *.sh text eol=lf
 Makefile text eol=lf
+
+# GitHub language statistics: count our Python/JS/templates, not bundled third-party assets.
+backend/static/vendor/** linguist-vendored
+backend/static/storefront/vendor/** linguist-vendored
+backend/static/storefront/css/** linguist-vendored
+backend/static/control/** linguist-vendored
+ui/rizz/** linguist-vendored
+docs/openapi.yaml linguist-generated
