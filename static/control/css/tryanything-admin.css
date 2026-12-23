@@ -1,7 +1,0 @@
-.admin-menu-toggle { cursor: pointer; }
-.admin-menu-toggle::after { display: none !important; }
-.admin-menu-arrow { margin-left: auto; font-size: 14px; transition: transform .2s ease; }
-.admin-menu-toggle[aria-expanded="true"] .admin-menu-arrow { transform: rotate(180deg); }
-.admin-submenu { margin: 0 12px 8px 46px; padding-left: 12px; border-left: 1px solid var(--bs-border-color); }
-.admin-submenu a { color: var(--bs-secondary-color); display: block; font-size: 13px; padding: 8px 0; text-decoration: none; }
-.admin-submenu a:hover, .admin-submenu a[aria-current="page"] { color: var(--bs-primary); font-weight: 600; }
