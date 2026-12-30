@@ -98,3 +98,11 @@ class GarmentTextureStatus(models.TextChoices):
 
     DRAFT = "DRAFT"
     PUBLISHED = "PUBLISHED"
+
+
+class AiProviderKind(models.TextChoices):
+    """External photo try-on APIs the founder can switch on in the console (keys encrypted, ADR-031/ADR-039)."""
+
+    OPENAI = "OPENAI", "OpenAI GPT Image"
+    FLUX_VTO = "FLUX_VTO", "Black Forest Labs FLUX VTO"
+    FASHN = "FASHN", "FASHN"

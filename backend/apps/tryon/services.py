@@ -403,3 +403,73 @@ def set_garment_texture_status(*, texture, status: str, actor, request=None):
     _audit("tryon.garment_texture_status", texture, actor, before={"status": before}, after={"status": status},
            request=request)  # fmt: skip
     return texture
+
+
+# --- Hosted photo try-on APIs (ADR-039) -----------------------------------------------------------------------------
+
+FLUX_HOSTS = ("https://api.bfl.ai", "https://api.eu.bfl.ai", "https://api.us.bfl.ai")
+AI_PROVIDER_DEFAULTS: dict[str, dict] = {
+    "OPENAI": {"model": "gpt-image-2.6-flare", "options": {"quality": "medium", "size": "auto"}},
+    "FLUX_VTO": {
+        "model": "vto-v2",
+        "options": {"host": FLUX_HOSTS[0], "safety_tolerance": 2},
+        "prompt": "The person of image 1, maintaining exactly their face and pose, wearing the {garment_type} "
+        "of image 2.",
+    },  # fmt: skip
+    "FASHN": {"model": "tryon-max", "options": {"generation_mode": "balanced", "resolution": "1k"}, "prompt": ""},
+}
+AI_PROVIDER_OPTIONS: dict[str, dict[str, tuple[str, ...]]] = {  # allowed values per option (console selects)
+    "OPENAI": {"quality": ("low", "medium", "high"), "size": ("auto", "1024x1024", "1024x1536", "1536x1024")},
+    "FLUX_VTO": {"host": FLUX_HOSTS, "safety_tolerance": ("0", "1", "2", "3", "4", "5")},
+    "FASHN": {"generation_mode": ("fast", "balanced", "quality"), "resolution": ("1k", "2k", "4k")},
+}
+
+
+def ai_provider(kind: str):
+    """The console row for one hosted API, created with its documented defaults on first use."""
+    from .enums import AiProviderKind
+    from .models import AiProvider, default_gemini_prompt
+
+    if kind not in AiProviderKind.values:
+        raise _invalid("kind", "invalid_choice")
+    defaults = AI_PROVIDER_DEFAULTS[kind]
+    row, _ = AiProvider.objects.get_or_create(kind=kind, defaults={
+        "model": defaults["model"], "options": defaults["options"],
+        "prompt": defaults.get("prompt", default_gemini_prompt()),
+    })  # fmt: skip
+    return row
+
+
+def save_ai_provider(*, kind: str, data: dict, actor, request=None):
+    """Model id, prompt, timeout and options; a new key is stored encrypted and never audited (ADR-031)."""
+    from apps.core import crypto
+
+    row = ai_provider(kind)
+    before = {"model": row.model, "timeout": row.timeout_seconds, "options": row.options, "has_key": row.has_key}
+    model = str(data.get("model", "")).strip()
+    if not model or len(model) > 80 or not model.replace("-", "").replace(".", "").replace("_", "").isalnum():
+        raise _invalid("model")
+    try:
+        timeout = int(data.get("timeout_seconds", row.timeout_seconds))
+    except (TypeError, ValueError):
+        raise _invalid("timeout_seconds") from None
+    if not 10 <= timeout <= 600:
+        raise _invalid("timeout_seconds", "out_of_range")
+    options = {}
+    for name, allowed in AI_PROVIDER_OPTIONS[kind].items():
+        value = str(data.get(name, row.options.get(name, allowed[0])))
+        if value not in allowed:
+            raise _invalid(name, "invalid_choice")
+        options[name] = int(value) if value.isdigit() else value
+    prompt = str(data.get("prompt", row.prompt)).strip()
+    if kind != "FASHN" and not prompt:  # FASHN works without a prompt
+        raise _invalid("prompt")
+    if key := str(data.get("api_key", "")).strip():
+        row.api_key_encrypted = crypto.encrypt(key)
+    if data.get("clear_key"):
+        row.api_key_encrypted = ""
+    row.model, row.prompt, row.timeout_seconds, row.options, row.updated_by = model, prompt, timeout, options, actor
+    row.save()
+    after = {"model": model, "timeout": timeout, "options": options, "has_key": row.has_key}
+    _audit("tryon.ai_provider", row, actor, before=before, after=after, request=request)
+    return row

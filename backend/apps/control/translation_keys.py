@@ -935,6 +935,33 @@ KEYS = {
     "control.nav.live_report": "Live try-on report",
     "control.nav.live_settings": "Live try-on settings",
     "control.nav.garment3d": "Live 3D garments",
+    "control.nav.ai_providers": "AI providers",
+    "control.ai.intro": (
+        "Hosted photo try-on APIs. Keys are stored encrypted and never shown again. Pick the one in use in "
+        'Photo try-on settings; register its model id with version "api" in AI model licences, or jobs are blocked.'
+    ),
+    "control.ai.active": "In use for photo try-on",
+    "control.ai.choose_provider": "Choose provider",
+    "control.ai.key_saved": "Key saved",
+    "control.ai.no_key": "No key",
+    "control.ai.in_use": "In use",
+    "control.ai.api_key": "API key",
+    "control.ai.api_key_help": "Leave empty to keep the saved key.",
+    "control.ai.clear_key": "Remove the saved key",
+    "control.ai.model": "Model id",
+    "control.ai.timeout": "Timeout (s)",
+    "control.ai.prompt": "Prompt",
+    "control.ai.prompt_help": "{garment_type} is replaced by the product's garment type (e.g. top, dress).",
+    "control.ai.option.quality": "Quality",
+    "control.ai.option.size": "Size",
+    "control.ai.option.host": "Region",
+    "control.ai.option.safety_tolerance": "Safety tolerance (0 strict – 5 permissive)",
+    "control.ai.option.generation_mode": "Mode",
+    "control.ai.option.resolution": "Resolution",
+    "control.photo.provider.openai": "OpenAI GPT Image",
+    "control.photo.provider.flux_vto": "FLUX VTO (Black Forest Labs)",
+    "control.photo.provider.fashn": "FASHN",
+    "control.photo.error.ai_provider_key": "Save this provider's API key first (System settings → AI providers).",
     "control.garment3d.intro": (
         "Live 3D clothes (ADR-038): one rigged garment template, dressed as each product by its texture. Off "
         "until you switch it on; only published textures are shown to shoppers."

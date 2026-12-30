@@ -7,6 +7,7 @@ changes are conditional UPDATEs, so a repeated task never commits or releases us
 
 import hashlib
 import io
+from collections.abc import Callable
 from datetime import timedelta
 from decimal import Decimal
 
@@ -33,6 +34,7 @@ from .enums import UPLOAD_TYPES, JobError, JobStatus, RejectReason, ResultAction
 from .models import TryOnJob, TryOnResult, VtonSettings, VtonUpload
 from .providers.base import InferenceError, InferenceProvider, StorageRef
 from .providers.gemini import GeminiProvider
+from .providers.hosted import FashnProvider, FluxVtoProvider, OpenAIImageProvider
 
 logger = structlog.get_logger(__name__)
 SWITCH = "vton_enabled"  # docs/13 §8
@@ -49,12 +51,26 @@ def settings_row() -> VtonSettings:
     return VtonSettings.objects.get_or_create(pk=1)[0]
 
 
+HOSTED: dict[str, Callable[..., InferenceProvider]] = {
+    "OPENAI": OpenAIImageProvider,
+    "FLUX_VTO": FluxVtoProvider,
+    "FASHN": FashnProvider,
+}
+
+
 def provider_for(row: VtonSettings) -> InferenceProvider:
     """Photo try-on runs on the provider chosen in the console: Google Gemini, or our gpu_service (assets.provider)."""
     if row.provider == "GEMINI":
         return GeminiProvider(api_key=crypto.decrypt(row.gemini_api_key_encrypted) if row.has_gemini_key else "",
                               model=row.gemini_model, prompt=row.gemini_prompt,
                               timeout=row.gemini_timeout_seconds)  # fmt: skip
+    if row.provider in HOSTED:  # ADR-039: OpenAI, FLUX VTO, FASHN (System settings → AI providers)
+        from .services import ai_provider
+
+        api = ai_provider(row.provider)
+        return HOSTED[row.provider](api_key=crypto.decrypt(api.api_key_encrypted) if api.has_key else "",
+                                    model=api.model, prompt=api.prompt, timeout=api.timeout_seconds,
+                                    options=api.options)  # fmt: skip
     return assets.provider()
 
 
