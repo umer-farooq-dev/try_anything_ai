@@ -306,7 +306,9 @@ source enum SOURCE, MANUAL, PARTNER`. Unique `(product, key)`.
 `new_arrival_days=30, publish_min_quality=70, past_due_grace_days=3,
 refund_approval_threshold (money, default 100.00 USD), homepage_config JSON`. Edited only by Super Admin (audited).
 `homepage_config` = `{show_categories, show_featured_brands, show_new_arrivals: bool, new_arrivals_count 1–48,
-hero_product: slug|"", banners: [{title ≤ 80, text ≤ 160, link: /path or https, image_url: https}] ≤ 3}`; defaults in
+hero_product: slug|"", banners: [{title ≤ 80, text ≤ 160, link: /path or https, image_url: https}] ≤ 3,
+hero_video_key, step_video_keys[3]: public-assets keys|"", show_how_it_works, show_brand_rails: bool,
+brand_cards_count 1–24, brand_rails_count 1–12, brand_rail_products 2–12}` (ADR-041); defaults in
 `catalog.selectors.HOMEPAGE_DEFAULTS`. Edited in Catalog → Home page (`catalog.change_homepage`, audited).
 Stored as `refund_approval_threshold_amount` + `refund_approval_threshold_currency` (money convention, §0).
 `renewal_reminder_days` (default 3, 0 = off): renewal reminder emails (P5-T11).

@@ -132,6 +132,11 @@ class HomepageForm(forms.Form):
     show_new_arrivals = forms.BooleanField(required=False)
     new_arrivals_count = forms.IntegerField()
     hero_product = forms.CharField(max_length=140, required=False)
+    show_how_it_works = forms.BooleanField(required=False)
+    show_brand_rails = forms.BooleanField(required=False)
+    brand_cards_count = forms.IntegerField(required=False)
+    brand_rails_count = forms.IntegerField(required=False)
+    brand_rail_products = forms.IntegerField(required=False)
 
 
 class SiteIdentityForm(forms.Form):

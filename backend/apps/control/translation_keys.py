@@ -701,19 +701,46 @@ KEYS = {
     "control.nav.homepage": "Home page",
     "control.nav.reports": "Reports",
     "control.nav.affiliate_clicks": "Affiliate clicks",
-    "control.roles.row.homepage": "Home page sections, hero and banners",
+    "control.roles.row.homepage": "Home page sections, videos, hero and banners",
     "control.roles.row.affiliate_report": "Affiliate click report",
     "control.homepage.intro": (
         "Choose what the website home page shows. Featured brands and their order are set on each brand."
     ),
     "control.homepage.sections": "Sections",
     "control.homepage.show_categories": "Category tiles",
-    "control.homepage.show_featured_brands": "Featured brands",
-    "control.homepage.featured_help": "Mark brands as featured (and their order) on the brand page.",
+    "control.homepage.show_featured_brands": "Brand cards",
+    "control.homepage.featured_help": (
+        "Big picture cards, one per brand. Featured brands (and their order, set on the brand page) come first."
+    ),
+    "control.homepage.show_how_it_works": "How it works (3 steps with videos)",
+    "control.homepage.show_brand_rails": "Best products of each brand",
+    "control.homepage.brand_rails_help": "Most viewed and tried first, then the newest.",
+    "control.homepage.brand_cards_count": "Brand cards",
+    "control.homepage.brand_rails_count": "Brands with a product row",
+    "control.homepage.brand_rail_products": "Products per brand",
+    "control.homepage.videos": "Videos",
+    "control.homepage.videos_help": (
+        "MP4 or WebM, at most {size} MB, best short (5–15 s) and without sound: they play muted on a loop. "
+        "Without a video the home page shows product pictures instead."
+    ),
+    "control.homepage.video_hero": "Top of the page (background)",
+    "control.homepage.video_step_1": "Step 1: choose a product",
+    "control.homepage.video_step_2": "Step 2: stand in front of the camera",
+    "control.homepage.video_step_3": "Step 3: see it on you",
+    "control.homepage.video_none": "No video yet.",
+    "control.homepage.video_remove": "Remove this video",
+    "control.catalog.error.video_too_large": "The video is too large.",
+    "control.catalog.error.video_type": "Only MP4 or WebM videos can be uploaded.",
+    "control.catalog.error.video_storage": "The video could not be stored. Check the file storage and try again.",
+    "control.catalog.error.brand_cards_count": "Brand cards: choose 1 to 24.",
+    "control.catalog.error.brand_rails_count": "Brands with a product row: choose 1 to 12.",
+    "control.catalog.error.brand_rail_products": "Products per brand: choose 2 to 12.",
     "control.homepage.show_new_arrivals": "New arrivals",
     "control.homepage.new_arrivals_count": "Number of new arrivals",
     "control.homepage.hero_product": "Hero product (slug)",
-    "control.homepage.hero_help": "Its image is shown at the top. Leave empty to use the newest arrival.",
+    "control.homepage.hero_help": (
+        'The "Try it on live" button at the top opens this product. Leave empty to use the newest arrival.'
+    ),
     "control.homepage.banners": "Banners",
     "control.homepage.banners_help": (
         "Up to 3. Link: a site path like /brands/khaadi/ or an https address. Image: https only."

@@ -351,6 +351,49 @@ def _safe_link(value: str, *, relative_ok: bool) -> bool:
     return (relative_ok and value.startswith("/") and not value.startswith("//")) or value.startswith("https://")
 
 
+HOME_VIDEO_SLOTS = ("hero", "step_1", "step_2", "step_3")
+HOME_VIDEO_MAX_BYTES = 30 * 1024 * 1024
+HOME_VIDEO_TYPES = {"mp4": "video/mp4", "webm": "video/webm"}
+HOME_COUNTS = {"brand_cards_count": (1, 24), "brand_rails_count": (1, 12), "brand_rail_products": (2, 12)}
+
+
+def _video_kind(head: bytes) -> str:
+    """mp4 (ISO base media: `ftyp` box at byte 4) or webm (EBML header); anything else is refused."""
+    if head[4:8] == b"ftyp":
+        return "mp4"
+    return "webm" if head[:4] == b"\x1a\x45\xdf\xa3" else ""
+
+
+def _store_home_video(upload) -> str:
+    """A staff-uploaded home page video → its public-assets key (ADR-041). Checked by content, not by name."""
+    if upload.size > HOME_VIDEO_MAX_BYTES:
+        raise _invalid("video", "video_too_large")
+    data = upload.read()
+    kind = _video_kind(data[:16])
+    if not kind:
+        raise _invalid("video", "video_type")
+    key = storage.object_key("public-assets", f"home-{new_public_id('vid')}", kind)
+    try:
+        storage.client().put_object(
+            Bucket=storage.bucket_name("public-assets"),
+            Key=key,
+            Body=data,
+            ContentType=HOME_VIDEO_TYPES[kind],
+            CacheControl="public, max-age=31536000",
+        )
+    except Exception as exc:  # storage down or not configured: say so instead of a server error
+        raise _invalid("video", "video_storage") from exc
+    return key
+
+
+def _drop_home_videos(keys: list[str]) -> None:
+    for key in filter(None, keys):
+        try:
+            storage.client().delete_object(Bucket=storage.bucket_name("public-assets"), Key=key)
+        except Exception:  # noqa: S112 - an orphaned public file is harmless; the setting is what matters
+            continue
+
+
 def save_homepage_config(
     *,
     show_categories: bool,
@@ -361,10 +404,31 @@ def save_homepage_config(
     banners: list[dict],
     actor,
     request=None,
+    show_how_it_works: bool | None = None,
+    show_brand_rails: bool | None = None,
+    brand_cards_count: int | None = None,
+    brand_rails_count: int | None = None,
+    brand_rail_products: int | None = None,
+    videos: dict | None = None,
+    remove_videos: tuple[str, ...] = (),
 ) -> SiteSetting:
-    """Console → Home page (P4-T09). Links: site paths or https; images: https only. Audited."""
+    """Console → Home page (P4-T09, ADR-041). Links: site paths or https; images: https only. `videos`: slot
+    (HOME_VIDEO_SLOTS) → uploaded mp4/webm; `remove_videos`: slots to clear. Settings left as None keep their
+    current value. Audited."""
     if not 1 <= new_arrivals_count <= 48:
         raise _invalid("new_arrivals_count")
+    current = selectors.homepage_config()
+    sizes = {"brand_cards_count": brand_cards_count, "brand_rails_count": brand_rails_count,
+             "brand_rail_products": brand_rail_products}  # fmt: skip
+    for name, value in sizes.items():
+        low, high = HOME_COUNTS[name]
+        if value is None:
+            sizes[name] = current[name]
+        elif not low <= value <= high:
+            raise _invalid(name)
+    videos = {slot: upload for slot, upload in (videos or {}).items() if upload}
+    if any(slot not in HOME_VIDEO_SLOTS for slot in [*videos, *remove_videos]):
+        raise _invalid("video", "invalid_choice")
     hero_product = hero_product.strip()
     if hero_product and not Product.objects.filter(slug=hero_product, status=ProductStatus.PUBLISHED).exists():
         raise _invalid("hero_product", "unknown_product")
@@ -382,6 +446,13 @@ def save_homepage_config(
         cleaned.append(banner)
     if len(cleaned) > MAX_BANNERS:
         raise _invalid("banners", "banner_invalid")
+    step_keys = (current["step_video_keys"] + ["", "", ""])[:3]
+    keys = {"hero": current["hero_video_key"], **{f"step_{n}": key for n, key in enumerate(step_keys, 1)}}
+    stored = {slot: _store_home_video(upload) for slot, upload in videos.items()}  # all checked before any change
+    replaced = [keys[slot] for slot in {*stored, *remove_videos}]
+    for slot in remove_videos:
+        keys[slot] = ""
+    keys |= stored
     config = {
         "show_categories": show_categories,
         "show_featured_brands": show_featured_brands,
@@ -389,12 +460,18 @@ def save_homepage_config(
         "new_arrivals_count": new_arrivals_count,
         "hero_product": hero_product,
         "banners": cleaned,
+        "show_how_it_works": current["show_how_it_works"] if show_how_it_works is None else show_how_it_works,
+        "show_brand_rails": current["show_brand_rails"] if show_brand_rails is None else show_brand_rails,
+        **sizes,
+        "hero_video_key": keys["hero"],
+        "step_video_keys": [keys["step_1"], keys["step_2"], keys["step_3"]],
     }
     row, _ = SiteSetting.objects.select_for_update().get_or_create(pk=1)
     before = row.homepage_config
     row.homepage_config = config
     row.updated_by = actor
     row.save()
+    transaction.on_commit(lambda: _drop_home_videos(replaced))
     record_audit(
         action="homepage.updated",
         target_type="catalog.sitesetting",

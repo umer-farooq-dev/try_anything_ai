@@ -82,9 +82,10 @@ class SecurityHeadersMiddleware:
         if published.netloc and f"{published.scheme}://{published.netloc}" not in cdn:
             cdn += f" {published.scheme}://{published.netloc}"
         self.csp = (
+            # media-src: home page videos (ADR-041) are published to the CDN like the GLBs
             # img-src https: — product images the source may show but not store come from the merchant's CDN
             f"default-src 'self'; img-src 'self' data: blob: https:{cdn}; connect-src 'self' blob:{cdn}; "
-            "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; "
+            f"script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:{cdn}; "
             # 3D viewer web components (model-viewer) set inline styles; styles cannot run code, scripts stay strict.
             "style-src 'self' 'unsafe-inline'; "
             "frame-ancestors 'none'; base-uri 'self'"  # no form-action: it would block the Google sign-in redirect

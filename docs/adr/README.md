@@ -44,3 +44,4 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-038](ADR-038-live-3d-garment-engine.md) | Live 3D garment engine: rigged templates on the device; 2D engine stays as fallback | ACCEPTED |
 | [ADR-039](ADR-039-hosted-photo-tryon-providers.md) | Hosted photo try-on providers (OpenAI, FLUX VTO, FASHN) as optional console choices | ACCEPTED |
 | [ADR-040](ADR-040-photo-tryon-readiness.md) | Photo try-on readiness: front or front+back pictures, price-per-picture cap, outside-service consent, licence check, staff test mode | ACCEPTED |
+| [ADR-041](ADR-041-home-page-showcase.md) | Home page showcase: hero video or collage, how-it-works videos, big brand cards, best products per brand | ACCEPTED |

@@ -120,6 +120,14 @@ HOMEPAGE_DEFAULTS = {  # P4-T09: edited in the console (Catalog → Home page)
     "new_arrivals_count": 12,
     "hero_product": "",  # product slug; empty = the newest arrival
     "banners": [],  # [{title, text, link, image_url}], at most 3
+    # ADR-041 home page: hero video, "how it works" step videos, big brand cards, best products per brand
+    "hero_video_key": "",  # public-assets object key of an uploaded mp4/webm; empty = product picture collage
+    "step_video_keys": ["", "", ""],  # one per "how it works" step; empty = the step's picture
+    "show_how_it_works": True,
+    "brand_cards_count": 6,  # brand cards shown when show_featured_brands is on (featured brands first)
+    "show_brand_rails": True,
+    "brand_rails_count": 4,  # brands that get a "best of" product row
+    "brand_rail_products": 4,
 }
 
 
@@ -317,6 +325,59 @@ def homepage_config() -> dict:
     return HOMEPAGE_DEFAULTS | site_settings().homepage_config
 
 
+HOME_RANK_POOL = 200  # products per brand looked at when picking its best ones (ranked in memory)
+SHOWCASE_CLASSES = ("ON_MODEL", "CLEAN_PRODUCT")  # a person wearing it first, then the product alone
+
+
+def _showcase_media(product_ids: list[int]) -> dict[int, ProductMedia]:
+    """product id → its best picture for a big card: worn on a person, never the garment's back (ADR-040)."""
+    rows = ProductMedia.objects.filter(product_id__in=product_ids, rights_status=RightsStatus.APPROVED,
+                                       image_class__in=SHOWCASE_CLASSES).exclude(view=MediaView.BACK)  # fmt: skip
+    best: dict[int, ProductMedia] = {}
+    for media in sorted(rows, key=lambda m: (SHOWCASE_CLASSES.index(m.image_class), m.sort_order, m.pk)):
+        best.setdefault(media.product_id, media)
+    return best
+
+
+def home_brands(country: str | None, *, cards: int, rails: int, per_rail: int, scores=None,
+                languages: list[str] | None = None) -> tuple[list[dict], list[dict]]:  # fmt: skip
+    """ADR-041: big brand cards and "best of" rows. Brands: featured first (featured_rank), then those with the most
+    products the viewer can buy. A brand's best products: highest `scores(product ids) → {id: score}` (popularity,
+    supplied by the caller), then the newest. Cards are always shown for ACTIVE brands (ADR-027); products only when
+    available in `country`."""
+    listable = public_products(country)
+    plain = Product.objects.filter(status=ProductStatus.PUBLISHED, brand__status=BrandStatus.ACTIVE, merged_into=None)
+    counts = dict(available_in(plain, country).order_by().values("brand_id").annotate(n=Count("id"))
+                  .values_list("brand_id", "n"))  # fmt: skip
+    brands = sorted(public_brands(), key=lambda b: (not b.is_featured, b.featured_rank if b.featured_rank is not None
+                                                    else 32767, -counts.get(b.pk, 0), b.name.lower()))  # fmt: skip
+    wanted = brands[: max(cards, rails)]
+    pools = {b.pk: list(listable.filter(brand=b).order_by("-first_seen_at", "-id")[:HOME_RANK_POOL]) for b in wanted}
+    rank = scores([p.pk for pool in pools.values() for p in pool]) if scores else {}
+    best: dict[int, list] = {}
+    for brand in wanted:
+        pool = sorted(pools[brand.pk], key=lambda p: -rank.get(p.pk, 0))  # stable: equal scores keep newest first
+        best[brand.pk] = pool[: max(per_rail, 1)]
+    picked = [p for rows in best.values() for p in rows]
+    localize(languages=languages or [], products=picked, brands=wanted)
+    pictures = _showcase_media([p.pk for p in picked])
+    card_rows = []
+    for brand in wanted[:cards]:
+        cover = next((pictures[p.pk] for p in best[brand.pk] if p.pk in pictures), None)
+        card_rows.append({"brand": brand, "count": counts.get(brand.pk, 0), "cover": cover,
+                          "pictures": [pictures[p.pk] for p in best[brand.pk] if p.pk in pictures][:3]})  # fmt: skip
+    rail_rows = [{"brand": b, "products": best[b.pk][:per_rail]} for b in wanted[:rails] if best[b.pk]]
+    return card_rows, rail_rows
+
+
+def home_showcase(products: list, limit: int = 8) -> list[ProductMedia]:
+    """Pictures for the hero collage when no hero video is uploaded: one per product, people wearing it first."""
+    pictures = _showcase_media([p.pk for p in products])
+    chosen = [pictures[p.pk] for p in products if p.pk in pictures]
+    chosen.sort(key=lambda m: SHOWCASE_CLASSES.index(m.image_class))
+    return chosen[:limit]
+
+
 def home(languages: list[str] | None = None, country: str | None = None) -> dict:
     """docs/08 Home: featured brands, new arrivals strip, root category tiles, banners — sections, hero and
     banners as set in the console (homepage_config); a hidden section comes back empty."""
@@ -344,6 +405,39 @@ def home(languages: list[str] | None = None, country: str | None = None) -> dict
         "hero": hero,
         "categories": categories,
         "banners": config["banners"],
+    }
+
+
+def home_page(languages: list[str] | None = None, country: str | None = None, scores=None) -> dict:
+    """ADR-041 website home: `home()` plus the hero video (or a collage of worn products), the three "how it works"
+    step videos, big brand cards and each brand's best products — every section switched and sized in the console."""
+    from apps.core import storage
+
+    config = homepage_config()
+    page = home(languages, country)
+    cards: list[dict] = []
+    rails: list[dict] = []
+    if config["show_featured_brands"] or config["show_brand_rails"]:
+        cards, rails = home_brands(
+            country, cards=config["brand_cards_count"] if config["show_featured_brands"] else 0,
+            rails=config["brand_rails_count"] if config["show_brand_rails"] else 0,
+            per_rail=config["brand_rail_products"], scores=scores, languages=languages,
+        )  # fmt: skip
+    shown = [*page["new_arrivals"], *(p for row in rails for p in row["products"])]
+    if page["hero"]:
+        shown.insert(0, page["hero"])
+    pictures = home_showcase(list(dict.fromkeys(shown)), limit=12)
+    collage = [pictures[n::3] for n in range(3)] if len(pictures) >= 3 and not config["hero_video_key"] else []
+    keys = (config["step_video_keys"] + ["", "", ""])[:3]
+    steps = [{"number": n, "video": storage.public_url(key) if key else "",
+              "picture": pictures[(n - 1) % len(pictures)] if pictures and not key else None}
+             for n, key in enumerate(keys, 1)]  # fmt: skip
+    return page | {
+        "brand_cards": cards,
+        "brand_rails": rails,
+        "collage": collage,
+        "hero_video": storage.public_url(config["hero_video_key"]) if config["hero_video_key"] else "",
+        "steps": steps if config["show_how_it_works"] else [],
     }
 
 

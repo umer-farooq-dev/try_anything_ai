@@ -15,3 +15,8 @@ document.querySelectorAll(".pdp-swatch").forEach((swatch) => {
     if (match) show(match.dataset.src);
   });
 });
+
+// The picked thumbnail is marked (the CSS ring), so the shopper sees which picture is shown.
+thumbs.forEach((thumb) => thumb.addEventListener("click", () => {
+  thumbs.forEach((other) => other.classList.toggle("is-active", other === thumb));
+}));
