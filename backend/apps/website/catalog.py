@@ -306,11 +306,15 @@ def photo_try_on(request, slug):
         swatches.setdefault(variant.color_family, variant)
     row = vton.settings_row()
     first = next(iter(swatches.values()), None)
+    upper = found.category.garment_type == "TOP"  # a shirt needs head to hips only, not the whole body
     page = {
         "product": found.public_id,
         "brand": found.brand.public_id,
         "variant": request.GET.get("variant") or (first.public_id if first else ""),
-        "rules": {"min_height": float(row.guide_min_height), "max_height": float(row.guide_max_height),
+        "rules": {"framing": "UPPER" if upper else "FULL",
+                  "upper_min_height": float(row.guide_upper_min_height),
+                  "upper_max_height": float(row.guide_upper_max_height),
+                  "min_height": float(row.guide_min_height), "max_height": float(row.guide_max_height),
                   "level": float(row.guide_level), "arms": float(row.guide_arms),
                   "visibility": float(row.guide_visibility), "hold_seconds": float(row.guide_hold_seconds)},
         "countdown": row.countdown_seconds,
@@ -333,6 +337,7 @@ def photo_try_on(request, slug):
         # ADR-040: staff test pictures call no AI service; otherwise name who receives the photo, if anyone.
         "test_mode": vton.test_mode_for(get_subject(request), row),
         "external": vton.EXTERNAL.get(row.provider, ""),
+        "upper_body": upper,
     }
     return render(request, "storefront/pages/photo.html", context)
 

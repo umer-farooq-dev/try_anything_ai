@@ -205,6 +205,10 @@ KEYS = {
     "tryon.photo.reject.MULTIPLE_PEOPLE": "Only one person should be in the photo.",
     "tryon.photo.reject.POLICY": "This photo cannot be used.",
     "guide.full_body": "Step back so your whole body is in view",
+    "guide.upper_body": "Show yourself from your head down to your hips",
+    "tryon.photo.intro_upper": (
+        "Stand so you are seen from your head down to your hips. We take the photo for you when you are ready."
+    ),
     "guide.arms_apart": "Move your arms a little away from your body",
     "guide.stand_straight": "Stand straight",
     "guide.hold_still": "Hold still…",
