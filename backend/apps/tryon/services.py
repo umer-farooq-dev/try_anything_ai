@@ -5,7 +5,7 @@ twice. Nothing about the camera picture reaches these functions — only counts,
 """
 
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -409,15 +409,21 @@ def set_garment_texture_status(*, texture, status: str, actor, request=None):
 
 FLUX_HOSTS = ("https://api.bfl.ai", "https://api.eu.bfl.ai", "https://api.us.bfl.ai")
 AI_PROVIDER_DEFAULTS: dict[str, dict] = {
-    "OPENAI": {"model": "gpt-image-2.6-flare", "options": {"quality": "medium", "size": "auto"}},
+    "OPENAI": {"model": "gpt-image-2.6-flare", "options": {"quality": "medium", "size": "auto"}, "cost": "0.0500"},
     "FLUX_VTO": {
         "model": "vto-v2",
+        "cost": "0.0400",
         "options": {"host": FLUX_HOSTS[0], "safety_tolerance": 2},
         "prompt": "The person of image 1, maintaining exactly their face and pose, wearing the {garment_type} "
         "of image 2.",
     },  # fmt: skip
-    "FASHN": {"model": "tryon-max", "options": {"generation_mode": "balanced", "resolution": "1k"}, "prompt": ""},
-}
+    "FASHN": {
+        "model": "tryon-max",
+        "options": {"generation_mode": "balanced", "resolution": "1k"},
+        "prompt": "",
+        "cost": "0.0750",
+    },
+}  # cost: USD per picture from each provider's price page (ADR-040), editable in the console
 AI_PROVIDER_OPTIONS: dict[str, dict[str, tuple[str, ...]]] = {  # allowed values per option (console selects)
     "OPENAI": {"quality": ("low", "medium", "high"), "size": ("auto", "1024x1024", "1024x1536", "1536x1024")},
     "FLUX_VTO": {"host": FLUX_HOSTS, "safety_tolerance": ("0", "1", "2", "3", "4", "5")},
@@ -434,7 +440,7 @@ def ai_provider(kind: str):
         raise _invalid("kind", "invalid_choice")
     defaults = AI_PROVIDER_DEFAULTS[kind]
     row, _ = AiProvider.objects.get_or_create(kind=kind, defaults={
-        "model": defaults["model"], "options": defaults["options"],
+        "model": defaults["model"], "options": defaults["options"], "cost_per_image": Decimal(defaults["cost"]),
         "prompt": defaults.get("prompt", default_gemini_prompt()),
     })  # fmt: skip
     return row
@@ -445,7 +451,13 @@ def save_ai_provider(*, kind: str, data: dict, actor, request=None):
     from apps.core import crypto
 
     row = ai_provider(kind)
-    before = {"model": row.model, "timeout": row.timeout_seconds, "options": row.options, "has_key": row.has_key}
+    before = {
+        "model": row.model,
+        "timeout": row.timeout_seconds,
+        "options": row.options,
+        "has_key": row.has_key,
+        "cost_per_image": str(row.cost_per_image),
+    }
     model = str(data.get("model", "")).strip()
     if not model or len(model) > 80 or not model.replace("-", "").replace(".", "").replace("_", "").isalnum():
         raise _invalid("model")
@@ -455,6 +467,12 @@ def save_ai_provider(*, kind: str, data: dict, actor, request=None):
         raise _invalid("timeout_seconds") from None
     if not 10 <= timeout <= 600:
         raise _invalid("timeout_seconds", "out_of_range")
+    try:
+        cost = Decimal(str(data.get("cost_per_image", row.cost_per_image)).strip())
+    except InvalidOperation:
+        raise _invalid("cost_per_image") from None
+    if not Decimal("0") <= cost <= Decimal("10"):
+        raise _invalid("cost_per_image", "out_of_range")
     options = {}
     for name, allowed in AI_PROVIDER_OPTIONS[kind].items():
         value = str(data.get(name, row.options.get(name, allowed[0])))
@@ -469,7 +487,14 @@ def save_ai_provider(*, kind: str, data: dict, actor, request=None):
     if data.get("clear_key"):
         row.api_key_encrypted = ""
     row.model, row.prompt, row.timeout_seconds, row.options, row.updated_by = model, prompt, timeout, options, actor
+    row.cost_per_image = cost
     row.save()
-    after = {"model": model, "timeout": timeout, "options": options, "has_key": row.has_key}
+    after = {
+        "model": model,
+        "timeout": timeout,
+        "options": options,
+        "has_key": row.has_key,
+        "cost_per_image": str(cost),
+    }
     _audit("tryon.ai_provider", row, actor, before=before, after=after, request=request)
     return row

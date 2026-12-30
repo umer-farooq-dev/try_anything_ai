@@ -165,6 +165,12 @@ KEYS = {
     "tryon.photo.privacy_delete": "Your photo is deleted after {hours} hours and results after {days} days. "
     "You can delete them any time.",
     "tryon.photo.age": "I am 18 or older",
+    "tryon.photo.external": "To make your preview, your photo and the product picture are sent to {company}, an "
+    "outside AI service, only for this picture.",
+    "tryon.photo.external_agree": "I agree that my photo is sent to {company} to make my preview",
+    "tryon.photo.external_needed": "Please agree that your photo may be sent to {company}.",
+    "tryon.photo.test_mode": "Test mode (staff only): no AI service is called and nothing is charged. You get test "
+    "pictures.",
     "tryon.photo.voice": "Voice guide",
     "tryon.photo.place_phone": "Stand your phone upright at waist height, then step back about two metres.",
     "tryon.photo.captured": "Got it!",

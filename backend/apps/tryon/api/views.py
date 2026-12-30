@@ -361,7 +361,7 @@ class UploadView(APIView):
 
     @extend_schema(responses={200: UploadOut})
     def get(self, request, public_id):
-        vton.require_enabled()
+        vton.require_enabled(get_subject(request))
         return _private(Response(UploadOut(vton.own_upload(_subject(request), public_id)).data))
 
     @extend_schema(responses={204: None})
@@ -375,7 +375,7 @@ class UploadCompleteView(APIView):
 
     @extend_schema(request=None, responses={200: UploadOut})
     def post(self, request, public_id):
-        vton.require_enabled()
+        vton.require_enabled(get_subject(request))
         upload = vton.complete_upload(subject=_subject(request), upload_id=public_id)
         return _private(Response(UploadOut(upload).data))
 
@@ -393,10 +393,14 @@ class VariantIn(serializers.Serializer):
 class ResultOut(serializers.Serializer):
     id = serializers.CharField(source="public_id")
     url = serializers.SerializerMethodField()
+    urls = serializers.SerializerMethodField()  # ADR-040: all 1–3 pictures, `url` first
     expires_at = serializers.DateTimeField()
 
     def get_url(self, result) -> str:
         return vton.result_url(result)
+
+    def get_urls(self, result) -> list[str]:
+        return vton.result_urls(result)
 
 
 class JobOut(serializers.Serializer):
@@ -439,7 +443,7 @@ class JobView(APIView):
 
     @extend_schema(responses={200: JobOut})
     def get(self, request, public_id):
-        vton.require_enabled()
+        vton.require_enabled(get_subject(request))
         return _private(Response(JobOut(vton.own_job(_subject(request), public_id)).data))
 
 

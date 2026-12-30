@@ -43,3 +43,4 @@ Format: Context / Decision / Consequences / Alternatives. New ADRs use the next 
 | [ADR-037](ADR-037-original-storefront-design.md) | Original TryAnything AI storefront design | ACCEPTED; supersedes ADR-024 visual design |
 | [ADR-038](ADR-038-live-3d-garment-engine.md) | Live 3D garment engine: rigged templates on the device; 2D engine stays as fallback | ACCEPTED |
 | [ADR-039](ADR-039-hosted-photo-tryon-providers.md) | Hosted photo try-on providers (OpenAI, FLUX VTO, FASHN) as optional console choices | ACCEPTED |
+| [ADR-040](ADR-040-photo-tryon-readiness.md) | Photo try-on readiness: 1–3 pictures, price-per-picture cap, outside-service consent, licence check, staff test mode | ACCEPTED |

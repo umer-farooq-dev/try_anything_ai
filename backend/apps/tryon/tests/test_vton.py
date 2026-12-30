@@ -318,17 +318,19 @@ def test_gemini_provider_makes_the_picture_and_the_key_is_set_in_the_console(cli
         gemini_model="gemini-3.1-flash-image",
         gemini_prompt="Put the {garment_type} on the person.",
     )
+    client.post("/control/settings/photo-tryon/", form | {"gemini_api_key": "AIza-test-key"})
+    assert vton.settings_row().provider == "GPU_SERVICE"  # ADR-040: switching on an unlicensed model is refused
     client.post("/control/settings/photo-tryon/", form)
     assert vton.settings_row().provider == "GPU_SERVICE"  # Gemini without a key is refused
+    ModelRegistryEntry.objects.filter(name="fake-vton").update(is_active=False)
+    ModelRegistryEntry.objects.create(purpose="VTON", name="gemini-3.1-flash-image", version="api",
+                                      code_licence="Gemini API terms", weights_licence="Gemini API terms",
+                                      commercial_allowed=True, is_active=True)  # fmt: skip
     client.post("/control/settings/photo-tryon/", form | {"gemini_api_key": "AIza-test-key"})
     row = vton.settings_row()
     assert row.provider == "GEMINI" and crypto.decrypt(row.gemini_api_key_encrypted) == "AIza-test-key"
     assert "AIza-test-key" not in client.get("/control/settings/photo-tryon/").content.decode()  # write-only
 
-    ModelRegistryEntry.objects.filter(name="fake-vton").update(is_active=False)
-    ModelRegistryEntry.objects.create(purpose="VTON", name="gemini-3.1-flash-image", version="api",
-                                      code_licence="Gemini API terms", weights_licence="Gemini API terms",
-                                      commercial_allowed=True, is_active=True)  # fmt: skip
     user = User.objects.get(email="ada@example.com")
     client.force_login(user)
     upload = _upload(client, setup["s3"], jpeg())["id"]

@@ -47,6 +47,8 @@ const state = { stream: null, worker: null, photo: null, upload: null, job: null
 
 async function startCamera() {
   if (!$('[data-photo-age]')?.checked) return say('tryon.photo.age_needed');
+  const external = /** @type {HTMLInputElement | null} */ ($('[data-photo-external]'));
+  if (external && !external.checked) return say('tryon.photo.external_needed', { company: external.dataset.photoExternal });
   if (!(await ensureConsent('PHOTO_UPLOAD'))) return say('tryon.photo.consent_needed');
   state.reuse = Boolean($('[data-photo-reuse]')?.checked) && (await ensureConsent('PHOTO_REUSE'));
   try {
@@ -205,8 +207,14 @@ async function runJob(start) {
   });
   show('[data-photo-working]', false);
   if (done.status === 'SUCCEEDED' && done.result) {
-    const image = /** @type {HTMLImageElement} */ ($('[data-photo-result-image]'));
-    image.src = done.result.url;
+    const box = $('[data-photo-results]');
+    box.replaceChildren(...(done.result.urls?.length ? done.result.urls : [done.result.url]).map((url) => {
+      const image = document.createElement('img');
+      image.className = 'photo-result';
+      image.alt = box.dataset.alt || '';
+      image.src = url;
+      return image;
+    }));
     state.result = done.result.id;
     show('[data-photo-result]', true);
     say('');

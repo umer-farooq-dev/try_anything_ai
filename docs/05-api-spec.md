@@ -189,7 +189,7 @@ anchor_points_mm, head_size_mm, head_centre_mm, wrist_size_mm, finger_width_mm}`
 | GET | `/tryon/uploads/{id}` | S | – | status |
 | DELETE | `/tryon/uploads/{id}` | S | – | deletes object + cascades results |
 | POST | `/tryon/jobs` | S | yes | `{upload, product, variant}` → reserves TRYON_PHOTO; if cached result for (upload, variant) returns it without charge → `202 {id, status}` |
-| GET | `/tryon/jobs/{id}` | S | – | `{id, status, progress, error_code?, result?: {id, url (signed 5 min), expires_at}}` |
+| GET | `/tryon/jobs/{id}` | S | – | `{id, status, progress, error_code?, result?: {id, url (signed 5 min), urls (all 1–3 pictures, `url` first; ADR-040), expires_at}}` |
 | POST | `/tryon/jobs/{id}/variant` | S | yes | `{variant}` color switch → new job (same rules) |
 | POST | `/tryon/jobs/{id}/cancel` | S | – | QUEUED/RUNNING → CANCELED + RELEASE |
 | DELETE | `/tryon/results/{id}` | S | – | delete result object |

@@ -23,15 +23,16 @@ DAYS = (1, 7, 30)
 INTS = {"max_upload_mb": (1, 20), "min_side_px": (256, 2048), "max_pixels": (1_000_000, 100_000_000),
         "upload_ttl_hours": (1, 72), "reuse_ttl_days": (1, 90), "result_ttl_days": (1, 365), "max_attempts": (1, 5),
         "queue_wait_limit_seconds": (10, 3600), "countdown_seconds": (1, 10),
-        "capture_max_px": (720, 4096), "gemini_timeout_seconds": (10, 600)}  # fmt: skip
+        "capture_max_px": (720, 4096), "gemini_timeout_seconds": (10, 600), "images_per_tryon": (1, 3)}  # fmt: skip
 DECIMALS = {"expected_gpu_seconds": ("1", "600"), "daily_gpu_spend_cap": ("0", "100000"),
             "gpu_price_per_second": ("0", "1"), "guide_min_height": ("0.3", "0.95"),
             "guide_max_height": ("0.5", "1"), "guide_level": ("0.01", "0.3"), "guide_arms": ("0", "0.3"),
             "guide_visibility": ("0.1", "0.99"), "guide_hold_seconds": ("0.5", "5"),
-            "capture_quality": ("0.5", "1")}  # fmt: skip
+            "capture_quality": ("0.5", "1"), "gemini_cost_per_image": ("0", "10")}  # fmt: skip
+STEPS = {"gpu_price_per_second": "0.000001", "gemini_cost_per_image": "0.0001"}
 
 
-TEXTS = ("provider", "gemini_model", "gemini_prompt")  # the API key is write-only and never audited
+TEXTS = ("provider", "gemini_model", "gemini_prompt", "test_mode")  # the API key is write-only and never audited
 
 
 def _gemini(row, data) -> None:
@@ -80,10 +81,15 @@ def settings_page(request):
             if row.guide_min_height >= row.guide_max_height:
                 raise ValueError("guide_max_height")
             _gemini(row, request.POST)
+            row.test_mode = request.POST.get("test_mode") == "on"
+            if request.POST.get("enabled") == "on" and not vton.licence_ready(row):
+                raise ValueError("licence")  # ADR-040: never switch shoppers onto a model that would be blocked
         except (ValueError, InvalidOperation) as exc:
-            missing_key = str(exc) == "ai_provider_key"
-            _say(request, messages.ERROR, "control.photo.error.ai_provider_key" if missing_key
-                 else "control.assets.error.invalid")  # fmt: skip
+            if str(exc) == "licence":
+                _say(request, messages.ERROR, "control.photo.error.licence", model=vton.hosted_model(row))
+            else:
+                _say(request, messages.ERROR, "control.photo.error.ai_provider_key" if str(exc) == "ai_provider_key"
+                     else "control.assets.error.invalid")  # fmt: skip
             return redirect("control:photo_settings")
         row.updated_by = request.user
         row.save()
@@ -96,10 +102,10 @@ def settings_page(request):
         _say(request, messages.SUCCESS, "control.catalog.saved")
         return redirect("control:photo_settings")
     fields: list[tuple] = [(name, low, high, getattr(row, name), "1") for name, (low, high) in INTS.items()]
-    fields += [(name, low, high, getattr(row, name), "0.000001" if name == "gpu_price_per_second" else "0.01")
-               for name, (low, high) in DECIMALS.items()]  # fmt: skip
+    fields += [(name, low, high, getattr(row, name), STEPS.get(name, "0.01")) for name, (low, high) in DECIMALS.items()]
     return render(request, "control/pages/tryon/photo_settings.html",
                   {"fields": fields, "enabled": waffle.switch_is_active(vton.SWITCH), "row": row,
+                   "licence_model": vton.hosted_model(row), "licence_ready": vton.licence_ready(row),
                    "hosted_providers": [(kind, f"control.photo.provider.{kind.lower()}")
                                         for kind in AI_PROVIDER_DEFAULTS]})  # fmt: skip
 
@@ -118,8 +124,11 @@ def ai_providers(request):
         else:
             _say(request, messages.SUCCESS, "control.catalog.saved")
         return redirect("control:ai_providers")
+    from apps.assets import services as assets
+
     rows = [(kind, label, tryon_services.ai_provider(kind)) for kind, label in AiProviderKind.choices]
     cards = [{"kind": kind, "label": label, "row": row,
+              "licensed": assets.licence_block("VTON", row.model, "api", "") == "",
               "options": [(name, allowed, str(row.options.get(name, allowed[0])))
                           for name, allowed in tryon_services.AI_PROVIDER_OPTIONS[kind].items()]}
              for kind, label, row in rows]  # fmt: skip

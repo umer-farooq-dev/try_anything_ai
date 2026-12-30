@@ -8,6 +8,8 @@
 <div class="card"><div class="card-body">
     <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="p-on" name="enabled"{% if enabled %} checked{% endif %}><label class="form-check-label" for="p-on">{% t 'control.photo.enabled' %}</label></div>
     <div class="form-text">{% t 'control.photo.enabled_help' %}</div>
+    <div class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" role="switch" id="p-test" name="test_mode"{% if row.test_mode %} checked{% endif %}><label class="form-check-label" for="p-test">{% t 'control.photo.test_mode' %}</label></div>
+    <div class="form-text">{% t 'control.photo.test_mode_help' %}</div>
 </div></div>
 <div class="card"><div class="card-body row g-3">
     {% for name, low, high, value, step in fields %}{% with label='control.photo.setting.'|add:name %}<div class="col-md-3"><label class="form-label" for="ps-{{ name }}">{% t label %}</label><input class="form-control" id="ps-{{ name }}" name="{{ name }}" type="number" step="{{ step }}" min="{{ low }}" max="{{ high }}" value="{{ value }}"></div>{% endwith %}{% endfor %}
@@ -21,6 +23,7 @@
         {% for value, key in hosted_providers %}<div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="provider" id="pv-{{ value }}" value="{{ value }}"{% if row.provider == value %} checked{% endif %}><label class="form-check-label" for="pv-{{ value }}">{% t key %}</label></div>{% endfor %}
     </fieldset>
     <div class="form-text mb-3">{% t 'control.photo.provider_help' %}</div>
+    {% if licence_model %}<div class="alert {% if licence_ready %}alert-success{% else %}alert-warning{% endif %} py-2">{% if licence_ready %}{% t 'control.photo.licence_ok' model=licence_model %}{% else %}{% t 'control.photo.licence_missing' model=licence_model %} <a href="{% url 'control:model_registry' %}">{% t 'control.nav.model_registry' %}</a>{% endif %}</div>{% endif %}
     <div class="row g-3">
         <div class="col-md-6"><label class="form-label" for="pv-key">{% t 'control.photo.gemini_api_key' %}</label><input class="form-control" id="pv-key" name="gemini_api_key" type="password" autocomplete="new-password" maxlength="200" placeholder="{% if row.has_gemini_key %}••••••••••••{% endif %}"><div class="form-text">{% if row.has_gemini_key %}{% t 'control.payments.secret_saved' %}{% else %}{% t 'control.photo.gemini_api_key_help' %}{% endif %}</div></div>
         <div class="col-md-6"><label class="form-label" for="pv-model">{% t 'control.photo.gemini_model' %}</label><input class="form-control" id="pv-model" name="gemini_model" maxlength="80" value="{{ row.gemini_model }}" required><div class="form-text">{% t 'control.photo.gemini_model_help' %}</div></div>
