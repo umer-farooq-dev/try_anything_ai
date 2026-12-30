@@ -267,6 +267,7 @@ class TryOnResult(PublicIdMixin, BaseModel):
     upload = models.ForeignKey(VtonUpload, on_delete=models.CASCADE, related_name="results")
     variant = models.ForeignKey("catalog.Variant", on_delete=models.CASCADE, related_name="+")
     object_key = models.CharField(max_length=300)  # private-results
+    extra_keys = models.JSONField(default=list, blank=True)  # ADR-040: pictures 2 and 3 of the same try-on
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()
     quality_score = models.SmallIntegerField(null=True, blank=True)
@@ -321,6 +322,10 @@ class VtonSettings(models.Model):
     gemini_model = models.CharField(max_length=80, default="gemini-3.1-flash-image")
     gemini_prompt = models.TextField(default=default_gemini_prompt)
     gemini_timeout_seconds = models.PositiveSmallIntegerField(default=120)
+    gemini_cost_per_image = models.DecimalField(max_digits=8, decimal_places=4, default=Decimal("0.0400"))
+    # ADR-040: pictures made per try-on (one usage), and the free staff-only test mode that calls no AI service.
+    images_per_tryon = models.PositiveSmallIntegerField(default=1)
+    test_mode = models.BooleanField(default=False)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip
     updated_at = models.DateTimeField(auto_now=True)
@@ -362,6 +367,7 @@ class AiProvider(models.Model):
     model = models.CharField(max_length=80)
     prompt = models.TextField(blank=True)
     timeout_seconds = models.PositiveSmallIntegerField(default=180)
+    cost_per_image = models.DecimalField(max_digits=8, decimal_places=4, default=Decimal("0"))  # ADR-040 budget
     options = models.JSONField(default=dict, blank=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip

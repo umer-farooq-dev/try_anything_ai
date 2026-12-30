@@ -936,6 +936,10 @@ KEYS = {
     "control.nav.live_settings": "Live try-on settings",
     "control.nav.garment3d": "Live 3D garments",
     "control.nav.ai_providers": "AI providers",
+    "control.ai.cost_per_image": "Price per picture (USD)",
+    "control.ai.cost_help": "Used for the daily spend cap in Photo try-on settings. Check the provider's price page.",
+    "control.ai.licence_ok": "Licence active",
+    "control.ai.licence_missing": "Licence not active",
     "control.ai.intro": (
         "Hosted photo try-on APIs. Keys are stored encrypted and never shown again. Pick the one in use in "
         'Photo try-on settings; register its model id with version "api" in AI model licences, or jobs are blocked.'
@@ -1356,7 +1360,18 @@ KEYS = {
     "control.photo.settings_intro": "Limits, how long photos are kept, camera guidance and when to turn people away.",
     "control.photo.enabled": "Photo try-on on",
     "control.photo.enabled_help": "Keep it off until the model licence, quality and cost checks pass.",
-    "control.photo.cost_help": "Costs are in {currency}. A daily cap of 0 means no cap.",
+    "control.photo.cost_help": "Costs are in {currency}. A daily cap of 0 means no cap. The cap counts today's "
+    "pictures plus the try-ons still running: AI services cost their price per picture times the pictures per "
+    "try-on; our GPU server costs its seconds times the GPU price. One try-on uses one try-on of the shopper's plan, "
+    "however many pictures it makes.",
+    "control.photo.test_mode": "Staff test mode",
+    "control.photo.test_mode_help": "Free: staff accounts (signed in) get test pictures — your photo with the product "
+    "in a corner — and no AI service is called. Works even while photo try-on is off; shoppers never see it.",
+    "control.photo.licence_ok": "Licence: {model} is registered and active.",
+    "control.photo.licence_missing": "Licence: {model} (version api) is not the active VTON model in AI model "
+    "licences. Try-ons with this provider will be blocked until it is.",
+    "control.photo.error.licence": "Register {model} (purpose VTON, version api, commercial use allowed) and make it "
+    "active in AI model licences before switching photo try-on on with this provider.",
     "control.photo.setting.max_upload_mb": "Largest photo (MB)",
     "control.photo.setting.min_side_px": "Smallest photo side (px)",
     "control.photo.setting.max_pixels": "Most pixels",
@@ -1368,7 +1383,9 @@ KEYS = {
     "control.photo.setting.countdown_seconds": "Countdown (s)",
     "control.photo.setting.capture_max_px": "Photo size (px, long side)",
     "control.photo.setting.expected_gpu_seconds": "Expected GPU seconds per result",
-    "control.photo.setting.daily_gpu_spend_cap": "Daily GPU spend cap",
+    "control.photo.setting.daily_gpu_spend_cap": "Daily spend cap (GPU and AI services)",
+    "control.photo.setting.images_per_tryon": "Pictures per try-on (1–3)",
+    "control.photo.setting.gemini_cost_per_image": "Gemini price per picture",
     "control.photo.setting.gpu_price_per_second": "GPU price per second",
     "control.photo.setting.guide_min_height": "Body at least (share of frame)",
     "control.photo.setting.guide_max_height": "Body at most (share of frame)",

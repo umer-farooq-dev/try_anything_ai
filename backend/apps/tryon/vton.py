@@ -13,6 +13,7 @@ from decimal import Decimal
 
 import structlog
 import waffle
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, Sum
 from django.utils import timezone
@@ -23,6 +24,7 @@ from apps.accounts.enums import ConsentPurpose
 from apps.assets import services as assets
 from apps.catalog import selectors as catalog
 from apps.core import crypto, malware, people, storage
+from apps.core.enums import SubjectType
 from apps.core.exceptions import DomainError
 from apps.core.models import new_public_id
 from apps.core.services import record_audit
@@ -35,6 +37,7 @@ from .models import TryOnJob, TryOnResult, VtonSettings, VtonUpload
 from .providers.base import InferenceError, InferenceProvider, StorageRef
 from .providers.gemini import GeminiProvider
 from .providers.hosted import FashnProvider, FluxVtoProvider, OpenAIImageProvider
+from .providers.test_mode import TestModeProvider
 
 logger = structlog.get_logger(__name__)
 SWITCH = "vton_enabled"  # docs/13 §8
@@ -82,9 +85,63 @@ def _owned(subject: Subject) -> dict:
     return {"subject_type": subject.type, "subject_id": subject.id}
 
 
-def require_enabled() -> None:
-    if not waffle.switch_is_active(SWITCH):
+# Who sees the shopper's photo for each provider (ADR-040 consent line); our own GPU server is not "outside".
+EXTERNAL = {"GEMINI": "Google (Gemini)", "OPENAI": "OpenAI", "FLUX_VTO": "Black Forest Labs", "FASHN": "FASHN AI"}
+
+
+def is_staff(subject: Subject | None) -> bool:
+    if subject is None or subject.type != SubjectType.USER:
+        return False
+    return get_user_model().objects.filter(pk=subject.id, is_staff=True, is_active=True).exists()
+
+
+def test_mode_for(subject: Subject | None, row: VtonSettings | None = None) -> bool:
+    """ADR-040: staff accounts get free test pictures (no AI call) while test mode is on; shoppers never do."""
+    return (row or settings_row()).test_mode and is_staff(subject)
+
+
+def enabled_for(subject: Subject | None) -> bool:
+    return waffle.switch_is_active(SWITCH) or test_mode_for(subject)
+
+
+def require_enabled(subject: Subject | None = None) -> None:
+    if not enabled_for(subject):
         raise DomainError("FEATURE_DISABLED", details={"feature": SWITCH})
+
+
+def cost_per_image(row: VtonSettings) -> Decimal | None:
+    """USD per picture for a hosted API (console value); None for our own GPU server (priced per GPU second)."""
+    if row.provider == "GEMINI":
+        return row.gemini_cost_per_image
+    if row.provider in HOSTED:
+        from .services import ai_provider
+
+        return ai_provider(row.provider).cost_per_image
+    return None
+
+
+def hosted_model(row: VtonSettings) -> str:
+    """The model id a hosted provider reports (with version "api"); "" for our GPU server, which reports its own."""
+    if row.provider == "GEMINI":
+        return row.gemini_model
+    if row.provider in HOSTED:
+        from .services import ai_provider
+
+        return ai_provider(row.provider).model
+    return ""
+
+
+def licence_ready(row: VtonSettings) -> bool:
+    """The chosen hosted model is the active, commercially cleared VTON entry in AI model licences."""
+    model = hosted_model(row)
+    return not model or assets.licence_block("VTON", model, "api", "") == ""
+
+
+def expected_job_cost(row: VtonSettings) -> Decimal:
+    per_image = cost_per_image(row)
+    if per_image is None:
+        return row.expected_gpu_seconds * row.gpu_price_per_second
+    return per_image * row.images_per_tryon
 
 
 def _delete_object(purpose: str, key: str) -> None:
@@ -97,7 +154,7 @@ def _delete_object(purpose: str, key: str) -> None:
 
 def create_upload(*, subject: Subject, content_type: str, size: int, reuse_allowed: bool) -> tuple[VtonUpload, dict]:
     """→ (upload, signed PUT {url, headers}) bound to exactly this type and size."""
-    require_enabled()
+    require_enabled(subject)
     row = settings_row()
     if content_type not in UPLOAD_TYPES:
         raise _invalid("content_type", "unsupported")
@@ -246,13 +303,22 @@ def _spent_today() -> Decimal:
     return total or Decimal("0")
 
 
+def _over_cap(row: VtonSettings) -> bool:
+    """ADR-040: today's spend plus the jobs still running plus this one must stay within the daily cap."""
+    if row.daily_gpu_spend_cap <= 0:
+        return False
+    waiting = TryOnJob.objects.filter(status__in=[J.QUEUED, J.RUNNING]).exclude(provider=TestModeProvider.name)
+    estimate = expected_job_cost(row)
+    return _spent_today() + (waiting.count() + 1) * estimate > row.daily_gpu_spend_cap
+
+
 def _admit(subject: Subject, row: VtonSettings) -> int:
     """docs/10 §5 admission control → the job priority (10 for plans with PRIORITY_QUEUE)."""
     priority = 10 if entitlements.decide(subject=subject, feature=PRIORITY_QUEUE).allowed else 0
     if priority:
         return priority
     busy = _queue_wait_seconds(row) > row.queue_wait_limit_seconds
-    over_cap = row.daily_gpu_spend_cap > 0 and _spent_today() >= row.daily_gpu_spend_cap
+    over_cap = _over_cap(row)
     if busy or over_cap:
         reason = "busy" if busy else "daily_cap"
         raise DomainError(
@@ -263,7 +329,7 @@ def _admit(subject: Subject, row: VtonSettings) -> int:
 
 def create_job(*, subject: Subject, upload_id: str, product_id: str, variant_id: str, idempotency_key: str,
                country: str | None) -> TryOnJob:  # fmt: skip
-    require_enabled()
+    require_enabled(subject)
     key = f"{subject.type}:{subject.id}:{idempotency_key}"
     if existing := TryOnJob.objects.filter(idempotency_key=key).first():
         return existing
@@ -289,16 +355,19 @@ def create_job(*, subject: Subject, upload_id: str, product_id: str, variant_id:
         raise DomainError("UNSUPPORTED_GARMENT", details={"reason": "no_garment_image" if garment is None
                                                           else "rights"})  # fmt: skip
     row = settings_row()
-    priority = _admit(subject, row)
+    test = test_mode_for(subject, row)  # free staff test: no admission control, no usage, no AI call
+    priority = 10 if test else _admit(subject, row)
     try:
         with transaction.atomic():
-            reservation = usage.reserve(subject=subject, feature=TRYON_PHOTO, idempotency_key=f"vton:{key}",
-                                        reference=("tryon_job", ""), brand=product.brand,
-                                        category=product.category)  # fmt: skip
+            reservation = None if test else usage.reserve(
+                subject=subject, feature=TRYON_PHOTO, idempotency_key=f"vton:{key}", reference=("tryon_job", ""),
+                brand=product.brand, category=product.category,
+            )  # fmt: skip
             job = TryOnJob.objects.create(
                 **_owned(subject), upload=upload, product=product, variant=variant, garment_media=garment,
                 garment_type=product.category.garment_type, priority=priority, idempotency_key=key,
-                reservation_id=reservation.reservation_id, progress=PROGRESS[J.QUEUED],
+                reservation_id=reservation.reservation_id if reservation else "", progress=PROGRESS[J.QUEUED],
+                provider=TestModeProvider.name if test else "",
             )  # fmt: skip
     except IntegrityError:  # the same Idempotency-Key raced us
         return TryOnJob.objects.get(idempotency_key=key)
@@ -362,27 +431,51 @@ def run_job(job_pk: int) -> TryOnJob:
     if job.upload.status != U.VALIDATED or job.upload.expires_at <= now:
         _finish(job, J.FAILED, JobError.INVALID_INPUT)
         return job
-    output = StorageRef(RESULTS, storage.object_key(RESULTS, f"{job.public_id}-result", "jpg"), "image/jpeg")
+    count = max(1, min(3, row.images_per_tryon))
+    outputs = [StorageRef(RESULTS, storage.object_key(RESULTS, f"{job.public_id}-result{'' if n == 1 else f'-{n}'}",
+                                                      "jpg"), "image/jpeg") for n in range(1, count + 1)]  # fmt: skip
+    test = job.provider == TestModeProvider.name
+    person = StorageRef(UPLOADS, job.upload.object_key, "image/jpeg")
+    made: list[StorageRef] = []
+    seconds = Decimal("0")
     try:
-        if assets.active_model("VTON") is None:
+        if not test and assets.active_model("VTON") is None:
             raise InferenceError("LICENCE_BLOCKED", "no VTON model cleared for commercial use")
-        provider = provider_for(row)
         garment = assets.media_ref(job.garment_media, f"{job.public_id}-garment")
-        result = provider.vton(person=StorageRef(UPLOADS, job.upload.object_key, "image/jpeg"), garment=garment,
-                               garment_type=job.garment_type, output=output)  # fmt: skip
-        if reason := assets.licence_block("VTON", result.model, result.model_version, result.checksum):
-            raise InferenceError("LICENCE_BLOCKED", reason)
+        for number, output in enumerate(outputs, start=1):
+            provider = TestModeProvider(index=number) if test else provider_for(row)
+            try:
+                result = provider.vton(person=person, garment=garment, garment_type=job.garment_type, output=output)
+                if not test and (reason := assets.licence_block("VTON", result.model, result.model_version,
+                                                                result.checksum)):  # fmt: skip
+                    raise InferenceError("LICENCE_BLOCKED", reason)
+            except InferenceError:
+                if not made:
+                    raise
+                _delete_object(RESULTS, output.key)  # pictures 2–3 are extras: keep what was made
+                logger.warning("vton.extra_picture_failed", job=job.public_id, number=number)
+                break
+            made.append(output)
+            seconds += Decimal(str(result.gpu_seconds))
     except InferenceError as error:
-        return _failed(job, error, row, output)
-    version = f"{result.model}@{result.model_version}"
-    TryOnJob.objects.filter(pk=job.pk).update(
-        provider=provider.name, model_version=version, gpu_seconds=Decimal(str(result.gpu_seconds))
-    )
+        for output in outputs:
+            _delete_object(RESULTS, output.key)
+        return _failed(job, error, row, outputs[0])
+    version = f"{result.model}@{result.model_version}" if made else ""
+    TryOnJob.objects.filter(pk=job.pk).update(provider=provider.name, model_version=version, gpu_seconds=seconds)
     if not TryOnJob.objects.filter(pk=job.pk, status=J.RUNNING).update(status=J.POSTPROCESSING,
                                                                       progress=PROGRESS[J.POSTPROCESSING]):  # fmt: skip
-        _delete_object(RESULTS, output.key)  # canceled while the GPU worked
+        for output in made:
+            _delete_object(RESULTS, output.key)  # canceled while the pictures were made
         return job
-    return _store_result(job, output, Decimal(str(result.gpu_seconds)), row)
+    per_image = cost_per_image(row)
+    if test:
+        cost = Decimal("0")
+    elif per_image is None:
+        cost = seconds * row.gpu_price_per_second
+    else:
+        cost = per_image * len(made)
+    return _store_result(job, made, cost, row)
 
 
 def _failed(job: TryOnJob, error: InferenceError, row: VtonSettings, output: StorageRef) -> TryOnJob:
@@ -400,17 +493,29 @@ def _failed(job: TryOnJob, error: InferenceError, row: VtonSettings, output: Sto
     return job
 
 
-def _store_result(job: TryOnJob, output: StorageRef, gpu_seconds: Decimal, row: VtonSettings) -> TryOnJob:
+def _picture_size(key: str) -> tuple[int, int] | None:
     try:
-        data = storage.client().get_object(Bucket=storage.bucket_name(RESULTS), Key=output.key)["Body"].read()
+        data = storage.client().get_object(Bucket=storage.bucket_name(RESULTS), Key=key)["Body"].read()
         with Image.open(io.BytesIO(data)) as image:
-            width, height = image.size
             image.load()
+            return image.size
     except Exception:  # noqa: BLE001 - a missing or broken result is a model error
-        _delete_object(RESULTS, output.key)
+        return None
+
+
+def _store_result(job: TryOnJob, outputs: list[StorageRef], cost: Decimal, row: VtonSettings) -> TryOnJob:
+    sizes = [_picture_size(output.key) for output in outputs]
+    good = [output.key for output, size in zip(outputs, sizes, strict=True) if size]
+    for output, size in zip(outputs, sizes, strict=True):
+        if not size:
+            _delete_object(RESULTS, output.key)
+    if not sizes or not sizes[0]:
+        for key in good:
+            _delete_object(RESULTS, key)
         _finish(job, J.FAILED, JobError.MODEL_ERROR)
         job.refresh_from_db()
         return job
+    width, height = sizes[0]
     with transaction.atomic():
         TryOnResult.objects.filter(upload=job.upload, variant=job.variant, deleted_at=None).update(
             deleted_at=timezone.now()
@@ -420,22 +525,29 @@ def _store_result(job: TryOnJob, output: StorageRef, gpu_seconds: Decimal, row: 
             job=job,
             upload=job.upload,
             variant=job.variant,
-            object_key=output.key,
+            object_key=good[0],
+            extra_keys=good[1:],
             width=width,
             height=height,
             expires_at=expires,
         )
         TryOnJob.objects.filter(pk=job.pk).update(
             status=J.SUCCEEDED, progress=PROGRESS[J.SUCCEEDED], finished_at=timezone.now(), error_code="",
-            cost_estimate_amount=gpu_seconds * row.gpu_price_per_second, cost_estimate_currency=row.cost_currency,
+            cost_estimate_amount=cost, cost_estimate_currency=row.cost_currency,
         )  # fmt: skip
-        usage.commit(reservation_id=job.reservation_id)
+        if job.reservation_id:  # staff test jobs reserve nothing
+            usage.commit(reservation_id=job.reservation_id)
     job.refresh_from_db()
     return job
 
 
 def result_url(result: TryOnResult) -> str:
     return storage.signed_get(RESULTS, result.object_key)
+
+
+def result_urls(result: TryOnResult) -> list[str]:
+    """Every picture of the try-on (ADR-040), the first one first; each a 5-minute signed link."""
+    return [storage.signed_get(RESULTS, key) for key in [result.object_key, *result.extra_keys]]
 
 
 def live_result(job: TryOnJob) -> TryOnResult | None:
@@ -446,7 +558,8 @@ def live_result(job: TryOnJob) -> TryOnResult | None:
 
 
 def _remove_result(result: TryOnResult, action: str) -> None:
-    _delete_object(RESULTS, result.object_key)
+    for key in [result.object_key, *result.extra_keys]:
+        _delete_object(RESULTS, key)
     TryOnResult.objects.filter(pk=result.pk).update(deleted_at=timezone.now(), user_action=action)
     TryOnJob.objects.filter(pk=result.job_id, status=J.SUCCEEDED).update(status=J.EXPIRED, progress=0)
 

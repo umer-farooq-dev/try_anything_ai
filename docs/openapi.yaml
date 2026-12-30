@@ -2844,6 +2844,11 @@ components:
         url:
           type: string
           readOnly: true
+        urls:
+          type: array
+          items:
+            type: string
+          readOnly: true
         expires_at:
           type: string
           format: date-time
@@ -2851,6 +2856,7 @@ components:
       - expires_at
       - id
       - url
+      - urls
     SessionIn:
       type: object
       properties:

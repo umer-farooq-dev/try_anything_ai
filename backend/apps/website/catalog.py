@@ -21,6 +21,7 @@ from apps.catalog import selectors as catalog
 from apps.catalog.api.serializers import ProductFiltersIn, media_url
 from apps.catalog.enums import BrandTier, ColorFamily, Gender
 from apps.core.api.pagination import CursorPagination
+from apps.core.subjects import get_subject
 from apps.localization import selectors as l10n
 from apps.tryon import selectors as tryon_selectors
 from apps.tryon import services as tryon_services
@@ -189,7 +190,7 @@ def product(request, slug):
         "live_tryon": (found.tryon_mode in ("LIVE_2D", "LIVE_3D") and assets.live_enabled(found.category.kind))
         or tryon_selectors.garment3d_config(found) is not None,
         "since": catalog.new_arrival_since(),
-        "photo_tryon": photo_available(found),
+        "photo_tryon": photo_available(found, request),
     } | engagement.pdp_context(request, found)
     return render(request, "storefront/pages/product.html", context)
 
@@ -268,9 +269,12 @@ def _try_garment(request, found, garment: dict, languages):
     return render(request, "storefront/pages/garment.html", context)
 
 
-def photo_available(product) -> bool:
-    """P8: the photo try-on call to action shows only while `vton_enabled` is on, for clothing."""
-    return product.category.garment_type != "NONE" and waffle.switch_is_active(vton.SWITCH)
+def photo_available(product, request=None) -> bool:
+    """P8: the photo try-on call to action shows only while `vton_enabled` is on (or, for staff, while the ADR-040
+    test mode is on), for clothing."""
+    if product.category.garment_type == "NONE":
+        return False
+    return waffle.switch_is_active(vton.SWITCH) or (request is not None and vton.enabled_for(get_subject(request)))
 
 
 def photo_try_on(request, slug):
@@ -279,7 +283,7 @@ def photo_try_on(request, slug):
     found = catalog.public_product(slug, country)
     if found is None:
         return redirect("website:product", slug=slug)
-    if not photo_available(found):
+    if not photo_available(found, request):
         return redirect("website:product", slug=found.slug)
     catalog.localize(languages=languages, products=[found])
     swatches: dict[str, Any] = {}
@@ -311,6 +315,9 @@ def photo_try_on(request, slug):
         "upload_hours": row.upload_ttl_hours,
         "reuse_days": row.reuse_ttl_days,
         "result_days": row.result_ttl_days,
+        # ADR-040: staff test pictures call no AI service; otherwise name who receives the photo, if anyone.
+        "test_mode": vton.test_mode_for(get_subject(request), row),
+        "external": vton.EXTERNAL.get(row.provider, ""),
     }
     return render(request, "storefront/pages/photo.html", context)
 
