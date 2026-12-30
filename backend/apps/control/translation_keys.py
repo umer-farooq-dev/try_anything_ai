@@ -1435,6 +1435,8 @@ KEYS = {
     "control.photo.setting.guide_arms": "Arms away from hips at least",
     "control.photo.setting.guide_visibility": "Body points seen with at least",
     "control.photo.setting.guide_hold_seconds": "Hold still for (s)",
+    "control.photo.setting.guide_upper_min_height": "Tops: head to hips at least (share of frame)",
+    "control.photo.setting.guide_upper_max_height": "Tops: head to hips at most (share of frame)",
     "control.photo.setting.capture_quality": "JPEG quality",
     "control.photo.setting.gemini_timeout_seconds": "Gemini wait limit (s)",
     "control.photo.provider": "Who makes the try-on picture",

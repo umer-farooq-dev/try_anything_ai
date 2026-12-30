@@ -7,10 +7,12 @@ const WRISTS = [15, 16];
 const HIPS = [23, 24];
 const ANKLES = [27, 28];
 const REQUIRED = [NOSE, ...SHOULDERS, ...HIPS, ...ANKLES];
+const UPPER = [NOSE, ...SHOULDERS, ...HIPS]; // tops: head to hips is enough
 
 /**
  * @typedef {{x: number, y: number, visibility: number}} Point
- * @typedef {{min_height: number, max_height: number, level: number, arms: number, visibility: number}} Rules
+ * @typedef {{min_height: number, max_height: number, level: number, arms: number, visibility: number,
+ *   framing?: string, upper_min_height?: number, upper_max_height?: number}} Rules
  */
 
 /**
@@ -20,14 +22,17 @@ const REQUIRED = [NOSE, ...SHOULDERS, ...HIPS, ...ANKLES];
  * @returns {string}
  */
 export function bodyGuide(result, rules) {
-  if (!result?.found || !result.landmarks) return 'guide.full_body';
+  const upper = rules.framing === 'UPPER';
+  const required = upper ? UPPER : REQUIRED;
+  const missing = upper ? 'guide.upper_body' : 'guide.full_body';
+  if (!result?.found || !result.landmarks) return missing;
   if ((result.people ?? 1) > 1) return 'guide.one_person';
   const points = result.landmarks;
-  if (REQUIRED.some((index) => (points[index]?.visibility ?? 0) < rules.visibility)) return 'guide.full_body';
-  const ys = REQUIRED.map((index) => points[index].y);
+  if (required.some((index) => (points[index]?.visibility ?? 0) < rules.visibility)) return missing;
+  const ys = required.map((index) => points[index].y);
   const height = Math.max(...ys) - Math.min(...ys);
-  if (height > rules.max_height) return 'guide.step_back';
-  if (height < rules.min_height) return 'guide.come_closer';
+  if (height > (upper ? rules.upper_max_height ?? 0.85 : rules.max_height)) return 'guide.step_back';
+  if (height < (upper ? rules.upper_min_height ?? 0.4 : rules.min_height)) return 'guide.come_closer';
   if (Math.abs(points[SHOULDERS[0]].y - points[SHOULDERS[1]].y) > rules.level) return 'guide.stand_straight';
   const armsApart = WRISTS.every((wrist, side) => {
     const hand = points[wrist];

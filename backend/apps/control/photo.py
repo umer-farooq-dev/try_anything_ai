@@ -29,6 +29,7 @@ DECIMALS = {"expected_gpu_seconds": ("1", "600"), "daily_gpu_spend_cap": ("0", "
             "gpu_price_per_second": ("0", "1"), "guide_min_height": ("0.3", "0.95"),
             "guide_max_height": ("0.5", "1"), "guide_level": ("0.01", "0.3"), "guide_arms": ("0", "0.3"),
             "guide_visibility": ("0.1", "0.99"), "guide_hold_seconds": ("0.5", "5"),
+            "guide_upper_min_height": ("0.2", "0.9"), "guide_upper_max_height": ("0.3", "1"),
             "capture_quality": ("0.5", "1"), "gemini_cost_per_image": ("0", "10")}  # fmt: skip
 STEPS = {"gpu_price_per_second": "0.000001", "gemini_cost_per_image": "0.0001"}
 
@@ -93,6 +94,8 @@ def settings_page(request):
                 setattr(row, name, number)
             if row.guide_min_height >= row.guide_max_height:
                 raise ValueError("guide_max_height")
+            if row.guide_upper_min_height >= row.guide_upper_max_height:
+                raise ValueError("guide_upper_max_height")
             _gemini(row, request.POST)
             row.test_mode = request.POST.get("test_mode") == "on"
             _views(row, request.POST)

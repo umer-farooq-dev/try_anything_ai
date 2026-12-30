@@ -333,6 +333,9 @@ class VtonSettings(models.Model):
     guide_arms = _d("0.08")
     guide_visibility = _d("0.60")
     guide_hold_seconds = _d("1.50")
+    # Tops (garment type TOP): only head to hips must be in view, so a laptop camera works from about a metre away.
+    guide_upper_min_height = _d("0.40")  # nose to hips, share of the frame height
+    guide_upper_max_height = _d("0.85")
     countdown_seconds = models.PositiveSmallIntegerField(default=3)
     capture_max_px = models.PositiveSmallIntegerField(default=1920)
     capture_quality = _d("0.90")
