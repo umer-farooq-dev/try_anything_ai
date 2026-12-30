@@ -218,3 +218,14 @@
 .pdp-details summary{cursor:pointer;font-weight:700;font-size:16px}.pdp-details p{margin:10px 0 0;color:#444}
 @media(max-width:991px){.pdp{padding-top:104px}.pdp-layout{grid-template-columns:1fr;gap:28px}.pdp-sticky{position:static}
 .pdp-gallery{grid-template-columns:1fr}.pdp-gallery .pdp-viewer{grid-column:1}.pdp-thumbs{order:2;flex-direction:row;max-height:none;overflow-x:auto}.pdp-thumb{flex:0 0 72px}}
+/* The theme hides .form-check inputs (opacity 0) and expects a decorative <span> we do not use: show the real
+   checkbox/radio everywhere on the storefront so shoppers can see and tick consent boxes. */
+.form-check{display:flex;align-items:flex-start;gap:10px}
+.form-check .form-check-input{opacity:1;flex:0 0 auto;width:20px;height:20px;margin:2px 0 0;border:2px solid #111;border-radius:6px;background-color:#fff;cursor:pointer;float:none}
+.form-check .form-check-input[type=radio]{border-radius:50%}
+.form-check .form-check-input:checked{background-color:#111;border-color:#111}
+.form-check .form-check-input:focus-visible{outline:2px solid #f6c6b8;outline-offset:2px}
+.form-check .form-check-label{cursor:pointer;color:#111}
+.tryon-start .form-check{display:inline-flex}
+[data-photo-status]:not(:empty){display:inline-block;margin-top:14px;padding:10px 16px;border-radius:12px;background:#fff3cd;color:#664d03;font-weight:600}
+.tryon-page{padding-top:120px}
