@@ -1,34 +1,46 @@
 {% load localization %}
-<header class="site-header mo-left header style-1 header-transparent">
-    <div class="sticky-header main-bar-wraper navbar-expand-lg"><div class="main-bar clearfix"><div class="container-fluid clearfix d-lg-flex d-block">
-        <div class="logo-header logo-dark me-md-5"><a class="brand-wordmark" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>{% t 'site.name' %}</span></a></div>
-        <button class="navbar-toggler collapsed navicon justify-content-end" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="{% t 'site.nav.toggle' %}"><span></span><span></span><span></span></button>
-        <nav class="header-nav w3menu navbar-collapse collapse justify-content-start" id="mainNavigation" aria-label="{% t 'site.nav.main' %}">
-            <ul class="nav navbar-nav">
-                <li><a href="{% url 'website:home' %}"><span>{% t 'site.nav.home' %}</span></a></li>
-                <li><a href="{% url 'website:brands' %}"><span>{% t 'site.nav.brands' %}</span></a></li>
-                <li><a href="{% url 'website:search' %}?new_arrivals=true"><span>{% t 'site.home.new_arrivals' %}</span></a></li>
-                <li><a href="{% url 'website:pricing' %}"><span>{% t 'site.nav.pricing' %}</span></a></li>
+{# One 80px bar, absolutely placed like before so page offsets stay. Language, currency and country sit behind one compact button. #}
+<header class="ta-header">
+    <div class="ta-header-bar container-fluid">
+        <a class="brand-wordmark ta-logo" href="{% url 'website:home' %}"><span class="brand-mark" aria-hidden="true"></span><span>{% t 'site.name' %}</span></a>
+        <nav class="ta-nav collapse" id="mainNavigation" aria-label="{% t 'site.nav.main' %}">
+            <ul>
+                <li><a href="{% url 'website:home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>{% t 'site.nav.home' %}</a></li>
+                <li><a href="{% url 'website:brands' %}"{% if request.resolver_match.url_name == 'brands' %} aria-current="page"{% endif %}>{% t 'site.nav.brands' %}</a></li>
+                <li><a href="{% url 'website:search' %}?new_arrivals=true">{% t 'site.home.new_arrivals' %}</a></li>
+                <li><a href="{% url 'website:pricing' %}"{% if request.resolver_match.url_name == 'pricing' %} aria-current="page"{% endif %}>{% t 'site.nav.pricing' %}</a></li>
+                {% if not request.user.is_authenticated %}<li class="ta-nav-mobile"><a href="{% url 'account_signup' %}">{% t 'site.nav.sign_up' %}</a></li>{% endif %}
             </ul>
+            <form class="ta-nav-search" method="get" action="{% url 'website:search' %}" role="search"><input class="form-control" type="search" name="q" placeholder="{% t 'site.search.placeholder' %}" aria-label="{% t 'site.search.placeholder' %}"></form>
         </nav>
-        <ul class="extra-nav d-flex align-items-center gap-3">
-            <li class="d-none d-xl-block"><form class="header-search" method="get" action="{% url 'website:search' %}" role="search"><input class="form-control form-control-sm" type="search" name="q" placeholder="{% t 'site.search.placeholder' %}" aria-label="{% t 'site.search.placeholder' %}"></form></li>
-            <li>{% locale_options as options %}
-                <form class="locale-switcher" method="post" action="{% url 'set-locale' %}">{% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <select name="lang" aria-label="{% t 'locale.language' %}">{% for lang in options.languages %}<option value="{{ lang.code }}"{% if lang.code == request.locale.language.code %} selected{% endif %}>{{ lang.native_name }}</option>{% endfor %}</select>
-                    <select name="currency" aria-label="{% t 'locale.currency' %}">{% for cur in options.currencies %}<option value="{{ cur.code }}"{% if cur.code == request.locale.currency.code %} selected{% endif %}>{{ cur.code }} {{ cur.symbol }}</option>{% endfor %}</select>
-                    <select name="country" aria-label="{% t 'locale.country' %}"><option value="">{% t 'locale.country' %}</option>{% for c in options.countries %}<option value="{{ c.code }}"{% if c.code == request.locale.country.code %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
-                    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">{% t 'site.locale.apply' %}</button></noscript>
-                </form>
-            </li>
-            <li><a class="btn btn-outline-secondary btnhover" href="{% url 'website:saved' %}">{% t 'site.nav.saved' %}</a></li>
+        <div class="ta-actions">
+            <form class="ta-search" method="get" action="{% url 'website:search' %}" role="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" name="q" placeholder="{% t 'site.search.placeholder' %}" aria-label="{% t 'site.search.placeholder' %}">
+            </form>
+            {% locale_options as options %}<div class="dropdown">
+                <button class="ta-locale-btn" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="{% t 'locale.language' %}, {% t 'locale.currency' %}, {% t 'locale.country' %}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>
+                    <span class="ta-locale-text">{{ request.locale.language.code|default:'en'|upper }} · {{ request.locale.currency.code|default:'USD' }}{% if request.locale.country %} · {{ request.locale.country.code }}{% endif %}</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end ta-locale-menu">
+                    <form class="locale-switcher" method="post" action="{% url 'set-locale' %}">{% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <label class="ta-locale-field"><span>{% t 'locale.language' %}</span><select class="form-select" name="lang">{% for lang in options.languages %}<option value="{{ lang.code }}"{% if lang.code == request.locale.language.code %} selected{% endif %}>{{ lang.native_name }}</option>{% endfor %}</select></label>
+                        <label class="ta-locale-field"><span>{% t 'locale.currency' %}</span><select class="form-select" name="currency">{% for cur in options.currencies %}<option value="{{ cur.code }}"{% if cur.code == request.locale.currency.code %} selected{% endif %}>{{ cur.code }} {{ cur.symbol }}</option>{% endfor %}</select></label>
+                        <label class="ta-locale-field"><span>{% t 'locale.country' %}</span><select class="form-select" name="country"><option value="">{% t 'locale.country' %}</option>{% for c in options.countries %}<option value="{{ c.code }}"{% if c.code == request.locale.country.code %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+                        <noscript><button type="submit" class="btn btn-sm btn-secondary w-100">{% t 'site.locale.apply' %}</button></noscript>
+                    </form>
+                </div>
+            </div>
+            <a class="ta-icon-btn" href="{% url 'website:saved' %}" aria-label="{% t 'site.nav.saved' %}" title="{% t 'site.nav.saved' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.4-9C1.1 7.9 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.9 3.4 4.4 7-2 4.5-9.4 9-9.4 9z"/></svg></a>
             {% if request.user.is_authenticated %}
-            <li><a class="btn btn-secondary btnhover" href="{% url 'website:account_dashboard' %}">{% t 'site.nav.account' %}</a></li>
+            <a class="ta-btn-dark" href="{% url 'website:account_dashboard' %}">{% t 'site.nav.account' %}</a>
             {% else %}
-            <li><a class="btn btn-outline-secondary btnhover" href="{% url 'account_login' %}">{% t 'site.nav.sign_in' %}</a></li>
-            <li class="d-none d-sm-block"><a class="btn btn-secondary btnhover" href="{% url 'account_signup' %}">{% t 'site.nav.sign_up' %}</a></li>
+            <a class="ta-link" href="{% url 'account_login' %}">{% t 'site.nav.sign_in' %}</a>
+            <a class="ta-btn-dark ta-signup" href="{% url 'account_signup' %}">{% t 'site.nav.sign_up' %}</a>
             {% endif %}
-        </ul>
-    </div></div></div>
+            <button class="ta-menu-btn collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="{% t 'site.nav.toggle' %}"><span></span><span></span><span></span></button>
+        </div>
+    </div>
 </header>

@@ -26,6 +26,7 @@ from apps.catalog.enums import (
     ProductStatus,
     TryOnMode,
 )
+from apps.core import storage
 from apps.core.exceptions import DomainError
 from apps.ingestion import services as ingestion_services
 from apps.localization import selectors as l10n
@@ -411,12 +412,15 @@ def homepage(request):
             {key: request.POST.get(f"banner_{index}_{key}", "") for key in catalog_services.BANNER_FIELDS}
             for index in range(catalog_services.MAX_BANNERS)
         ]
+        video_slots = catalog_services.HOME_VIDEO_SLOTS
         try:
             if not form.is_valid():
                 raise DomainError("VALIDATION_ERROR")
             catalog_services.save_homepage_config(
-                **form.cleaned_data, banners=banners, actor=request.user, request=request
-            )
+                **form.cleaned_data, banners=banners, actor=request.user, request=request,
+                videos={slot: request.FILES.get(f"video_{slot}") for slot in video_slots},
+                remove_videos=tuple(slot for slot in video_slots if request.POST.get(f"remove_video_{slot}")),
+            )  # fmt: skip
         except DomainError as exc:
             error = _error_key(exc)
             config = config | {"banners": banners}
@@ -424,7 +428,13 @@ def homepage(request):
             _say(request, messages.SUCCESS, "control.catalog.saved")
             return redirect("control:homepage")
     slots = config["banners"] + [{}] * (catalog_services.MAX_BANNERS - len(config["banners"]))
-    return render(request, "control/pages/catalog/homepage.html", {"config": config, "slots": slots, "error": error})
+    saved = catalog.homepage_config()
+    keys = [saved["hero_video_key"], *(saved["step_video_keys"] + ["", "", ""])[:3]]
+    videos = [{"slot": slot, "label": f"control.homepage.video_{slot}", "url": storage.public_url(key) if key else ""}
+              for slot, key in zip(catalog_services.HOME_VIDEO_SLOTS, keys, strict=True)]  # fmt: skip
+    return render(request, "control/pages/catalog/homepage.html",
+                  {"config": config, "slots": slots, "error": error, "videos": videos,
+                   "video_max_mb": catalog_services.HOME_VIDEO_MAX_BYTES // (1024 * 1024)})  # fmt: skip
 
 
 # --- System settings → Site settings (Super Admin + re-auth)

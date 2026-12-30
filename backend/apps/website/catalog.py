@@ -1,6 +1,7 @@
 """Website catalog pages (docs/08 §3, P4-T01/T02/T04): server-rendered from the catalog selectors, in the viewer's
 language and country (ADR-026/027) — the same rules as the public API."""
 
+from datetime import timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -12,10 +13,12 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
 from apps.affiliate import services as affiliate
+from apps.analytics import selectors as analytics
 from apps.assets import selectors as assets
 from apps.catalog import selectors as catalog
 from apps.catalog.api.serializers import ProductFiltersIn, media_url
@@ -81,8 +84,13 @@ def _listing(request, template: str, rows, context: dict, **fixed):
 
 def home(request):
     languages, country = _viewer(request)
-    context = catalog.home(languages, country) | {"since": catalog.new_arrival_since(),
-                                                  "recommended": engagement.rail(request, context="home")}  # fmt: skip
+    since = catalog.new_arrival_since()
+
+    def scores(ids):  # ADR-041: a brand's best products = most viewed and saved in the last 30 days
+        return analytics.popularity(ids, since=timezone.now() - timedelta(days=30))
+
+    context = catalog.home_page(languages, country, scores=scores) | {
+        "since": since, "recommended": engagement.rail(request, context="home")}  # fmt: skip
     return render(request, "storefront/pages/home.html", context)
 
 
@@ -159,6 +167,9 @@ def _viewer_url(product) -> str:
     return assets.public_url(version.public_high_key) if version else ""
 
 
+PDP_MORE = 4  # "More from this brand" row on the product page
+
+
 def product(request, slug):
     """PDP. Unavailable in the viewer's country → the not-available page with 404 (ADR-027); merged → 301."""
     languages, country = _viewer(request)
@@ -174,6 +185,9 @@ def product(request, slug):
     variants = list(found.variants.all())
     offers = [offer for variant in variants for offer in variant.offers.all()]
     best = min(offers, key=lambda offer: (not offer.in_stock, offer.amount)) if offers else None
+    more = list(catalog.public_products(country).filter(brand=found.brand).exclude(pk=found.pk)
+                .order_by("-first_seen_at", "-id")[:PDP_MORE])  # fmt: skip
+    catalog.localize(languages=languages, products=more)
     swatches: dict[str, object] = {}
     for variant in variants:
         swatches.setdefault(variant.color_family, variant)
@@ -191,6 +205,7 @@ def product(request, slug):
         or tryon_selectors.garment3d_config(found) is not None,
         "since": catalog.new_arrival_since(),
         "photo_tryon": photo_available(found, request),
+        "more_from_brand": more,
     } | engagement.pdp_context(request, found)
     return render(request, "storefront/pages/product.html", context)
 

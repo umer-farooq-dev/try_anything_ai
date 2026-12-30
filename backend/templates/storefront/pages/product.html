@@ -8,47 +8,60 @@
     {% endif %}{% endblock %}
 {% block event_attrs %}data-event="PDP_VIEW" data-product="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}"{% endblock %}
 {% block main %}
-<section class="content-inner-3 product-page"><div class="container">
-    <nav class="breadcrumb-row mb-3" aria-label="{% t 'site.breadcrumb' %}"><a href="{% url 'website:brand' product.brand.slug %}">{{ product.brand.name }}</a> / <a href="{% url 'website:category' product.category.path %}">{{ product.category.name }}</a></nav>
-    <div class="row">
-        <div class="col-lg-6 m-b30">
-            <div class="pdp-gallery" data-gallery>
-                <div class="pdp-main">{% if media %}<img id="pdp-main-image" src="{{ media.0.url }}" alt="{{ product.title }}">{% else %}<span class="card-no-image">{{ product.brand.name }}</span>{% endif %}</div>
-                {% if viewer %}<div class="pdp-viewer mt-3"><p class="small text-muted mb-1">{% t 'site.pdp.viewer' %}</p><model-viewer src="{{ viewer }}" camera-controls auto-rotate touch-action="pan-y" shadow-intensity="1" alt="{{ product.title }}"></model-viewer><p class="small text-muted mt-1 mb-0">{% t 'tryon.disclaimer.viewer' %}</p></div>{% endif %}
-                <div class="pdp-thumbs d-flex flex-wrap gap-2 mt-2">{% for item in media %}<button type="button" class="pdp-thumb" data-src="{{ item.url }}" data-variant="{{ item.variant|default:'' }}" aria-label="{% t 'site.pdp.image' number=forloop.counter %}"><img referrerpolicy="no-referrer" src="{{ item.url }}" alt="" loading="lazy"></button>{% endfor %}</div>
-            </div>
+<section class="pdp" aria-labelledby="pdp-title"><div class="container">
+    <nav class="pdp-crumbs" aria-label="{% t 'site.breadcrumb' %}"><a href="{% url 'website:home' %}">{% t 'site.nav.home' %}</a><span aria-hidden="true">/</span><a href="{% url 'website:brand' product.brand.slug %}">{{ product.brand.name }}</a><span aria-hidden="true">/</span><a href="{% url 'website:category' product.category.path %}">{{ product.category.name }}</a></nav>
+    <div class="pdp-layout">
+        <div class="pdp-gallery" data-gallery>
+            {% if media|length > 1 %}<div class="pdp-thumbs">{% for item in media %}<button type="button" class="pdp-thumb{% if forloop.first %} is-active{% endif %}" data-src="{{ item.url }}" data-variant="{{ item.variant|default:'' }}" aria-label="{% t 'site.pdp.image' number=forloop.counter %}"><img referrerpolicy="no-referrer" src="{{ item.url }}" alt="" loading="lazy"></button>{% endfor %}</div>{% endif %}
+            <div class="pdp-main">{% if media %}<img id="pdp-main-image" referrerpolicy="no-referrer" src="{{ media.0.url }}" alt="{{ product.title }}">{% else %}<span class="card-no-image">{{ product.brand.name }}</span>{% endif %}
+                {% if live_tryon or photo_tryon %}<span class="pdp-main-badge">{% t 'site.card.tryon' %}</span>{% endif %}</div>
+            {% if viewer %}<div class="pdp-viewer"><p class="small text-muted mb-1">{% t 'site.pdp.viewer' %}</p><model-viewer src="{{ viewer }}" camera-controls auto-rotate touch-action="pan-y" shadow-intensity="1" alt="{{ product.title }}"></model-viewer><p class="small text-muted mt-1 mb-0">{% t 'tryon.disclaimer.viewer' %}</p></div>{% endif %}
         </div>
-        <div class="col-lg-6">
-            <span class="card-brand">{{ product.brand.name }}</span>
-            <h1 class="h2 title">{{ product.title }}</h1>
-            {% if best %}<p class="pdp-price h3">{% money best.amount best.currency %}{% if best.compare_at_amount %} <s class="text-muted h5">{% money best.compare_at_amount best.currency %}</s>{% endif %}</p>
-            <p class="small text-muted">{% if best.in_stock %}{% t 'site.pdp.in_stock' %}{% else %}{% t 'site.pdp.out_of_stock' %}{% endif %} · {% t 'site.pdp.checked_at' when=checked_at|date:'Y-m-d H:i' %}</p>
-            <p class="small text-muted">{% t 'catalog.price_notice' %}</p>{% endif %}
-            {% if swatches|length > 1 %}<div class="mb-3"><span class="d-block mb-1">{% t 'site.pdp.color' %}</span><div class="d-flex flex-wrap gap-2">{% for variant in swatches %}{% with key='catalog.color.'|add:variant.color_family %}<button type="button" class="btn btn-outline-secondary btn-sm pdp-swatch" data-variant="{{ variant.pk }}" aria-pressed="false">{{ variant.color_name|default:'' }}{% if not variant.color_name %}{% t key %}{% endif %}</button>{% endwith %}{% endfor %}</div></div>{% endif %}
-            {% if sizes %}<div class="mb-3"><span class="d-block mb-1">{% t 'site.pdp.sizes' %}</span><div class="d-flex flex-wrap gap-2">{% for size in sizes %}<span class="badge bg-light text-dark border">{{ size }}</span>{% endfor %}</div></div>{% endif %}
-            <div class="d-flex flex-wrap gap-2 my-4">
-                {# Buy-at-brand link hidden by founder decision OQ-15 (2026-12-16); /r/ redirects stay for later. #}
-                {% if live_tryon %}<a class="btn btn-outline-secondary btnhover" href="{% url 'website:try_on' product.slug %}" data-tryon-cta>{% t 'site.pdp.tryon_live' %}</a>{% endif %}
-                {% if photo_tryon %}<a class="btn btn-outline-secondary btnhover" href="{% url 'website:photo_try_on' product.slug %}" data-photo-tryon>{% t 'site.pdp.tryon_photo' %}</a>{% endif %}
+        <div class="pdp-info"><div class="pdp-sticky">
+            <a class="pdp-brand" href="{% url 'website:brand' product.brand.slug %}">{% if product.brand.logo %}<img referrerpolicy="no-referrer" src="{{ product.brand.logo.url }}" alt="" loading="lazy">{% endif %}{{ product.brand.name }}</a>
+            <h1 id="pdp-title" class="pdp-title">{{ product.title }}</h1>
+            {% if best %}<div class="pdp-price-row"><p class="pdp-price">{% money best.amount best.currency %}{% if best.compare_at_amount %} <s>{% money best.compare_at_amount best.currency %}</s>{% endif %}</p>
+                <span class="pdp-stock{% if not best.in_stock %} is-out{% endif %}"><span aria-hidden="true"></span>{% if best.in_stock %}{% t 'site.pdp.in_stock' %}{% else %}{% t 'site.pdp.out_of_stock' %}{% endif %}</span></div>
+            <p class="pdp-checked">{% t 'site.pdp.checked_at' when=checked_at|date:'Y-m-d H:i' %} · {% t 'catalog.price_notice' %}</p>{% endif %}
+            {% if swatches|length > 1 %}<div class="pdp-option"><span class="pdp-option-label">{% t 'site.pdp.color' %}</span><div class="pdp-pills">{% for variant in swatches %}{% with key='catalog.color.'|add:variant.color_family %}<button type="button" class="pdp-pill pdp-swatch" data-variant="{{ variant.pk }}" aria-pressed="false">{{ variant.color_name|default:'' }}{% if not variant.color_name %}{% t key %}{% endif %}</button>{% endwith %}{% endfor %}</div></div>{% endif %}
+            {% if sizes %}<div class="pdp-option"><span class="pdp-option-label">{% t 'site.pdp.sizes' %}</span><div class="pdp-pills">{% for size in sizes %}<span class="pdp-size">{{ size }}</span>{% endfor %}</div></div>{% endif %}
+            <div class="pdp-tryon">
+                <div class="pdp-tryon-head"><span class="home-live-dot" aria-hidden="true"></span><h2 class="pdp-tryon-title">{% t 'site.pdp.tryon_title' %}</h2></div>
+                {% if live_tryon or photo_tryon %}<p class="pdp-tryon-text">{% t 'site.pdp.tryon_text' %}</p>
+                <div class="pdp-tryon-actions">
+                    {% if live_tryon %}<a class="btn home-btn-accent" href="{% url 'website:try_on' product.slug %}" data-tryon-cta>{% t 'site.pdp.tryon_live' %}</a>{% endif %}
+                    {% if photo_tryon %}<a class="btn home-btn-ghost" href="{% url 'website:photo_try_on' product.slug %}" data-photo-tryon>{% t 'site.pdp.tryon_photo' %}</a>{% endif %}
+                </div>
+                {% else %}<p class="pdp-tryon-text mb-0">{% t 'site.pdp.tryon_none' %}</p>{% endif %}
             </div>
-            <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-favorite="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}" aria-pressed="{% if is_favorite %}true{% else %}false{% endif %}">{% if is_favorite %}{% t 'saved.saved' %}{% else %}{% t 'saved.save' %}{% endif %}</button>
-                <form class="d-flex flex-wrap gap-2" data-add-to-look="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}">
-                    <label class="visually-hidden" for="look-pick">{% t 'saved.add_to_look' %}</label>
-                    <select class="form-select form-select-sm w-auto" id="look-pick" name="look"><option value="">{% t 'saved.new_look' %}</option>{% for look in looks %}<option value="{{ look.public_id }}">{{ look.title }}</option>{% endfor %}</select>
-                    <label class="visually-hidden" for="look-title">{% t 'saved.look_title' %}</label>
-                    <input class="form-control form-control-sm w-auto" id="look-title" name="title" maxlength="80" placeholder="{% t 'saved.look_title' %}">
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">{% t 'saved.add_to_look' %}</button>
-                </form>
+            {# Buy-at-brand link hidden by founder decision OQ-15 (2026-12-16); /r/ redirects stay for later. #}
+            <div class="pdp-actions">
+                <button type="button" class="pdp-save" data-favorite="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}" aria-pressed="{% if is_favorite %}true{% else %}false{% endif %}">{% if is_favorite %}{% t 'saved.saved' %}{% else %}{% t 'saved.save' %}{% endif %}</button>
+                <details class="pdp-look"><summary>{% t 'saved.add_to_look' %}</summary>
+                    <form class="pdp-look-form" data-add-to-look="{{ product.public_id }}" data-brand="{{ product.brand.public_id }}">
+                        <label class="visually-hidden" for="look-pick">{% t 'saved.add_to_look' %}</label>
+                        <select class="form-select" id="look-pick" name="look"><option value="">{% t 'saved.new_look' %}</option>{% for look in looks %}<option value="{{ look.public_id }}">{{ look.title }}</option>{% endfor %}</select>
+                        <label class="visually-hidden" for="look-title">{% t 'saved.look_title' %}</label>
+                        <input class="form-control" id="look-title" name="title" maxlength="80" placeholder="{% t 'saved.look_title' %}">
+                        <button type="submit" class="ta-btn-dark">{% t 'saved.add_to_look' %}</button>
+                    </form>
+                </details>
             </div>
             <p class="small text-success" data-engagement-msg role="status" hidden></p>
-            <p class="small text-muted">{% t 'site.pdp.affiliate_disclosure' %}</p>
-            {% if product.description %}<div class="pdp-description mt-4"><h2 class="h5">{% t 'site.pdp.details' %}</h2><p>{{ product.description|linebreaksbr }}</p></div>{% endif %}
-        </div>
+            <ul class="pdp-trust">
+                <li><span aria-hidden="true">&#128274;</span>{% t 'site.home.privacy_note' %}</li>
+                <li><span aria-hidden="true">&#127991;</span>{% t 'site.pdp.affiliate_disclosure' %}</li>
+            </ul>
+            {% if product.description %}<details class="pdp-details" open><summary>{% t 'site.pdp.details' %}</summary><p>{{ product.description|linebreaksbr }}</p></details>{% endif %}
+        </div></div>
     </div>
 </div></section>
-{% if recommended %}<section class="content-inner-3 pt-0"><div class="container">
-    <h2 class="title mb-4">{% t 'site.pdp.recommended' %}</h2>
+{% if more_from_brand %}<section class="home-section"><div class="container">
+    <div class="home-head"><h2 class="home-title home-title-sm">{% t 'site.pdp.more_from' brand=product.brand.name %}</h2><a class="home-more" href="{% url 'website:brand' product.brand.slug %}">{% t 'site.home.see_all' %} <span aria-hidden="true">&rarr;</span></a></div>
+    {% include 'storefront/partials/product_grid.html' with products=more_from_brand %}
+</div></section>{% endif %}
+{% if recommended %}<section class="home-section"><div class="container">
+    <div class="home-head"><h2 class="home-title home-title-sm">{% t 'site.pdp.recommended' %}</h2></div>
     {% include 'storefront/partials/recommended.html' with rows=recommended %}
 </div></section>{% endif %}
 {% endblock %}
