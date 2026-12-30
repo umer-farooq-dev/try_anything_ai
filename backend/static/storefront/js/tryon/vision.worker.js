@@ -66,11 +66,19 @@ function detect(bitmap, time) {
   const result = tracker.detectForVideo(bitmap, time);
   bitmap.close();
   if (kind === 'pose') {
-    const people = result.landmarks?.length ?? 0;
-    if (!people) return { found: false, confidence: 0, light, people };
-    const points = result.landmarks[0].map(({ x, y, visibility }) => ({ x, y, visibility: visibility ?? 0 }));
+    const poses = result.landmarks ?? [];
+    if (!poses.length) return { found: false, confidence: 0, light, people: 0 };
+    // The tallest pose is the shopper. Another pose counts as a second person only when it is at least half as tall:
+    // a small figure (a picture on the wall, someone far behind) must not block the photo.
+    const tall = poses.map((pose) => {
+      const [, top, , bottom] = box(pose);
+      return bottom - top;
+    });
+    const main = tall.indexOf(Math.max(...tall));
+    const people = tall.filter((height) => height >= tall[main] * 0.5).length;
+    const points = poses[main].map(({ x, y, visibility }) => ({ x, y, visibility: visibility ?? 0 }));
     // metric landmarks (origin between the hips) for the 3D garment rig (ADR-038); poses and the photo guide ignore them
-    const world = result.worldLandmarks?.[0]?.map(({ x, y, z }) => ({ x, y, z }));
+    const world = result.worldLandmarks?.[main]?.map(({ x, y, z }) => ({ x, y, z }));
     return { found: true, confidence: 1, light, people, box: box(points), landmarks: points, world };
   }
   if (kind === 'face') {

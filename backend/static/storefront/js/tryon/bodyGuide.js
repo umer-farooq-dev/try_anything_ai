@@ -34,6 +34,7 @@ export function bodyGuide(result, rules) {
   if (height > (upper ? rules.upper_max_height ?? 0.85 : rules.max_height)) return 'guide.step_back';
   if (height < (upper ? rules.upper_min_height ?? 0.4 : rules.min_height)) return 'guide.come_closer';
   if (Math.abs(points[SHOULDERS[0]].y - points[SHOULDERS[1]].y) > rules.level) return 'guide.stand_straight';
+  if (upper) return ''; // tops: arms by the sides are fine, and the hands are often below a laptop camera's frame
   const armsApart = WRISTS.every((wrist, side) => {
     const hand = points[wrist];
     return hand && hand.visibility >= rules.visibility && Math.abs(hand.x - points[HIPS[side]].x) >= rules.arms;
