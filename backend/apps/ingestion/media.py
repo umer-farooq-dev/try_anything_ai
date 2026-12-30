@@ -10,6 +10,7 @@ import hashlib
 import io
 import ipaddress
 import os
+import re
 import socket
 import time
 from dataclasses import dataclass
@@ -22,7 +23,7 @@ from PIL import Image, ImageOps
 from apps.catalog.enums import ImageClass
 from apps.core import storage
 from apps.core.exceptions import RetryableError
-from apps.core.people import count_people
+from apps.core.people import count_people, person_view
 
 from .adapters.base import USER_AGENT
 
@@ -48,6 +49,7 @@ class ImageFile:
     height: int
     image_class: str
     jpeg: bytes  # re-encoded copy without metadata, stored only when the policy allows storing
+    view: str = ""  # ADR-040: FRONT / BACK / SIDE of the garment, "" when unknown
 
 
 # --- Download (docs/09: no internal addresses, size-capped, our honest user agent)
@@ -100,7 +102,18 @@ def download(url: str, *, delay_s: float = 0) -> tuple[bytes, int]:
 # --- Decode and classify
 
 
-def read_image(body: bytes) -> ImageFile:
+BACK_IN_NAME = re.compile(r"(?:^|[^a-z])back(?:[^a-z]|$)")  # "…-back.jpg", "back_1.png"; not "backpack"
+
+
+def view_of(rgb: Image.Image, *, people: int, url: str = "") -> str:
+    """ADR-040: a file named "back" is the back; else the one person's facing (shoulder order); else unknown."""
+    name = urlsplit(url).path.rsplit("/", 1)[-1].lower()
+    if BACK_IN_NAME.search(name):
+        return "BACK"
+    return person_view(rgb) if people == 1 else ""
+
+
+def read_image(body: bytes, url: str = "") -> ImageFile:
     try:
         with Image.open(io.BytesIO(body), formats=FORMATS) as image:
             if image.width * image.height > MAX_PIXELS:
@@ -110,12 +123,14 @@ def read_image(body: bytes) -> ImageFile:
         raise MediaError("not_an_image") from exc
     out = io.BytesIO()
     rgb.save(out, "JPEG", quality=88, optimize=True)  # re-encoded: no EXIF, no polyglot payload
+    people = count_people(rgb)
     return ImageFile(
         sha256=hashlib.sha256(body).hexdigest(),
         width=rgb.width,
         height=rgb.height,
-        image_class=classify(rgb, people=count_people(rgb)),
+        image_class=classify(rgb, people=people),
         jpeg=out.getvalue(),
+        view=view_of(rgb, people=people, url=url),
     )
 
 

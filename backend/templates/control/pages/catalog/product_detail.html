@@ -57,7 +57,7 @@
             {% endfor %}{% empty %}<tr><td colspan="6" class="text-center text-muted py-3">{% t 'control.catalog.no_offers' %}</td></tr>{% endfor %}</tbody>
         </table></div></div></div>
         <div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.catalog.media' %}</h4></div><div class="card-body pt-0"><div class="table-responsive"><table class="table mb-0 align-middle small">
-            <thead class="table-light"><tr><th scope="col">{% t 'control.catalog.media_role' %}</th><th scope="col">{% t 'control.catalog.image_class' %}</th><th scope="col">{% t 'control.catalog.size_px' %}</th><th scope="col">{% t 'control.catalog.rights' %}</th><th scope="col"></th></tr></thead>
+            <thead class="table-light"><tr><th scope="col">{% t 'control.catalog.media_role' %}</th><th scope="col">{% t 'control.catalog.image_class' %}</th><th scope="col">{% t 'control.catalog.media_view' %}</th><th scope="col">{% t 'control.catalog.size_px' %}</th><th scope="col">{% t 'control.catalog.rights' %}</th><th scope="col"></th></tr></thead>
             <tbody>{% for media in product.media.all %}
                 <tr>
                     <td>{% with key='catalog.media_role.'|add:media.role %}{% t key %}{% endwith %}</td>
@@ -66,11 +66,16 @@
                         <button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.catalog.set' %}</button></form>
                         {% else %}{% with key='catalog.image_class.'|add:media.image_class %}{% t key %}{% endwith %}{% endif %}
                         <div class="text-muted">{% if media.image_class_manual %}{% t 'control.catalog.class_by_staff' %}{% else %}{% t 'control.catalog.class_by_classifier' %}{% endif %}</div></td>
+                    <td>{% if can_edit %}<form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="view"><input type="hidden" name="media" value="{{ media.public_id }}">
+                        <select class="form-select form-select-sm" name="view" aria-label="{% t 'control.catalog.media_view' %}">{% for value in media_views %}{% with key='catalog.media_view.'|add:value %}<option value="{{ value }}"{% if value == media.view %} selected{% endif %}>{% t key %}</option>{% endwith %}{% endfor %}</select>
+                        <button class="btn btn-sm btn-outline-primary" type="submit">{% t 'control.catalog.set' %}</button></form>
+                        {% else %}{% with key='catalog.media_view.'|add:media.view %}{% t key %}{% endwith %}{% endif %}
+                        <div class="text-muted">{% if media.view_manual %}{% t 'control.catalog.class_by_staff' %}{% else %}{% t 'control.catalog.view_by_detector' %}{% endif %}</div></td>
                     <td>{{ media.width }} × {{ media.height }}</td>
                     <td>{% with key='catalog.rights.'|add:media.rights_status %}{% t key %}{% endwith %}</td>
                     <td><a href="{{ media.source_url }}" target="_blank" rel="noopener noreferrer">{% t 'control.catalog.open_source' %}</a></td>
                 </tr>
-            {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">{% t 'control.catalog.no_media' %}</td></tr>{% endfor %}</tbody>
+            {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">{% t 'control.catalog.no_media' %}</td></tr>{% endfor %}</tbody>
         </table></div></div></div>
         {% include 'control/pages/catalog/_translation_card.html' with tab=translation %}
         {% if product.dimensions.all %}<div class="card"><div class="card-header"><h4 class="card-title mb-0">{% t 'control.catalog.dimensions' %}</h4></div><div class="card-body"><dl class="row mb-0">{% for dimension in product.dimensions.all %}{% with key='catalog.dimension.'|add:dimension.key %}<dt class="col-6 fw-normal text-muted">{% t key %}</dt><dd class="col-6">{{ dimension.value_mm }}</dd>{% endwith %}{% endfor %}</dl></div></div>{% endif %}

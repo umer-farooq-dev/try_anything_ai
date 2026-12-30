@@ -100,6 +100,13 @@ class GarmentTextureStatus(models.TextChoices):
     PUBLISHED = "PUBLISHED"
 
 
+class PhotoViews(models.TextChoices):
+    """ADR-040: what one photo try-on makes — the front only, or the front and the back."""
+
+    FRONT = "FRONT", "Front only"
+    FRONT_BACK = "FRONT_BACK", "Front and back"
+
+
 class AiProviderKind(models.TextChoices):
     """External photo try-on APIs the founder can switch on in the console (keys encrypted, ADR-031/ADR-039)."""
 

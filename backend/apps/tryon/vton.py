@@ -32,7 +32,7 @@ from apps.core.subjects import Subject
 from apps.subscriptions.features import PRIORITY_QUEUE, TRYON_PHOTO
 from apps.subscriptions.services import entitlements, usage
 
-from .enums import UPLOAD_TYPES, JobError, JobStatus, RejectReason, ResultAction, UploadStatus
+from .enums import UPLOAD_TYPES, JobError, JobStatus, PhotoViews, RejectReason, ResultAction, UploadStatus
 from .models import TryOnJob, TryOnResult, VtonSettings, VtonUpload
 from .providers.base import InferenceError, InferenceProvider, StorageRef
 from .providers.gemini import GeminiProvider
@@ -61,18 +61,22 @@ HOSTED: dict[str, Callable[..., InferenceProvider]] = {
 }
 
 
-def provider_for(row: VtonSettings) -> InferenceProvider:
-    """Photo try-on runs on the provider chosen in the console: Google Gemini, or our gpu_service (assets.provider)."""
+BACK_PROVIDERS = {"GEMINI", "OPENAI"}  # ADR-040: generative image edits that can show the person from behind
+
+
+def provider_for(row: VtonSettings, prompt: str = "") -> InferenceProvider:
+    """Photo try-on runs on the provider chosen in the console: Google Gemini, or our gpu_service (assets.provider).
+    `prompt` replaces the provider's own prompt (the back picture, ADR-040)."""
     if row.provider == "GEMINI":
         return GeminiProvider(api_key=crypto.decrypt(row.gemini_api_key_encrypted) if row.has_gemini_key else "",
-                              model=row.gemini_model, prompt=row.gemini_prompt,
+                              model=row.gemini_model, prompt=prompt or row.gemini_prompt,
                               timeout=row.gemini_timeout_seconds)  # fmt: skip
     if row.provider in HOSTED:  # ADR-039: OpenAI, FLUX VTO, FASHN (System settings → AI providers)
         from .services import ai_provider
 
         api = ai_provider(row.provider)
         return HOSTED[row.provider](api_key=crypto.decrypt(api.api_key_encrypted) if api.has_key else "",
-                                    model=api.model, prompt=api.prompt, timeout=api.timeout_seconds,
+                                    model=api.model, prompt=prompt or api.prompt, timeout=api.timeout_seconds,
                                     options=api.options)  # fmt: skip
     return assets.provider()
 
@@ -137,11 +141,16 @@ def licence_ready(row: VtonSettings) -> bool:
     return not model or assets.licence_block("VTON", model, "api", "") == ""
 
 
+def makes_back(row: VtonSettings) -> bool:
+    """ADR-040: "Front and back" is chosen and the provider can show a person from behind (Gemini, OpenAI)."""
+    return row.views == PhotoViews.FRONT_BACK and row.provider in BACK_PROVIDERS
+
+
 def expected_job_cost(row: VtonSettings) -> Decimal:
     per_image = cost_per_image(row)
     if per_image is None:
         return row.expected_gpu_seconds * row.gpu_price_per_second
-    return per_image * row.images_per_tryon
+    return per_image * (2 if makes_back(row) else 1)
 
 
 def _delete_object(purpose: str, key: str) -> None:
@@ -420,7 +429,7 @@ def _finish(job: TryOnJob, status: str, error: str = "") -> bool:
 def run_job(job_pk: int) -> TryOnJob:
     """The gpu-vton task: QUEUED → RUNNING → POSTPROCESSING → SUCCEEDED; TIMEOUT / PROVIDER_DOWN go back to the
     queue until `max_attempts`, then FAILED (usage released)."""
-    job = TryOnJob.objects.select_related("upload", "garment_media", "variant").get(pk=job_pk)
+    job = TryOnJob.objects.select_related("upload", "garment_media", "variant", "product").get(pk=job_pk)
     now = timezone.now()
     if not TryOnJob.objects.filter(pk=job.pk, status=J.QUEUED).update(
         status=J.RUNNING, attempts=job.attempts + 1, started_at=now, progress=PROGRESS[J.RUNNING], updated_at=now
@@ -431,9 +440,6 @@ def run_job(job_pk: int) -> TryOnJob:
     if job.upload.status != U.VALIDATED or job.upload.expires_at <= now:
         _finish(job, J.FAILED, JobError.INVALID_INPUT)
         return job
-    count = max(1, min(3, row.images_per_tryon))
-    outputs = [StorageRef(RESULTS, storage.object_key(RESULTS, f"{job.public_id}-result{'' if n == 1 else f'-{n}'}",
-                                                      "jpg"), "image/jpeg") for n in range(1, count + 1)]  # fmt: skip
     test = job.provider == TestModeProvider.name
     person = StorageRef(UPLOADS, job.upload.object_key, "image/jpeg")
     made: list[StorageRef] = []
@@ -441,9 +447,9 @@ def run_job(job_pk: int) -> TryOnJob:
     try:
         if not test and assets.active_model("VTON") is None:
             raise InferenceError("LICENCE_BLOCKED", "no VTON model cleared for commercial use")
-        garment = assets.media_ref(job.garment_media, f"{job.public_id}-garment")
-        for number, output in enumerate(outputs, start=1):
-            provider = TestModeProvider(index=number) if test else provider_for(row)
+        pictures = _pictures(job, row, test)
+        for output, garment, prompt, label in pictures:
+            provider = TestModeProvider(label=label) if test else provider_for(row, prompt)
             try:
                 result = provider.vton(person=person, garment=garment, garment_type=job.garment_type, output=output)
                 if not test and (reason := assets.licence_block("VTON", result.model, result.model_version,
@@ -452,15 +458,16 @@ def run_job(job_pk: int) -> TryOnJob:
             except InferenceError:
                 if not made:
                     raise
-                _delete_object(RESULTS, output.key)  # pictures 2–3 are extras: keep what was made
-                logger.warning("vton.extra_picture_failed", job=job.public_id, number=number)
+                _delete_object(RESULTS, output.key)  # the back is an extra: keep the front
+                logger.warning("vton.back_picture_failed", job=job.public_id)
                 break
             made.append(output)
             seconds += Decimal(str(result.gpu_seconds))
     except InferenceError as error:
-        for output in outputs:
+        front = StorageRef(RESULTS, _result_key(job, "FRONT"), "image/jpeg")
+        for output in [front, StorageRef(RESULTS, _result_key(job, "BACK"), "image/jpeg")]:
             _delete_object(RESULTS, output.key)
-        return _failed(job, error, row, outputs[0])
+        return _failed(job, error, row, front)
     version = f"{result.model}@{result.model_version}" if made else ""
     TryOnJob.objects.filter(pk=job.pk).update(provider=provider.name, model_version=version, gpu_seconds=seconds)
     if not TryOnJob.objects.filter(pk=job.pk, status=J.RUNNING).update(status=J.POSTPROCESSING,
@@ -476,6 +483,28 @@ def run_job(job_pk: int) -> TryOnJob:
     else:
         cost = per_image * len(made)
     return _store_result(job, made, cost, row)
+
+
+def _result_key(job: TryOnJob, view: str) -> str:
+    return storage.object_key(RESULTS, f"{job.public_id}-result{'' if view == 'FRONT' else '-back'}", "jpg")
+
+
+def _pictures(job: TryOnJob, row: VtonSettings, test: bool) -> list[tuple[StorageRef, StorageRef, str, str]]:
+    """ADR-040 → [(output, garment picture, prompt override, test label)]: the front, then the back when chosen. The
+    back uses the brand's own back photo when the product has one, else the front photo and the "show the back"
+    prompt."""
+    front = assets.media_ref(job.garment_media, f"{job.public_id}-garment")
+    out = [(StorageRef(RESULTS, _result_key(job, "FRONT"), "image/jpeg"), front, "", "FRONT")]
+    if not (makes_back(row) or (test and row.views == PhotoViews.FRONT_BACK)):
+        return out
+    back_media = catalog.garment_media(job.product, job.variant, view="BACK")
+    back_out = StorageRef(RESULTS, _result_key(job, "BACK"), "image/jpeg")
+    if back_media is not None:
+        back = assets.media_ref(back_media, f"{job.public_id}-garment-back")
+        out.append((back_out, back, row.back_prompt, "BACK - brand back photo"))
+    else:
+        out.append((back_out, front, row.back_guess_prompt, "BACK - AI shows the back"))
+    return out
 
 
 def _failed(job: TryOnJob, error: InferenceError, row: VtonSettings, output: StorageRef) -> TryOnJob:
@@ -546,8 +575,12 @@ def result_url(result: TryOnResult) -> str:
 
 
 def result_urls(result: TryOnResult) -> list[str]:
-    """Every picture of the try-on (ADR-040), the first one first; each a 5-minute signed link."""
+    """Every picture of the try-on (ADR-040): the front, then the back if made; each a 5-minute signed link."""
     return [storage.signed_get(RESULTS, key) for key in [result.object_key, *result.extra_keys]]
+
+
+def result_views(result: TryOnResult) -> list[str]:
+    return [PhotoViews.FRONT.value, *["BACK" for _ in result.extra_keys]]
 
 
 def live_result(job: TryOnJob) -> TryOnResult | None:

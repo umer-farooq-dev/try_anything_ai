@@ -109,6 +109,15 @@ class ImageClass(models.TextChoices):
     UNKNOWN = "UNKNOWN"
 
 
+class MediaView(models.TextChoices):
+    """ADR-040: which side of the garment a product photo shows (photo try-on uses BACK for the back picture)."""
+
+    FRONT = "FRONT"
+    BACK = "BACK"
+    SIDE = "SIDE"
+    UNKNOWN = "UNKNOWN"
+
+
 class RightsStatus(models.TextChoices):
     UNKNOWN = "UNKNOWN"
     PENDING = "PENDING"

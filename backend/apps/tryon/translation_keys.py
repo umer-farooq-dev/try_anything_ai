@@ -169,6 +169,8 @@ KEYS = {
     "outside AI service, only for this picture.",
     "tryon.photo.external_agree": "I agree that my photo is sent to {company} to make my preview",
     "tryon.photo.external_needed": "Please agree that your photo may be sent to {company}.",
+    "tryon.photo.view.FRONT": "Front",
+    "tryon.photo.view.BACK": "Back",
     "tryon.photo.test_mode": "Test mode (staff only): no AI service is called and nothing is charged. You get test "
     "pictures.",
     "tryon.photo.voice": "Voice guide",

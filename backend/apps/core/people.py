@@ -17,8 +17,7 @@ POSE_MODEL_URL = (
 POSE_MODEL_SHA256 = "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a"
 
 
-def count_people(image: Image.Image) -> int:
-    """0, 1 or 2 (two or more)."""
+def _poses(image: Image.Image, num_poses: int) -> list:
     os.environ.setdefault("GLOG_minloglevel", "2")  # MediaPipe's native INFO/WARNING lines flood worker logs
     from mediapipe import Image as MpImage
     from mediapipe import ImageFormat
@@ -27,13 +26,34 @@ def count_people(image: Image.Image) -> int:
     options = vision.PoseLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=str(ensure_pose_model())),
         running_mode=vision.RunningMode.IMAGE,
-        num_poses=2,
+        num_poses=num_poses,
     )
     # A landmarker per image (~0.1 s); a cached one breaks at interpreter exit.
     with vision.PoseLandmarker.create_from_options(options) as landmarker:
         rgb = image.convert("RGB")
         result = landmarker.detect(MpImage(image_format=ImageFormat.SRGB, data=np.ascontiguousarray(rgb)))
-    return len(result.pose_landmarks)
+    return result.pose_landmarks
+
+
+def count_people(image: Image.Image) -> int:
+    """0, 1 or 2 (two or more)."""
+    return len(_poses(image, 2))
+
+
+SIDE_SHOULDER_GAP = 0.04  # shoulders closer than this share of the picture width: a side view
+
+
+def person_view(image: Image.Image) -> str:
+    """ADR-040: which way the one person in a product photo faces — "FRONT", "BACK", "SIDE" or "" (no person).
+    Facing the camera, the person's left shoulder (landmark 11) is on the picture's right; seen from behind it is on
+    the left. Checked on the imported catalogue: the only back photo was the only one with the order reversed."""
+    poses = _poses(image, 1)
+    if not poses:
+        return ""
+    left, right = poses[0][11], poses[0][12]
+    if abs(left.x - right.x) < SIDE_SHOULDER_GAP:
+        return "SIDE"
+    return "FRONT" if left.x > right.x else "BACK"
 
 
 def ensure_pose_model() -> Path:

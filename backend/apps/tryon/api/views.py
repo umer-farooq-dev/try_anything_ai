@@ -393,7 +393,8 @@ class VariantIn(serializers.Serializer):
 class ResultOut(serializers.Serializer):
     id = serializers.CharField(source="public_id")
     url = serializers.SerializerMethodField()
-    urls = serializers.SerializerMethodField()  # ADR-040: all 1–3 pictures, `url` first
+    urls = serializers.SerializerMethodField()  # ADR-040: the front picture, then the back when one was made
+    views = serializers.SerializerMethodField()  # "FRONT" / "BACK" for each of `urls`
     expires_at = serializers.DateTimeField()
 
     def get_url(self, result) -> str:
@@ -401,6 +402,9 @@ class ResultOut(serializers.Serializer):
 
     def get_urls(self, result) -> list[str]:
         return vton.result_urls(result)
+
+    def get_views(self, result) -> list[str]:
+        return vton.result_views(result)
 
 
 class JobOut(serializers.Serializer):
