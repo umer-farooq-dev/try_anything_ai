@@ -22,6 +22,7 @@ from apps.catalog.enums import (
     GarmentType,
     Gender,
     ImageClass,
+    MediaView,
     ProductStatus,
     TryOnMode,
 )
@@ -320,7 +321,11 @@ def product_detail(request, public_id):
         if not request.user.has_perm("catalog.change_product"):
             raise PermissionDenied
         try:
-            if request.POST.get("action") == "image_class":
+            if request.POST.get("action") == "view":  # ADR-040 front/back of the garment
+                media = get_object_or_404(product.media, public_id=request.POST.get("media", ""))
+                catalog_services.set_media_view(media=media, view=request.POST.get("view", ""), actor=request.user,
+                                                request=request)  # fmt: skip
+            elif request.POST.get("action") == "image_class":
                 media = get_object_or_404(product.media, public_id=request.POST.get("media", ""))
                 catalog_services.set_image_class(
                     media=media, image_class=request.POST.get("image_class", ""), actor=request.user, request=request
@@ -352,6 +357,7 @@ def product_detail(request, public_id):
         "categories": catalog.console_categories(),
         "genders": Gender.values,
         "image_classes": ImageClass.values,
+        "media_views": MediaView.values,
         "next_statuses": catalog_services.STAFF_TRANSITIONS.get(product.status, []),
         "can_edit": request.user.has_perm("catalog.change_product"),
         "translation": _translation_tab(request, "product", product),

@@ -1,6 +1,6 @@
 // Dress photo try-on (P8-T09/T10, docs/07 F3): consent → camera with the body guide → countdown → photo → signed
-// upload straight to private storage → job on our GPU server → private result (5-minute link). Colour switch reuses
-// the same photo. The camera picture stays in this page until the shopper chooses "Use this photo".
+// upload straight to private storage → job → private pictures: the front, and the back when the console asks for it
+// (5-minute links). Colour switch reuses the same photo. The camera picture stays in this page until the shopper chooses "Use this photo".
 
 import { api, ApiError } from '../api.js';
 import { track } from '../analytics.js';
@@ -208,12 +208,23 @@ async function runJob(start) {
   show('[data-photo-working]', false);
   if (done.status === 'SUCCEEDED' && done.result) {
     const box = $('[data-photo-results]');
-    box.replaceChildren(...(done.result.urls?.length ? done.result.urls : [done.result.url]).map((url) => {
+    const urls = done.result.urls?.length ? done.result.urls : [done.result.url];
+    const views = done.result.views ?? [];
+    box.replaceChildren(...urls.map((url, index) => {
+      const figure = document.createElement('figure');
+      figure.className = 'photo-result-item';
       const image = document.createElement('img');
       image.className = 'photo-result';
       image.alt = box.dataset.alt || '';
       image.src = url;
-      return image;
+      figure.append(image);
+      if (urls.length > 1) {
+        const caption = document.createElement('figcaption');
+        caption.className = 'small text-muted mt-1';
+        caption.textContent = t(`tryon.photo.view.${views[index] || 'FRONT'}`);
+        figure.append(caption);
+      }
+      return figure;
     }));
     state.result = done.result.id;
     show('[data-photo-result]', true);

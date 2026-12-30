@@ -14,6 +14,7 @@ _ENUMS = {
     "color": enums.ColorFamily,
     "media_role": enums.MediaRole,
     "image_class": enums.ImageClass,
+    "media_view": enums.MediaView,
     "rights": enums.RightsStatus,
     "dimension": enums.DimensionKey,
     "duplicate_reason": enums.DuplicateReason,

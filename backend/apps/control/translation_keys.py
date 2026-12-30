@@ -492,6 +492,8 @@ KEYS = {
     "control.catalog.set": "Set",
     "control.catalog.class_by_staff": "Set by staff",
     "control.catalog.class_by_classifier": "Automatic",
+    "control.catalog.media_view": "Garment side",
+    "control.catalog.view_by_detector": "Automatic (file name or pose)",
     "control.catalog.size_px": "Size (px)",
     "control.catalog.rights": "Rights",
     "control.catalog.no_media": "No images.",
@@ -1361,9 +1363,23 @@ KEYS = {
     "control.photo.enabled": "Photo try-on on",
     "control.photo.enabled_help": "Keep it off until the model licence, quality and cost checks pass.",
     "control.photo.cost_help": "Costs are in {currency}. A daily cap of 0 means no cap. The cap counts today's "
-    "pictures plus the try-ons still running: AI services cost their price per picture times the pictures per "
-    "try-on; our GPU server costs its seconds times the GPU price. One try-on uses one try-on of the shopper's plan, "
-    "however many pictures it makes.",
+    "pictures plus the try-ons still running: AI services cost their price per picture (twice with front and "
+    "back); our GPU server costs its seconds times the GPU price.",
+    "control.photo.views": "Pictures per try-on",
+    "control.photo.views.FRONT": "Front only",
+    "control.photo.views.FRONT_BACK": "Front and back",
+    "control.photo.views_help": "Front and back makes two pictures per try-on (two pictures charged by the AI service, "
+    "one try-on of the shopper's plan). The back uses the product's own back photo when it has one (marked "
+    '"Back" under Catalog → product → Images, found automatically), otherwise the AI shows the back from the '
+    "front photo. Only Google Gemini and OpenAI can make the back; FLUX VTO, FASHN and our GPU server make the front "
+    "only.",
+    "control.photo.views_front_only": "The provider chosen below makes the front only.",
+    "control.photo.back_prompt": "Back prompt (product has a back photo)",
+    "control.photo.back_prompt_help": "Sent with the shopper's photo and the product's back photo. {garment_type} is "
+    "replaced by the garment type.",
+    "control.photo.back_guess_prompt": "Back prompt (no back photo)",
+    "control.photo.back_guess_prompt_help": "Sent with the shopper's photo and the product's front photo, so the AI "
+    "shows the back itself. {garment_type} is replaced by the garment type.",
     "control.photo.test_mode": "Staff test mode",
     "control.photo.test_mode_help": "Free: staff accounts (signed in) get test pictures — your photo with the product "
     "in a corner — and no AI service is called. Works even while photo try-on is off; shoppers never see it.",
@@ -1384,7 +1400,6 @@ KEYS = {
     "control.photo.setting.capture_max_px": "Photo size (px, long side)",
     "control.photo.setting.expected_gpu_seconds": "Expected GPU seconds per result",
     "control.photo.setting.daily_gpu_spend_cap": "Daily spend cap (GPU and AI services)",
-    "control.photo.setting.images_per_tryon": "Pictures per try-on (1–3)",
     "control.photo.setting.gemini_cost_per_image": "Gemini price per picture",
     "control.photo.setting.gpu_price_per_second": "GPU price per second",
     "control.photo.setting.guide_min_height": "Body at least (share of frame)",

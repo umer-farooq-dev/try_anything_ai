@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.localization.enums import TranslationStatus
 
-from .enums import BrandStatus, DimensionKey, ProductStatus, RightsStatus
+from .enums import BrandStatus, DimensionKey, MediaView, ProductStatus, RightsStatus
 from .models import (
     Brand,
     BrandCategory,
@@ -486,15 +486,17 @@ def colors_of(product_ids) -> dict[int, set[str]]:
 GARMENT_CLASSES = ("CLEAN_PRODUCT", "ON_MODEL")  # P8-T04 preference order
 
 
-def garment_media(product, variant) -> ProductMedia | None:
+def garment_media(product, variant, view: str = "FRONT") -> ProductMedia | None:
     """P8-T04: the variant's best image for photo try-on — CLEAN_PRODUCT before ON_MODEL, the variant's own images
-    before the product's, display rights approved."""
+    before the product's, display rights approved. ADR-040: the front picture never uses a photo of the garment's
+    back; view="BACK" returns only such a photo (None when the brand has none)."""
     rows = ProductMedia.objects.filter(
         Q(variant=None) | Q(variant=variant),
         product=product,
         rights_status=RightsStatus.APPROVED,
         image_class__in=GARMENT_CLASSES,
     )
+    rows = rows.filter(view=MediaView.BACK) if view == MediaView.BACK else rows.exclude(view=MediaView.BACK)
     rank = GARMENT_CLASSES.index
     ranked = sorted(rows, key=lambda m: (m.variant_id is None, rank(m.image_class), m.sort_order, m.pk))
     return ranked[0] if ranked else None

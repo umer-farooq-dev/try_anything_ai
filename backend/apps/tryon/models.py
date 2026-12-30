@@ -19,6 +19,7 @@ from .enums import (
     GarmentTextureStatus,
     JobError,
     JobStatus,
+    PhotoViews,
     RejectReason,
     ResultAction,
     SessionStatus,
@@ -57,6 +58,25 @@ def default_gemini_prompt() -> str:
         "garment: keep its colour, print, embroidery, length and cut. Keep the person's face, skin, hair, body "
         "shape, pose and the background unchanged. Photorealistic, natural fabric drape and folds, correct "
         "lighting. Return one image only."
+    )
+
+
+def default_back_prompt() -> str:
+    return (
+        "The first image is a person seen from the front, the second image shows the BACK of a {garment_type}. "
+        "Show the same person seen from behind, wearing exactly this garment: keep the colour, print, embroidery, "
+        "length and cut shown in the second image. Keep the person's hair, skin, body shape, height and the "
+        "background. Photorealistic, natural fabric drape and folds, correct lighting. Return one image only."
+    )
+
+
+def default_back_guess_prompt() -> str:
+    return (
+        "The first image is a person seen from the front, the second image shows the FRONT of a {garment_type}. "
+        "Show the same person seen from behind, wearing this garment. Keep its colour, fabric, length and cut. Do "
+        "not copy prints, logos or embroidery from the front onto the back unless they clearly wrap around; a plain "
+        "back is most likely. Keep the person's hair, skin, body shape, height and the background. Photorealistic, "
+        "natural fabric drape and folds, correct lighting. Return one image only."
     )
 
 
@@ -267,7 +287,7 @@ class TryOnResult(PublicIdMixin, BaseModel):
     upload = models.ForeignKey(VtonUpload, on_delete=models.CASCADE, related_name="results")
     variant = models.ForeignKey("catalog.Variant", on_delete=models.CASCADE, related_name="+")
     object_key = models.CharField(max_length=300)  # private-results
-    extra_keys = models.JSONField(default=list, blank=True)  # ADR-040: pictures 2 and 3 of the same try-on
+    extra_keys = models.JSONField(default=list, blank=True)  # ADR-040: [the back picture] when one was made
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()
     quality_score = models.SmallIntegerField(null=True, blank=True)
@@ -323,8 +343,11 @@ class VtonSettings(models.Model):
     gemini_prompt = models.TextField(default=default_gemini_prompt)
     gemini_timeout_seconds = models.PositiveSmallIntegerField(default=120)
     gemini_cost_per_image = models.DecimalField(max_digits=8, decimal_places=4, default=Decimal("0.0400"))
-    # ADR-040: pictures made per try-on (one usage), and the free staff-only test mode that calls no AI service.
-    images_per_tryon = models.PositiveSmallIntegerField(default=1)
+    # ADR-040: front only, or front and back (one usage); the back uses the brand's back photo when it has one,
+    # else the AI shows the back from the front photo. Test mode: free staff-only pictures, no AI service called.
+    views = models.CharField(max_length=10, choices=PhotoViews.choices, default=PhotoViews.FRONT)
+    back_prompt = models.TextField(default=default_back_prompt)
+    back_guess_prompt = models.TextField(default=default_back_guess_prompt)
     test_mode = models.BooleanField(default=False)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")  # fmt: skip

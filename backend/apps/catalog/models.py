@@ -24,6 +24,7 @@ from .enums import (
     Gender,
     ImageClass,
     MediaRole,
+    MediaView,
     ProductStatus,
     RightsStatus,
     TryOnMode,
@@ -189,6 +190,8 @@ class ProductMedia(PublicIdMixin, BaseModel):
     role = models.CharField(max_length=7, choices=MediaRole.choices, default=MediaRole.GALLERY)
     image_class = models.CharField(max_length=13, choices=ImageClass.choices, default=ImageClass.UNKNOWN)
     image_class_manual = models.BooleanField(default=False)  # set by staff; the classifier leaves it alone
+    view = models.CharField(max_length=7, choices=MediaView.choices, default=MediaView.UNKNOWN)  # ADR-040
+    view_manual = models.BooleanField(default=False)  # set by staff; the detector leaves it alone
     source_url = models.URLField(max_length=2000)
     object_key = models.CharField(max_length=300, blank=True)  # stored copy, only if rights allow storing
     sha256 = models.CharField(max_length=64, db_index=True)

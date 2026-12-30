@@ -1,6 +1,6 @@
 """ADR-040 staff test mode: a free stand-in for the photo try-on API. It calls no AI service; the "result" is the
 staff member's own photo with the garment picture in a corner and a TEST band, so the whole flow (camera → upload →
-job → 1–3 pictures on the page) can be checked on the live site without cost."""
+job → front (and back) pictures on the page) can be checked on the live site without cost."""
 
 import io
 import time
@@ -23,8 +23,8 @@ class TestModeProvider(InferenceProvider):
     name = "test"
     __test__ = False  # not a pytest class
 
-    def __init__(self, index: int = 1):
-        self.index = index
+    def __init__(self, label: str = "FRONT"):
+        self.label = label
 
     def vton(self, *, person, garment, garment_type, output) -> InferenceResult:
         started = time.monotonic()
@@ -40,7 +40,7 @@ class TestModeProvider(InferenceProvider):
         band = max(28, picture.height // 18)
         draw = ImageDraw.Draw(picture)
         draw.rectangle((0, 0, picture.width, band), fill=(200, 30, 30))
-        draw.text((margin, band // 4), f"TEST MODE - no AI - picture {self.index}", fill="white",
+        draw.text((margin, band // 4), f"TEST MODE - no AI - {self.label}", fill="white",
                   font_size=max(12, band // 2))  # fmt: skip
         out = io.BytesIO()
         picture.save(out, "JPEG", quality=85)

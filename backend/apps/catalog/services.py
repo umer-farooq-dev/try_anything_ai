@@ -33,6 +33,7 @@ from .enums import (
     Gender,
     ImageClass,
     MediaRole,
+    MediaView,
     ProductStatus,
     RightsStatus,
     TryOnMode,
@@ -535,7 +536,14 @@ def _upsert_media(product: Product, variant: Variant, urls: list[str], media_all
 
 @transaction.atomic
 def record_media_file(
-    *, media: ProductMedia, sha256: str, width: int, height: int, image_class: str, object_key: str = ""
+    *,
+    media: ProductMedia,
+    sha256: str,
+    width: int,
+    height: int,
+    image_class: str,
+    object_key: str = "",
+    view: str = "",
 ) -> bool:
     """What the media task found for one image. → False when the file repeats another image of the same
     product: that row is dropped (docs/04 ProductMedia `sha256` dedupe). A staff image class stays."""
@@ -546,7 +554,9 @@ def record_media_file(
     media.object_key = object_key or media.object_key
     if not media.image_class_manual:
         media.image_class = image_class
-    media.save(update_fields=["sha256", "width", "height", "object_key", "image_class", "updated_at"])
+    if view and not media.view_manual:
+        media.view = view
+    media.save(update_fields=["sha256", "width", "height", "object_key", "image_class", "view", "updated_at"])
     return True
 
 
@@ -574,6 +584,17 @@ def set_image_class(*, media: ProductMedia, image_class: str, actor, request=Non
     media.save(update_fields=["image_class", "image_class_manual", "updated_at"])
     _audit("media.image_class_set", media, actor, before=before, after={"image_class": image_class},
            request=request)  # fmt: skip
+    return media
+
+
+def set_media_view(*, media: ProductMedia, view: str, actor, request=None) -> ProductMedia:
+    """Staff override of the front/back detector (ADR-040); later checks keep it."""
+    if view not in MediaView.values:
+        raise _invalid("view")
+    before = {"view": media.view, "manual": media.view_manual}
+    media.view, media.view_manual = view, True
+    media.save(update_fields=["view", "view_manual", "updated_at"])
+    _audit("media.view_set", media, actor, before=before, after={"view": view}, request=request)
     return media
 
 

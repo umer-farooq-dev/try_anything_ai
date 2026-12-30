@@ -655,7 +655,7 @@ def _fetch_media(run: ImportRun, source: MerchantSource, *, every: bool) -> None
     for item in catalog_selectors.source_media(source=source, pending_only=not every):
         try:
             body, status = media.download(item.source_url, delay_s=float(source.download_delay_s))
-            image = media.read_image(body)
+            image = media.read_image(body, url=item.source_url)
         except media.MediaError as error:
             _count_http(run, error.status)
             if error.code == "gone":
@@ -672,7 +672,7 @@ def _fetch_media(run: ImportRun, source: MerchantSource, *, every: bool) -> None
         key = media.store_copy(item.public_id, image.jpeg) if source.policy.media_store_allowed else ""
         catalog_services.record_media_file(
             media=item, sha256=image.sha256, width=image.width, height=image.height,
-            image_class=image.image_class, object_key=key,
+            image_class=image.image_class, object_key=key, view=image.view,
         )  # fmt: skip
         counts["media_checked"] += 1
         touched[item.product_id] = item.product
