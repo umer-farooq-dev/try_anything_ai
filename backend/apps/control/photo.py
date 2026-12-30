@@ -9,11 +9,15 @@ from django.shortcuts import redirect, render
 from waffle.models import Switch
 
 from apps.core import crypto
+from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
+from apps.tryon import services as tryon_services
 from apps.tryon import vton
+from apps.tryon.models import PHOTO_PROVIDERS
+from apps.tryon.services import AI_PROVIDER_DEFAULTS
 
 from .access import staff_required
-from .assets import _say
+from .assets import _error_key, _say
 
 DAYS = (1, 7, 30)
 INTS = {"max_upload_mb": (1, 20), "min_side_px": (256, 2048), "max_pixels": (1_000_000, 100_000_000),
@@ -32,7 +36,7 @@ TEXTS = ("provider", "gemini_model", "gemini_prompt")  # the API key is write-on
 
 def _gemini(row, data) -> None:
     """Provider choice and the Gemini key/model/prompt; a new key is stored encrypted (ADR-031)."""
-    if data.get("provider", row.provider) not in ("GPU_SERVICE", "GEMINI"):
+    if data.get("provider", row.provider) not in dict(PHOTO_PROVIDERS):
         raise ValueError("provider")
     model, prompt = data.get("gemini_model", "").strip(), data.get("gemini_prompt", "").strip()
     if not model or len(model) > 80 or not model.replace("-", "").replace(".", "").replace("_", "").isalnum():
@@ -44,6 +48,8 @@ def _gemini(row, data) -> None:
     row.provider, row.gemini_model, row.gemini_prompt = data.get("provider", row.provider), model, prompt
     if row.provider == "GEMINI" and not row.has_gemini_key:
         raise ValueError("gemini_api_key")
+    if row.provider in AI_PROVIDER_DEFAULTS and not tryon_services.ai_provider(row.provider).has_key:
+        raise ValueError("ai_provider_key")  # set the key first in System settings → AI providers
 
 
 @staff_required("tryon.view_tryonjob")
@@ -74,8 +80,10 @@ def settings_page(request):
             if row.guide_min_height >= row.guide_max_height:
                 raise ValueError("guide_max_height")
             _gemini(row, request.POST)
-        except (ValueError, InvalidOperation):
-            _say(request, messages.ERROR, "control.assets.error.invalid")
+        except (ValueError, InvalidOperation) as exc:
+            missing_key = str(exc) == "ai_provider_key"
+            _say(request, messages.ERROR, "control.photo.error.ai_provider_key" if missing_key
+                 else "control.assets.error.invalid")  # fmt: skip
             return redirect("control:photo_settings")
         row.updated_by = request.user
         row.save()
@@ -91,4 +99,30 @@ def settings_page(request):
     fields += [(name, low, high, getattr(row, name), "0.000001" if name == "gpu_price_per_second" else "0.01")
                for name, (low, high) in DECIMALS.items()]  # fmt: skip
     return render(request, "control/pages/tryon/photo_settings.html",
-                  {"fields": fields, "enabled": waffle.switch_is_active(vton.SWITCH), "row": row})  # fmt: skip
+                  {"fields": fields, "enabled": waffle.switch_is_active(vton.SWITCH), "row": row,
+                   "hosted_providers": [(kind, f"control.photo.provider.{kind.lower()}")
+                                        for kind in AI_PROVIDER_DEFAULTS]})  # fmt: skip
+
+
+@staff_required("tryon.change_vtonsettings")
+def ai_providers(request):
+    """ADR-039: keys (write-only, encrypted), model ids, prompts and options of the hosted photo try-on APIs."""
+    from apps.tryon.enums import AiProviderKind
+
+    if request.method == "POST":
+        kind = request.POST.get("kind", "")
+        try:
+            tryon_services.save_ai_provider(kind=kind, data=request.POST, actor=request.user, request=request)
+        except DomainError as exc:
+            _say(request, messages.ERROR, _error_key(exc))
+        else:
+            _say(request, messages.SUCCESS, "control.catalog.saved")
+        return redirect("control:ai_providers")
+    rows = [(kind, label, tryon_services.ai_provider(kind)) for kind, label in AiProviderKind.choices]
+    cards = [{"kind": kind, "label": label, "row": row,
+              "options": [(name, allowed, str(row.options.get(name, allowed[0])))
+                          for name, allowed in tryon_services.AI_PROVIDER_OPTIONS[kind].items()]}
+             for kind, label, row in rows]  # fmt: skip
+    settings_row = vton.settings_row()
+    context = {"cards": cards, "active": settings_row.provider, "gemini_ready": settings_row.has_gemini_key}
+    return render(request, "control/pages/tryon/ai_providers.html", context)

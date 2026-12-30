@@ -18,6 +18,7 @@
     <fieldset class="mb-3"><legend class="visually-hidden">{% t 'control.photo.provider' %}</legend>
         <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="provider" id="pv-gpu" value="GPU_SERVICE"{% if row.provider == 'GPU_SERVICE' %} checked{% endif %}><label class="form-check-label" for="pv-gpu">{% t 'control.photo.provider.gpu' %}</label></div>
         <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="provider" id="pv-gem" value="GEMINI"{% if row.provider == 'GEMINI' %} checked{% endif %}><label class="form-check-label" for="pv-gem">{% t 'control.photo.provider.gemini' %}</label></div>
+        {% for value, key in hosted_providers %}<div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="provider" id="pv-{{ value }}" value="{{ value }}"{% if row.provider == value %} checked{% endif %}><label class="form-check-label" for="pv-{{ value }}">{% t key %}</label></div>{% endfor %}
     </fieldset>
     <div class="form-text mb-3">{% t 'control.photo.provider_help' %}</div>
     <div class="row g-3">

@@ -12,6 +12,7 @@ from apps.core.enums import SubjectType
 from apps.core.models import BaseModel, PublicIdMixin
 
 from .enums import (
+    AiProviderKind,
     AlignmentReason,
     DeviceClass,
     FailureReason,
@@ -286,6 +287,9 @@ def _d(value: str):
     return models.DecimalField(max_digits=5, decimal_places=2, default=Decimal(value))
 
 
+PHOTO_PROVIDERS = [("GPU_SERVICE", "GPU server"), ("GEMINI", "Google Gemini"), *AiProviderKind.choices]
+
+
 class VtonSettings(models.Model):
     """Singleton (pk=1): photo try-on limits, retention, capture guidance and admission control, edited in the
     console → Advanced → Photo try-on settings. Defaults are the docs' values (docs/05 §2.7, 08 §5.2, 10 §5)."""
@@ -312,8 +316,7 @@ class VtonSettings(models.Model):
     capture_max_px = models.PositiveSmallIntegerField(default=1920)
     capture_quality = _d("0.90")
     # Who makes the picture: our gpu_service, or Google Gemini ("Nano Banana") with a write-only key (ADR-031).
-    provider = models.CharField(max_length=20, choices=[("GPU_SERVICE", "GPU server"), ("GEMINI", "Google Gemini")],
-                                default="GPU_SERVICE")  # fmt: skip
+    provider = models.CharField(max_length=20, choices=PHOTO_PROVIDERS, default="GPU_SERVICE")
     gemini_api_key_encrypted = models.TextField(blank=True)
     gemini_model = models.CharField(max_length=80, default="gemini-3.1-flash-image")
     gemini_prompt = models.TextField(default=default_gemini_prompt)
@@ -348,3 +351,25 @@ class GarmentTexture(PublicIdMixin, BaseModel):
 
     def __str__(self):
         return self.public_id
+
+
+class AiProvider(models.Model):
+    """One external photo try-on API (OpenAI, FLUX VTO, FASHN): write-only encrypted key, model id, prompt, timeout
+    and a few provider options, edited in the console → System settings → AI providers (ADR-031/ADR-039)."""
+
+    kind = models.CharField(max_length=20, choices=AiProviderKind.choices, unique=True)
+    api_key_encrypted = models.TextField(blank=True)
+    model = models.CharField(max_length=80)
+    prompt = models.TextField(blank=True)
+    timeout_seconds = models.PositiveSmallIntegerField(default=180)
+    options = models.JSONField(default=dict, blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")  # fmt: skip
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.kind
+
+    @property
+    def has_key(self) -> bool:
+        return bool(self.api_key_encrypted)

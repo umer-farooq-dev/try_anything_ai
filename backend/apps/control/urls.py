@@ -37,6 +37,7 @@ urlpatterns = [
     path("assets/live/garments/", live.garment3d_page, name="garment3d"),
     path("tryon/photo/", photo.queue, name="photo_queue"),
     path("settings/photo-tryon/", photo.settings_page, name="photo_settings"),
+    path("settings/ai-providers/", photo.ai_providers, name="ai_providers"),
     path("assets/live/report/", live.report, name="live_report"),
     path("assets/live/reports/<int:pk>/resolve/", live.resolve_report, name="live_report_resolve"),
     path("assets/live/versions/<str:public_id>/devices/", live.device_checks, name="live_devices"),

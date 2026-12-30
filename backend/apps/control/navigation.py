@@ -178,6 +178,7 @@ NAV = (
                 "control.nav.site_settings", "iconoir-settings", "control:site_settings", "catalog.change_sitesetting"
             ),
             Item("control.nav.gpu_service", "iconoir-server", "control:gpu_service", "assets.change_gpuserviceconfig"),
+            Item("control.nav.ai_providers", "iconoir-key", "control:ai_providers", "tryon.change_vtonsettings"),
             Item(
                 "control.nav.payment_gateways",
                 "iconoir-credit-card",
@@ -233,7 +234,8 @@ ADVANCED = frozenset({
     "control:l10n_currencies", "control:l10n_rates", "control:l10n_countries", "control:l10n_defaults",
     "control:asset_jobs", "control:asset_settings", "control:model_registry", "control:live_settings",
     "control:garment3d",
-    "control:admins", "control:roles", "control:site_settings", "control:gpu_service", "control:payment_gateways",
+    "control:admins", "control:roles", "control:site_settings", "control:gpu_service", "control:ai_providers",
+    "control:payment_gateways",
     "control:login_providers", "control:consent_policies", "control:machine_translation", "control:bot_protection",
     "control:recommendations", "control:partner_settings", "control:photo_settings",
 })  # fmt: skip

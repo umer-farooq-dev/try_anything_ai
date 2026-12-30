@@ -1,0 +1,28 @@
+{% extends 'control/layout.html' %}
+{% load localization %}
+{% block title %}{% t 'control.nav.ai_providers' %}{% endblock %}
+{% block page_title %}{% t 'control.nav.ai_providers' %}{% endblock %}
+{% block page_content %}
+<p class="text-muted pt-3">{% t 'control.ai.intro' %}</p>
+<div class="card"><div class="card-body d-flex flex-wrap gap-3 align-items-center">
+    <span>{% t 'control.ai.active' %}: <strong>{{ active }}</strong></span>
+    <span class="badge {% if gemini_ready %}bg-success{% else %}bg-secondary{% endif %}">Gemini: {% if gemini_ready %}{% t 'control.ai.key_saved' %}{% else %}{% t 'control.ai.no_key' %}{% endif %}</span>
+    <a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'control:photo_settings' %}">{% t 'control.ai.choose_provider' %}</a>
+</div></div>
+{% for card in cards %}
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="kind" value="{{ card.kind }}">
+    <div class="card-header d-flex align-items-center"><h4 class="card-title mb-0">{{ card.label }}</h4>
+        <span class="badge ms-2 {% if card.row.has_key %}bg-success{% else %}bg-secondary{% endif %}">{% if card.row.has_key %}{% t 'control.ai.key_saved' %}{% else %}{% t 'control.ai.no_key' %}{% endif %}</span>
+        {% if active == card.kind %}<span class="badge bg-primary ms-2">{% t 'control.ai.in_use' %}</span>{% endif %}</div>
+    <div class="card-body row g-3">
+        <div class="col-md-6"><label class="form-label" for="k-{{ card.kind }}">{% t 'control.ai.api_key' %}</label><input class="form-control" id="k-{{ card.kind }}" name="api_key" type="password" autocomplete="new-password" maxlength="300" placeholder="{% if card.row.has_key %}••••••••••••{% endif %}"><div class="form-text">{% t 'control.ai.api_key_help' %}</div></div>
+        <div class="col-md-4"><label class="form-label" for="m-{{ card.kind }}">{% t 'control.ai.model' %}</label><input class="form-control" id="m-{{ card.kind }}" name="model" maxlength="80" value="{{ card.row.model }}" required></div>
+        <div class="col-md-2"><label class="form-label" for="t-{{ card.kind }}">{% t 'control.ai.timeout' %}</label><input class="form-control" id="t-{{ card.kind }}" name="timeout_seconds" type="number" min="10" max="600" value="{{ card.row.timeout_seconds }}"></div>
+        {% for name, allowed, current in card.options %}{% with key='control.ai.option.'|add:name %}<div class="col-md-3"><label class="form-label" for="o-{{ card.kind }}-{{ name }}">{% t key %}</label><select class="form-select" id="o-{{ card.kind }}-{{ name }}" name="{{ name }}">{% for value in allowed %}<option value="{{ value }}"{% if value == current %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>{% endwith %}{% endfor %}
+        <div class="col-12"><label class="form-label" for="p-{{ card.kind }}">{% t 'control.ai.prompt' %}</label><textarea class="form-control" id="p-{{ card.kind }}" name="prompt" rows="3">{{ card.row.prompt }}</textarea><div class="form-text">{% t 'control.ai.prompt_help' %}</div></div>
+        {% if card.row.has_key %}<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="c-{{ card.kind }}" name="clear_key" value="1"><label class="form-check-label" for="c-{{ card.kind }}">{% t 'control.ai.clear_key' %}</label></div></div>{% endif %}
+        <div class="col-12"><button class="btn btn-primary" type="submit">{% t 'control.catalog.save' %}</button></div>
+    </div>
+</form>
+{% endfor %}
+{% endblock %}
