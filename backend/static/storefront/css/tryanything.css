@@ -103,7 +103,7 @@
 .home-step-number{font-size:13px;font-weight:700;letter-spacing:.12em;color:#c6866f}
 .home-step-title{font-size:20px;margin:6px 0 6px}.home-step-text{margin:0;color:#666;font-size:15px}
 .home-brand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.home-brand-card{position:relative;overflow:hidden;border-radius:24px;min-height:540px;background:#1b1a1f;color:#fff;display:flex;align-items:flex-end;isolation:isolate}
+.home-brand-card{justify-content:flex-start;padding:0;border:0;text-align:start;font-weight:inherit;position:relative;overflow:hidden;border-radius:24px;min-height:540px;background:#1b1a1f;color:#fff;display:flex;align-items:flex-end;isolation:isolate}
 /* 1, 4, 7… brands: the first card runs the full width; 2, 5, 8…: two columns; 3, 6…: an even grid */
 .home-brand-card:first-child:nth-last-child(3n+1){grid-column:1/-1;min-height:480px}
 .home-brand-card:first-child:nth-last-child(3n+2){grid-column:span 2}

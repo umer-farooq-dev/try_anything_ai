@@ -47,7 +47,7 @@
 
 {% if brand_cards %}<section class="home-section" aria-labelledby="brands-title"><div class="container">
     <div class="home-head"><div><h2 id="brands-title" class="home-title">{% t 'site.home.featured_brands' %}</h2><p class="home-subtitle">{% t 'site.home.brands_subtitle' %}</p></div><a class="home-more" href="{% url 'website:brands' %}">{% t 'site.home.all_brands' %} <span aria-hidden="true">&rarr;</span></a></div>
-    <div class="home-brand-grid">{% for card in brand_cards %}<a class="home-brand-card{% if not card.cover %} is-plain{% endif %}" href="{% url 'website:brand' card.brand.slug %}">
+    <div class="home-brand-grid">{% for card in brand_cards %}<a class="brand-tile home-brand-card{% if not card.cover %} is-plain{% endif %}" href="{% url 'website:brand' card.brand.slug %}">
         {% if card.cover %}<img class="home-brand-cover" referrerpolicy="no-referrer" src="{{ card.cover.url }}" alt="" loading="lazy">{% else %}<span class="home-brand-initial" aria-hidden="true">{{ card.brand.name|first }}</span>{% endif %}
         {% if card.pictures|length > 1 %}<span class="home-brand-thumbs" aria-hidden="true">{% for media in card.pictures|slice:"1:3" %}<img referrerpolicy="no-referrer" src="{{ media.url }}" alt="" loading="lazy">{% endfor %}</span>{% endif %}
         <span class="home-brand-info">
